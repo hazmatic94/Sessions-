@@ -13,12 +13,17 @@ import {
 import { renderSessionsMenuPanel } from "/ds/src/components/menu/index.js";
 import { escapeHtml } from "/ds/src/utils.js";
 import { totalServicePrice } from "/src/data/services.js";
+import { listTeam } from "/src/data/team.js";
 import { memberColor, SHIFT_TEAM } from "/src/pages/shiftStore.js";
+
+function bookingStaff() {
+  return listTeam() || SHIFT_TEAM;
+}
 
 const STAFF_CHECK_SVG =
   '<svg class="calendar-booking-time__staff-check" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5 8 13.5 15 6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-const TIME_SLOTS = Array.from({ length: 9 * 4 }, (_, index) => {
+export const bookingTimeSlots = Array.from({ length: 9 * 4 }, (_, index) => {
   const hour = 9 + Math.floor(index / 4);
   const minute = (index % 4) * 15;
   return { hour, minute, label: formatHourBookingLabel(hour, minute) };
@@ -30,7 +35,7 @@ function bookingServices(booking) {
 }
 
 function staffMember(name) {
-  return SHIFT_TEAM.find((person) => person.name === name) ?? SHIFT_TEAM[0];
+  return bookingStaff().find((person) => person.name === name) ?? bookingStaff()[0];
 }
 
 function staffAvatar(person) {
@@ -44,7 +49,7 @@ function staffAvatar(person) {
 }
 
 function renderStaffMenuOptions(selectedName) {
-  return SHIFT_TEAM
+  return bookingStaff()
     .map((person) => {
       const selected = person.name === selectedName;
       return `<button type="button" class="sessions-menu-item calendar-booking-time__staff-option${selected ? " is-selected" : ""}" role="option" data-calendar-time-staff-pick="${escapeHtml(person.name)}" aria-selected="${selected ? "true" : "false"}">${staffAvatar(person)}<span class="sessions-menu-item__label">${escapeHtml(person.name)}</span>${selected ? STAFF_CHECK_SVG : '<span class="calendar-booking-time__staff-check" aria-hidden="true"></span>'}</button>`;
@@ -53,10 +58,8 @@ function renderStaffMenuOptions(selectedName) {
 }
 
 function dateStrip(centerValue) {
-  const center = parseNavigatorDate(centerValue);
-  const start = addNavigatorDays(toNavigatorDateValue(center), -3);
   return Array.from({ length: 7 }, (_, index) => {
-    const value = addNavigatorDays(start, index);
+    const value = addNavigatorDays(centerValue, index);
     const date = parseNavigatorDate(value);
     const weekday = date.toLocaleDateString("en-US", { weekday: "short" });
     const closed = date.getDay() === 0;
@@ -83,7 +86,7 @@ export function paintBookingTimePanel(root, booking = {}) {
   const host = root.querySelector("[data-calendar-booking-time-host]");
   if (!host) return;
 
-  const staffName = booking.staffName || SHIFT_TEAM[0]?.name || "";
+  const staffName = booking.staffName || bookingStaff()[0]?.name || "";
   const person = staffMember(staffName);
   const dateValue = booking.date || toNavigatorDateValue(new Date());
   const month = parseNavigatorDate(dateValue).toLocaleDateString("en-US", { month: "long" });
@@ -105,12 +108,14 @@ export function paintBookingTimePanel(root, booking = {}) {
     })
     .join("");
 
-  const slots = TIME_SLOTS
-    .map((slot) => {
-      const selected = selectedTime === slot.label;
-      return `<button type="button" class="calendar-booking-time__slot${selected ? " is-selected" : ""}" data-calendar-time-slot data-calendar-time-hour="${slot.hour}" data-calendar-time-minute="${slot.minute}" aria-pressed="${selected ? "true" : "false"}">${escapeHtml(slot.label)}</button>`;
-    })
-    .join("");
+  const timeOptions = [
+    `<option value="" disabled${selectedTime ? "" : " selected"}>Select a time</option>`,
+    ...bookingTimeSlots.map((slot) => {
+      const selected = selectedTime === slot.label ? " selected" : "";
+      return `<option value="${escapeHtml(slot.label)}" data-hour="${slot.hour}" data-minute="${slot.minute}"${selected}>${escapeHtml(slot.label)}</option>`;
+    }),
+  ].join("");
+  const times = `<label class="sessions-input sessions-input--full-width calendar-booking-time__field"><span class="sessions-input__label">Time</span><span class="sessions-input__control"><select class="sessions-input__field" data-calendar-time-select>${timeOptions}</select><span class="sessions-input__icon sessions-input__icon--trailing" aria-hidden="true"><img src="/assets/IconChevronDown.svg" width="20" height="20" alt="" /></span></span></label>`;
 
   const continueBtn = renderSessionsButton({
     variant: "primary",
@@ -119,7 +124,8 @@ export function paintBookingTimePanel(root, booking = {}) {
     disabled: !selectedTime,
   }).replace("<button ", '<button type="button" data-calendar-time-continue ');
 
-  const body = `<div class="calendar-booking-time__staff-row">${staffMenu}</div><div class="calendar-booking-time__month"><button type="button" class="calendar-booking-time__month-nav" data-calendar-time-month="-1" aria-label="Previous month"><img src="/assets/IconChevronLeft.svg" width="20" height="20" alt="" /></button><span class="calendar-booking-time__month-label">${escapeHtml(month)}</span><button type="button" class="calendar-booking-time__month-nav" data-calendar-time-month="1" aria-label="Next month"><img src="/assets/IconCehvronRight.svg" width="20" height="20" alt="" /></button></div><div class="calendar-booking-time__days">${days}</div><div class="calendar-booking-time__times-head"><span>Available times</span></div><div class="calendar-booking-time__slots">${slots}</div>`;
+  const monthRow = `<div class="calendar-booking-time__month"><span class="calendar-booking-time__month-label">${escapeHtml(month)}</span><div class="calendar-booking-time__month-navs"><button type="button" class="calendar-booking-time__month-nav" data-calendar-time-month="-1" aria-label="Previous month"><img src="/assets/IconChevronLeft.svg" width="20" height="20" alt="" /></button><button type="button" class="calendar-booking-time__month-nav" data-calendar-time-month="1" aria-label="Next month"><img src="/assets/IconCehvronRight.svg" width="20" height="20" alt="" /></button></div></div>`;
+  const body = `<div class="calendar-booking-time__staff-row">${staffMenu}</div><div class="calendar-booking-time__date">${monthRow}<div class="calendar-booking-time__days">${days}</div></div>${times}`;
   const footer = renderBookingCheckoutFooter({
     price,
     payAttribute: "data-calendar-booking-to-pay",

@@ -36,6 +36,11 @@ import {
   setupSessionsStaffHeaders,
 } from "/ds/src/components/patterns/staffHeader.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
+import { loadShopAppointments } from "/src/data/appointments.js";
+import { loadShopBlockedTimes } from "/src/data/blockedTimes.js";
+import { listTeam, loadShopTeam } from "/src/data/team.js";
+import { loadShopClients } from "/src/data/clients.js";
+import { loadShopServices } from "/src/data/services.js";
 import { bindCalendarClientPicker, renderCalendarClientPicker } from "/src/pages/calendarClientPicker.js";
 import {
   renderCalendarAppointmentHoverHost,
@@ -45,7 +50,9 @@ import {
 import { bindCalendarBlockedTime, renderBlockedTimesLayer, renderCalendarBlockEditor } from "/src/pages/calendarBlockedTime.js";
 import { memberColor, outsideQuarters, SHIFT_TEAM, shiftLabel, shiftOn, tintMemberAvatar } from "/src/pages/shiftStore.js";
 
-const STAFF = SHIFT_TEAM;
+function calendarStaff() {
+  return listTeam() || SHIFT_TEAM;
+}
 
 const navOptions = {
   href: "/",
@@ -105,7 +112,7 @@ export function renderCalendarPage() {
       <div id="top-nav" class="home-shell__desktop"></div>
       <div class="home-shell__body">
         <div class="home-shell__rail" id="rail"></div>
-          <div class="calendar-stage" style="--sessions-staff-count: ${STAFF.length}">
+          <div class="calendar-stage" style="--sessions-staff-count: ${calendarStaff().length}">
           <div class="calendar-block-banner" data-calendar-block-banner hidden><h3>Select a time to block</h3>${renderSessionsCloseButton({ label: "Cancel", attributes: { "data-calendar-block-cancel": "" } })}</div>
           <div id="calendar-header"></div>
           <div id="staff-header"></div>
@@ -187,7 +194,7 @@ function paintSlotMenuHeader(root, { staffName = "", date = "", fromAdd = false 
     context.hidden = true;
     return;
   }
-  const member = STAFF.find((person) => person.name === name);
+  const member = calendarStaff().find((person) => person.name === name);
   const avatarHost = sheet.querySelector("[data-sessions-slot-menu-avatar]");
   if (avatarHost) {
     avatarHost.innerHTML = renderSessionsAvatar({
@@ -266,7 +273,12 @@ function bindSlotMenuHeader(root) {
   );
 }
 
-export function mountCalendarPage(root) {
+export async function mountCalendarPage(root) {
+  await loadShopServices();
+  await loadShopClients();
+  await loadShopTeam();
+  await loadShopAppointments();
+  await loadShopBlockedTimes();
   root.innerHTML = renderCalendarPage();
   root.querySelector("#top-nav").innerHTML = renderTopNav(navOptions);
   setupSessionsProfileMenu(root);
@@ -275,8 +287,8 @@ export function mountCalendarPage(root) {
   });
   root.querySelector("#mobile-nav").innerHTML = renderMobileMenu(navOptions);
   root.querySelector("#calendar-header").innerHTML = renderSessionsCalendarHeaderRow({
-    team: STAFF,
-    youName: "Harry Maher",
+    team: calendarStaff(),
+    youName: calendarStaff().find((person) => person.role === "Workspace Owner")?.name || calendarStaff()[0]?.name || "",
     date: toNavigatorDateValue(new Date()),
   });
   syncCalendarHeaderLayout(root);
@@ -284,7 +296,7 @@ export function mountCalendarPage(root) {
     syncCalendarHeaderLayout(root);
     applySelectedStaff(root);
   });
-  root.querySelector("#staff-header").innerHTML = renderStaffHeader(STAFF);
+  root.querySelector("#staff-header").innerHTML = renderStaffHeader(calendarStaff());
   paintCalendarHours(root);
   applyCalendarLayout(root, "day");
   setupSessionsCurrentTimeIndicators(root);
@@ -333,16 +345,16 @@ function visibleStaff(root) {
   const menu = visibleTeamMenu(root);
   const limit = (list) =>
     window.matchMedia("(max-width: 768px)").matches ? list.slice(0, 3) : list;
-  if (!menu) return limit(STAFF);
+  if (!menu) return limit(calendarStaff());
   const names = new Set(
     [...menu.querySelectorAll("[data-sessions-team-member]")]
       .filter((input) => input.checked)
       .map((input) => input.dataset.sessionsTeamMember),
   );
-  const staff = STAFF.filter((person) => names.has(person.name));
+  const staff = calendarStaff().filter((person) => names.has(person.name));
   if (staff.length) return limit(staff);
-  const you = STAFF.find((person) => person.name === menu.dataset.sessionsTeamYou);
-  return limit(you ? [you] : STAFF.slice(0, 1));
+  const you = calendarStaff().find((person) => person.name === menu.dataset.sessionsTeamYou);
+  return limit(you ? [you] : calendarStaff().slice(0, 1));
 }
 
 function renderStaffHeader(staff) {
@@ -666,6 +678,7 @@ function bindCalendarLayout(root) {
     if (appointment?.date) {
       setCalendarDate(root, appointment.date);
       scrollCalendarToBooking(root, appointment);
+      markArrivingAppointment(root, appointment.id);
       return;
     }
     paintCalendarHours(root);
@@ -740,6 +753,11 @@ function bindMobileDateSheet(root) {
     const booking = modal.classList.contains("is-booking");
     modal.classList.remove("is-closing", "is-booking");
     modal.hidden = true;
+    const panel = modal.querySelector(".sessions-modal");
+    if (panel) {
+      panel.style.top = "";
+      panel.style.left = "";
+    }
     dateButton()?.setAttribute("aria-expanded", "false");
     const bookingDate = root.querySelector("[data-calendar-booking-date]");
     bookingDate?.setAttribute("aria-expanded", "false");
@@ -769,6 +787,30 @@ function bindMobileDateSheet(root) {
     window.setTimeout(() => finishClose(modal, token), 400);
   };
 
+  const placeBookingDateSheet = (modal) => {
+    const panel = modal.querySelector(".sessions-modal");
+    if (!panel) return;
+    panel.style.top = "";
+    panel.style.left = "";
+    const anchor = root.querySelector("[data-calendar-booking-date]");
+    const mobile = window.matchMedia("(max-width: 768px)").matches;
+    if (!modal.classList.contains("is-booking") || mobile || !anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const gap = 8;
+    const margin = 16;
+    const width = panel.offsetWidth;
+    const height = panel.offsetHeight;
+    let left = rect.left;
+    if (left + width > window.innerWidth - margin) left = window.innerWidth - margin - width;
+    left = Math.max(margin, left);
+    let top = rect.bottom + gap;
+    if (top + height > window.innerHeight - margin && rect.top - gap - height > margin) {
+      top = rect.top - gap - height;
+    }
+    panel.style.top = `${Math.round(top)}px`;
+    panel.style.left = `${Math.round(left)}px`;
+  };
+
   const openSheet = ({ booking = false } = {}) => {
     const modal = sheet();
     if (!modal) return;
@@ -781,6 +823,7 @@ function bindMobileDateSheet(root) {
     paintDateSheet(modal, selected);
     modal.querySelector(".sessions-modal")?.setAttribute("aria-label", booking ? "Edit date" : "Choose a date");
     modal.hidden = false;
+    placeBookingDateSheet(modal);
     if (booking) root.querySelector("[data-calendar-booking-date]")?.setAttribute("aria-expanded", "true");
     else dateButton()?.setAttribute("aria-expanded", "true");
     modal.querySelector(".sessions-modal__close")?.focus();
@@ -858,6 +901,14 @@ function syncMobileDate(root, date) {
 
 function scrollCalendarToDate(root) {
   scrollCalendarToBooking(root, { hour: new Date().getHours() });
+}
+
+function markArrivingAppointment(root, id) {
+  if (!id || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const block = root.querySelector(`[data-calendar-appointment="${CSS.escape(id)}"]`);
+  if (!block) return;
+  block.classList.add("is-arriving");
+  block.addEventListener("animationend", () => block.classList.remove("is-arriving"), { once: true });
 }
 
 function scrollCalendarToBooking(root, appointment) {
