@@ -1,3 +1,4 @@
+import { renderSessionsChip } from "/ds/src/components/chip/chip.js";
 import { renderGhostButton, renderSecondaryButton, renderSessionsButton } from "/ds/src/components/button/button.js";
 import { renderSessionsInput } from "/ds/src/components/input/input.js";
 import { renderSessionsModal } from "/ds/src/components/modal/modal.js";
@@ -13,6 +14,7 @@ import { renderSessionsSurface } from "/ds/src/components/patterns/surface.js";
 import { escapeHtml } from "/ds/src/utils.js";
 import { renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
+import { formatAud, formatPhone } from "/src/utils/format.js";
 import {
   confirmPhoneChange,
   loadAccount,
@@ -23,6 +25,7 @@ import {
   resendPhoneChange,
   saveAccount,
 } from "/src/data/account.js";
+import { authUser, confirmAuthPassword, updateAuthPassword } from "/src/data/supabaseAuth.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js";
 
 const navOptions = {
@@ -73,15 +76,11 @@ const EYE_OFF = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" str
 let account = loadAccount();
 
 function displayPhone(phone) {
-  return phone.replace(/^\+\d+\s*/, "").trim() || phone;
+  return formatPhone(phone);
 }
 
 function formatOtpPhone(phone) {
-  let digits = String(phone || "").replace(/\D/g, "");
-  if (digits.startsWith("61") && digits.length > 9) digits = digits.slice(2);
-  if (digits.startsWith("0")) digits = digits.slice(1);
-  const groups = digits.match(/.{1,3}/g) || [];
-  return groups.length ? `+61 ${groups.join(" ")}` : String(phone || "");
+  return formatPhone(phone);
 }
 
 function fieldValue(field, revealed) {
@@ -133,9 +132,9 @@ function renderSettingsCards() {
   }).replace("<button ", '<button data-settings-delete-open ');
 
   const accountCard = `<section class="settings-card settings-card--account"><h3 class="sessions-page-header__title settings-card__title">Account</h3><div class="settings-card__body">${FIELDS.map(renderFieldRow).join("")}</div></section>`;
-  const billing = `<section class="settings-card settings-card--billing"><h3 class="sessions-page-header__title settings-card__title">Billing</h3><div class="settings-card__body">${renderSettingsRow(`<p class="settings-card__copy">Current plan: <strong>Sessions Pro</strong> • $29.99/Month</p>${manageBilling}`)}</div></section>`;
-  const payments = `<section class="settings-card settings-card--payments"><h3 class="sessions-page-header__title settings-card__title">Payment Integrations</h3><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><span class="settings-card__label">Stripe:</span><span class="settings-card__chip">Connected</span></div>${managePayments}`)}</div></section>`;
-  const danger = `<section class="settings-card settings-card--danger"><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><div><p class="settings-card__danger-title">Delete your account</p><p class="settings-card__danger-body">Temporarily disable your account.</p></div></div>${deleteAccount}`)}</div></section>`;
+  const billing = `<section class="settings-card settings-card--billing"><h3 class="sessions-page-header__title settings-card__title">Billing</h3><div class="settings-card__body">${renderSettingsRow(`<p class="settings-card__copy">Current plan: <strong>Sessions Pro</strong> • ${formatAud(29.99)}/month</p>${manageBilling}`)}</div></section>`;
+  const payments = `<section class="settings-card settings-card--payments"><h3 class="sessions-page-header__title settings-card__title">Payment Integrations</h3><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><span class="settings-card__label">Stripe:</span>${renderSessionsChip({ label: "Connected", className: "sessions-chip--booked" })}</div>${managePayments}`)}</div></section>`;
+  const danger = `<section class="settings-card settings-card--danger"><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><div><p class="settings-card__danger-title">Delete your account</p><p class="settings-card__danger-body">This permanently deletes your account. This can't be undone.</p></div></div>${deleteAccount}`)}</div></section>`;
   return accountCard + billing + payments + danger;
 }
 
@@ -446,11 +445,11 @@ async function commitEditDrawer(root) {
   if (drawer.dataset.mode === "reset") {
     const email = drawer.querySelector("#settings-reset-email")?.value.trim();
     if (!email) return;
-    openResetInboxModal(root, email);
     try {
       await requestPasswordReset(email);
+      openResetInboxModal(root, email);
     } catch (error) {
-      console.warn(error);
+      showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't send the reset email");
     }
     return;
   }
@@ -474,7 +473,7 @@ async function commitEditDrawer(root) {
       account = loadAccount();
       openEmailInboxModal(root, next);
     } catch (error) {
-      console.warn(error);
+      showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't send the confirmation email");
     }
     return;
   }
@@ -527,12 +526,19 @@ async function commitEditDrawer(root) {
       fail("Fill in all three password fields.", drawer.querySelector("#settings-edit-password-current"));
       return;
     }
-    if (current !== account.password) {
-      fail("That current password doesn't match.", drawer.querySelector("#settings-edit-password-current"));
-      return;
-    }
     if (next !== confirmValue) {
       fail("Those new passwords don't match.", drawer.querySelector("#settings-edit-password-confirm"));
+      return;
+    }
+    try {
+      await confirmAuthPassword(account.email, current);
+      await updateAuthPassword(next);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      fail(
+        /invalid/i.test(message) ? "That current password doesn't match. Use the reset link if you sign in with a code." : (message || "Couldn't update the password"),
+        drawer.querySelector("#settings-edit-password-current"),
+      );
       return;
     }
     if (error) error.hidden = true;
@@ -858,8 +864,17 @@ export function renderSettingsPage() {
   `;
 }
 
-export function mountSettingsPage(root) {
+export async function mountSettingsPage(root) {
   account = loadAccount();
+  try {
+    const user = await authUser();
+    if (user?.email) {
+      account.email = user.email;
+      saveAccount(account);
+    }
+  } catch {
+    // The card keeps the last saved address when the session can't be read.
+  }
   root.innerHTML = renderSettingsPage();
   root.querySelector("#top-nav").innerHTML = renderTopNav({
     ...navOptions,
@@ -879,7 +894,10 @@ export function mountSettingsPage(root) {
   bindAccount(root);
   syncAccountPresentation(root);
 
-  if (new URLSearchParams(location.search).get("emailVerified") === "1") {
+  const emailJustVerified = new URLSearchParams(location.search).get("emailVerified") === "1"
+    || sessionStorage.getItem("sessions.emailVerified") === "1";
+  if (emailJustVerified) {
+    sessionStorage.removeItem("sessions.emailVerified");
     history.replaceState({}, "", "/settings");
     showSettingsBanner(root, "Your email address has been updated.");
   }

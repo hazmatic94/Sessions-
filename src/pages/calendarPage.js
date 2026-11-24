@@ -65,10 +65,8 @@ const CLOSED_QUARTERS = [0, 15, 30, 45];
 
 function outsideMinutesForHour(name, date, hour) {
   const block = shiftOn(name, date);
-  if (!block) {
-    if (hour >= OPEN_FROM_HOUR && hour < OPEN_UNTIL_HOUR) return [];
-    return CLOSED_QUARTERS;
-  }
+  const shopOpen = hour >= OPEN_FROM_HOUR && hour < OPEN_UNTIL_HOUR;
+  if (!block || (block.kind === "time-off" && block.start == null)) return shopOpen ? [] : CLOSED_QUARTERS;
   return outsideQuarters(block, hour);
 }
 
@@ -77,8 +75,9 @@ function paintCalendarHours(root) {
   const date = calendarStartDate(root);
   const hours = root.querySelector("#hour-column");
   if (!hours) return;
-  const scroller = root.querySelector(".home-shell__main");
+  const scroller = calendarDayScroller(root);
   const scrollTop = scroller?.scrollTop ?? 0;
+  const scrollLeft = scroller?.scrollLeft ?? 0;
   hours.innerHTML = `${Array.from({ length: HOUR_COUNT }, (_, hour) => {
     const columns = staff.map((person) => {
       const column = renderSessionsHourColumn({
@@ -99,7 +98,7 @@ function paintCalendarHours(root) {
   }).join("")}${renderCalendarAppointmentsLayer(staff, date)}${renderBlockedTimesLayer(staff, date)}${renderSessionsCurrentTimeIndicator()}`;
   if (scroller) {
     scroller.scrollTop = scrollTop;
-    scroller.scrollLeft = 0;
+    scroller.scrollLeft = scrollLeft;
   }
   setupSessionsCurrentTimeIndicators(root);
   placeCurrentTime(root);
@@ -115,12 +114,14 @@ export function renderCalendarPage() {
           <div class="calendar-stage" style="--sessions-staff-count: ${calendarStaff().length}">
           <div class="calendar-block-banner" data-calendar-block-banner hidden><h3>Select a time to block</h3>${renderSessionsCloseButton({ label: "Cancel", attributes: { "data-calendar-block-cancel": "" } })}</div>
           <div id="calendar-header"></div>
-          <div id="staff-header"></div>
           <div id="calendar-days" hidden></div>
-          <main class="home-shell__main">
-            <div id="staff-days" class="sessions-staff-days" hidden></div>
-            <div id="hour-column" class="calendar-hours"></div>
-          </main>
+          <div class="calendar-board">
+            <div id="staff-header"></div>
+            <main class="home-shell__main">
+              <div id="staff-days" class="sessions-staff-days" hidden></div>
+              <div id="hour-column" class="calendar-hours"></div>
+            </main>
+          </div>
           <div data-sessions-slot-menu-mount></div>
           ${renderCalendarAppointmentHoverHost()}
           ${renderCalendarDayMenu()}
@@ -307,6 +308,7 @@ export async function mountCalendarPage(root) {
   linkPrimaryNav(root, { selected: "Calendar" });
   setupSessionsStaffHeaders();
   setupSessionsTeamMenus(root);
+  markScheduledTeamTitle(root);
   root.querySelector("[data-sessions-slot-menu-root]")?.remove();
   setupSessionsSlotMenus(root);
   bindSlotMenuInView(root);
@@ -321,6 +323,18 @@ export async function mountCalendarPage(root) {
   paintTeamMenuAvatars(root);
 }
 
+function markScheduledTeamTitle(root) {
+  root.querySelectorAll("[data-sessions-team-filter='scheduled']").forEach((button) => {
+    const title = document.createElement("p");
+    title.className = "sessions-team-menu__title";
+    title.textContent = button.textContent.trim();
+    button.replaceWith(title);
+  });
+  root.querySelectorAll("[data-sessions-team-filter='all'], [data-sessions-team-filter='you']").forEach((button) => {
+    button.remove();
+  });
+}
+
 function paintTeamMenuAvatars(root) {
   root.querySelectorAll("[data-sessions-team-menu]").forEach((menu) => {
     menu.querySelectorAll("[data-sessions-team-member]").forEach((input) => {
@@ -329,10 +343,6 @@ function paintTeamMenuAvatars(root) {
         input.dataset.sessionsTeamMember,
       );
     });
-    tintMemberAvatar(
-      menu.querySelector("[data-sessions-team-filter='you'] .sessions-avatar"),
-      menu.dataset.sessionsTeamYou,
-    );
   });
 }
 
@@ -341,20 +351,30 @@ function visibleTeamMenu(root) {
   return menus.find((menu) => menu.getClientRects().length) ?? menus[0];
 }
 
+function calendarDayScroller(root) {
+  const stage = root.querySelector(".calendar-stage");
+  const board = root.querySelector(".calendar-board");
+  const main = root.querySelector(".home-shell__main");
+  const mobileDay =
+    board &&
+    window.matchMedia("(max-width: 768px)").matches &&
+    !stage?.classList.contains("is-view-3day") &&
+    !stage?.classList.contains("is-view-week");
+  return mobileDay ? board : main;
+}
+
 function visibleStaff(root) {
   const menu = visibleTeamMenu(root);
-  const limit = (list) =>
-    window.matchMedia("(max-width: 768px)").matches ? list.slice(0, 3) : list;
-  if (!menu) return limit(calendarStaff());
+  if (!menu) return calendarStaff();
   const names = new Set(
     [...menu.querySelectorAll("[data-sessions-team-member]")]
       .filter((input) => input.checked)
       .map((input) => input.dataset.sessionsTeamMember),
   );
   const staff = calendarStaff().filter((person) => names.has(person.name));
-  if (staff.length) return limit(staff);
+  if (staff.length) return staff;
   const you = calendarStaff().find((person) => person.name === menu.dataset.sessionsTeamYou);
-  return limit(you ? [you] : calendarStaff().slice(0, 1));
+  return you ? [you] : calendarStaff().slice(0, 1);
 }
 
 function renderStaffHeader(staff) {
@@ -663,10 +683,12 @@ function bindCalendarLayout(root) {
     closeDayMenu(root);
     closeStaffMenu(root);
   });
-  root.querySelector(".home-shell__main")?.addEventListener("scroll", () => {
+  const closeMenusOnScroll = () => {
     closeDayMenu(root);
     closeStaffMenu(root);
-  });
+  };
+  root.querySelector(".home-shell__main")?.addEventListener("scroll", closeMenusOnScroll);
+  root.querySelector(".calendar-board")?.addEventListener("scroll", closeMenusOnScroll);
   root.addEventListener("sessions:calendar-view", (event) => {
     applyCalendarLayout(root, event.detail.view);
   });
@@ -918,7 +940,7 @@ function scrollCalendarToBooking(root, appointment) {
   const safeHour = Number.isFinite(hour) ? hour : new Date().getHours();
   const label = root.querySelector(`[data-sessions-hour-label][data-hour="${safeHour}"]`);
   const row = label?.closest(".calendar-hour");
-  const scroller = root.querySelector(".home-shell__main");
+  const scroller = calendarDayScroller(root);
   if (!row || !scroller) return;
   scroller.scrollTop +=
     row.getBoundingClientRect().top - scroller.getBoundingClientRect().top;

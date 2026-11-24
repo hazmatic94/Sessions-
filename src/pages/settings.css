@@ -93,19 +93,6 @@
   font-weight: var(--text-body-b1-medium-weight);
 }
 
-.settings-card__chip {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--spacing-4) var(--spacing-8);
-  border-radius: var(--spacing-4);
-  background: color-mix(in srgb, var(--joker-green-400) 18%, transparent);
-  color: var(--joker-green-400);
-  font-family: var(--font);
-  font-size: var(--text-body-12);
-  font-weight: var(--text-body-weight);
-  line-height: var(--text-body-line-height);
-}
-
 .settings-card__row-inner > .sessions-button--secondary {
   flex: none;
 }
@@ -182,8 +169,8 @@
 .settings-phone-otp-dialog .settings-dialog__scrim,
 .settings-reset-inbox-dialog .settings-dialog__scrim {
   background: color-mix(in srgb, var(--black-900) 42%, transparent);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
 
 .is-settings-verify-open [data-sessions-settings-edit] .sessions-surface {
@@ -389,9 +376,9 @@
 .settings-banner {
   margin: 0 0 var(--spacing-16);
   padding: var(--spacing-12) var(--spacing-16);
-  border: var(--border-width-default) solid color-mix(in srgb, var(--joker-green-400) 35%, var(--color-border-default));
+  border: var(--border-width-default) solid color-mix(in srgb, var(--green-400) 35%, var(--color-border-default));
   border-radius: var(--spacing-8);
-  background: color-mix(in srgb, var(--joker-green-400) 12%, transparent);
+  background: color-mix(in srgb, var(--green-400) 12%, transparent);
   color: var(--joker-white-50);
   font-family: var(--font);
   font-size: var(--text-body-b1);
@@ -425,7 +412,7 @@
 
 .verify-email__link {
   margin-top: var(--spacing-24);
-  color: var(--joker-green-400);
+  color: var(--green-400);
   font-family: var(--font);
   font-size: var(--text-body-b1);
   text-decoration: none;
@@ -591,7 +578,6 @@
     width: 100%;
     height: calc(100dvh - var(--mobile-menu-height));
     background: var(--black-900);
-    transform: none;
   }
 
   [data-sessions-settings-edit] > .sessions-surface-close,

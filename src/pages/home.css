@@ -53,15 +53,32 @@ body {
 @keyframes sessions-page-in {
   from {
     opacity: 0;
-    filter: blur(6px);
   }
 }
 
 @keyframes sessions-page-out {
   to {
     opacity: 0;
-    filter: blur(6px);
   }
+}
+
+.sessions-button.is-save-ack .sessions-button__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.sessions-button.is-save-ack::after {
+  content: "";
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+  background: currentColor;
+  -webkit-mask: url("/assets/IconSuccess.svg") center / contain no-repeat;
+  mask: url("/assets/IconSuccess.svg") center / contain no-repeat;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -94,8 +111,25 @@ body {
   }
 
   .sessions-surface-drawer.is-sessions-inner-page {
-    transform: translateX(0);
     transition: transform var(--motion-medium) var(--ease-emphasized);
+  }
+
+  .sessions-surface-drawer.is-sessions-inner-page:not([hidden]):not(.is-closing) {
+    transform: translateX(0);
+  }
+
+  .sessions-surface-drawer.is-sessions-inner-page {
+    align-items: stretch;
+    background: var(--color-surface-base);
+  }
+
+  .sessions-surface-drawer.is-sessions-inner-page .sessions-surface {
+    flex: 1 1 auto;
+    align-self: stretch;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--color-surface-base);
   }
 }
 
@@ -134,16 +168,7 @@ body {
 .sessions-client-edit__actions,
 .sessions-add-client__actions {
   gap: var(--spacing-24);
-  margin-top: 0;
-}
-
-.sessions-client-edit__actions {
-  padding-top: calc(var(--spacing-32) + var(--spacing-24));
-  padding-bottom: var(--spacing-24);
-}
-
-.sessions-add-client__actions {
-  padding: calc(var(--spacing-32) + var(--spacing-24)) var(--spacing-24) var(--spacing-24);
+  margin-top: auto;
 }
 
 .sessions-add-client__form,
@@ -165,7 +190,7 @@ body {
 }
 
 [data-sessions-add-service] .sessions-add-client__actions {
-  padding: calc(var(--spacing-32) + var(--spacing-24)) 0 0;
+  padding-inline: 0;
 }
 
 .sessions-surface-step:has(.sessions-avatar-edit) > .sessions-client-edit__nav {
@@ -208,6 +233,7 @@ body {
 
 .home-card-row > .sessions-card {
   width: 100%;
+  max-width: none;
 }
 
 @media (max-width: 1024px) {
@@ -267,12 +293,8 @@ body {
     margin-inline: var(--spacing-24);
   }
 
-  [data-sessions-client-profile] .sessions-client-edit__actions {
-    margin-top: calc(var(--spacing-32) + var(--spacing-24));
-  }
-
   [data-sessions-add-client] .sessions-add-client__actions {
-    padding: calc(var(--spacing-32) + var(--spacing-24)) var(--spacing-24) var(--spacing-24);
+    padding-inline: var(--spacing-24);
   }
 
   .home-shell__mobile {
@@ -375,4 +397,102 @@ body {
     cursor: pointer;
   }
 
+}
+
+.sessions-input__field:-webkit-autofill,
+.sessions-input__field:-webkit-autofill:hover,
+.sessions-input__field:-webkit-autofill:focus,
+.sessions-input__field:autofill {
+  -webkit-text-fill-color: var(--color-text-primary) !important;
+  caret-color: var(--color-text-primary);
+  box-shadow: 0 0 0 1000px var(--input-control-bg) inset !important;
+  transition: background-color 9999s ease-out;
+}
+
+.sessions-search__field::placeholder,
+.sessions-input__field::placeholder {
+  color: var(--black-50);
+}
+
+@media (max-width: 768px) {
+  .sessions-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sessions-filter-bar__sort,
+  .sessions-filter-bar > .sessions-search,
+  .sessions-filter-bar__sort > .sessions-button {
+    width: 100%;
+  }
+}
+
+/* One footer for every slide-out. The buttons sit under the scrolling fields, on the floor of the drawer. */
+.sessions-surface-drawer.is-sessions-inner-page {
+  align-items: stretch;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page .sessions-surface {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page .sessions-surface > :not(.sessions-add-client__actions):not(.sessions-client-edit__actions) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page .sessions-surface > :has(.sessions-client-edit) {
+  overflow: hidden;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page .sessions-notifications:has(.sessions-add-client__actions),
+.sessions-surface-drawer.is-sessions-inner-page .sessions-client-edit,
+.sessions-surface-drawer.is-sessions-inner-page .sessions-client-edit > .sessions-notifications {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page .sessions-notifications:has(> .sessions-add-client__actions) > .sessions-add-client__form,
+.sessions-surface-drawer.is-sessions-inner-page .sessions-client-edit > .sessions-notifications > .sessions-add-client__form {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page [data-sessions-client-profile-body]:has(.sessions-client-edit) {
+  overflow: hidden;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page :is(
+  .sessions-add-client__actions,
+  .sessions-client-edit__actions,
+  .sessions-modal__actions
+) {
+  z-index: 2;
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: auto;
+  padding-top: var(--spacing-32);
+  padding-bottom: var(--spacing-32);
+  background: var(--color-surface-base);
+}
+
+.sessions-surface-drawer.is-sessions-inner-page .sessions-notifications:has(> .sessions-add-client__actions) > .sessions-add-client__actions {
+  margin-top: calc(var(--spacing-32) - var(--spacing-24));
+  padding-top: 0;
 }
