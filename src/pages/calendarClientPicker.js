@@ -9,6 +9,7 @@ import { renderSessionsSelector } from "/ds/src/components/selector/selector.js"
 import { closeClientActions, setClientActionsOpen } from "/ds/src/components/patterns/clientProfile.js";
 import { runSurfaceStepTransition } from "/ds/src/components/patterns/surfaceSteps.js";
 import { acknowledgeSave } from "/src/utils/acknowledgeSave.js";
+import { formatAud } from "/src/utils/format.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js";
 import { renderSessionsSurface } from "/ds/src/components/patterns/surface.js";
 import { escapeHtml } from "/ds/src/utils.js";
@@ -44,6 +45,13 @@ const { renderSessionsAddClientSurfaceContent } = addClientPatterns;
 const syncAddClientScrollCues = addClientPatterns.syncSessionsAddClientScrollCues ?? (() => {});
 
 const BOOKING_PANELS = ["client", "add-client", "service", "add-service", "time", "summary"];
+
+const TIP_RATES = [
+  { id: "none", label: "No tip", rate: 0 },
+  { id: "10", label: "10%", rate: 0.1 },
+  { id: "18", label: "18%", rate: 0.18 },
+  { id: "25", label: "25%", rate: 0.25 },
+];
 
 const PANEL_LABELS = {
   client: "Select a client",
@@ -172,6 +180,35 @@ function bookingServices(booking) {
   return booking.service?.name ? [booking.service] : [];
 }
 
+function serviceSubtotal(booking) {
+  return bookingServices(booking).reduce((sum, row) => {
+    if (row.priceType === "free") return sum;
+    return sum + (Number(row.price) || 0);
+  }, 0);
+}
+
+export function tipAmount(subtotal, choice, custom) {
+  if (choice === "custom") {
+    const amount = Number(custom);
+    return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : 0;
+  }
+  const rate = TIP_RATES.find((item) => item.id === choice)?.rate ?? 0;
+  return Math.round(subtotal * rate * 100) / 100;
+}
+
+function checkoutTotal(booking) {
+  return serviceSubtotal(booking) + tipAmount(serviceSubtotal(booking), booking.tip || "none", booking.tipCustom);
+}
+
+{
+  if (tipAmount(60, "10", "") !== 6) throw new Error("tip 10");
+  if (tipAmount(60, "18", "") !== 10.8) throw new Error("tip 18");
+  if (tipAmount(60, "25", "") !== 15) throw new Error("tip 25");
+  if (tipAmount(60, "none", "") !== 0) throw new Error("tip none");
+  if (tipAmount(60, "custom", "4.50") !== 4.5) throw new Error("tip custom");
+  if (tipAmount(25, "10", "") !== 2.5) throw new Error("tip of 25");
+}
+
 const SUMMARY_TIME_CHECK =
   '<svg class="calendar-booking-summary__time-check" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5 8 13.5 15 6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -197,14 +234,15 @@ function renderSummaryBody(booking) {
     editProfileLabel: "Edit profile",
   });
   const selected = services
-    .map((service) =>
-      renderSessionsSelector({
+    .map((service, index) => {
+      const card = renderSessionsSelector({
         name: service.name,
         duration: String(service.duration || "").replace(/(\d+)\s+min/g, "$1min"),
         priceLabel: formatServicePrice(service.priceType, service.price),
         interactive: false,
-      }),
-    )
+      });
+      return `<div class="calendar-booking-summary__service-row">${card}<div class="calendar-booking-summary__service-actions"><button type="button" data-calendar-summary-service-edit="${index}" aria-label="Edit"><img src="/assets/IconEdit.svg" width="20" height="20" alt="" /></button><button type="button" data-calendar-summary-service-remove="${index}" aria-label="Remove"><img src="/assets/IconTrash.svg" width="20" height="20" alt="" /></button></div></div>`;
+    })
     .join("");
   const add = renderSessionsButton({
     variant: "secondary",
@@ -212,6 +250,69 @@ function renderSummaryBody(booking) {
     icon: "plus",
   }).replace("<button ", '<button data-calendar-booking-service-add ');
   return `<div class="calendar-booking-summary__when"><button class="calendar-booking-summary__date" type="button" data-calendar-booking-date aria-haspopup="dialog" aria-expanded="false">${escapeHtml(formatBookingDate(booking.date))}<img src="/assets/IconChevronDown.svg" width="20" height="20" alt="" /></button>${renderSummaryTimeMenu(booking)}</div>${card}<section class="calendar-booking-summary__service"><h3 class="calendar-booking-summary__label">${services.length > 1 ? "Services" : "Service"}</h3>${selected}<div class="calendar-service-picker__add">${add}</div></section>`;
+}
+
+function renderTipCard(id, label, extra, selected) {
+  return `<div class="calendar-tip__option${selected ? " is-selected" : ""}" role="button" tabindex="0" data-calendar-tip="${id}" aria-pressed="${selected}"><span>${label}</span>${extra}</div>`;
+}
+
+function renderTipOptions(booking) {
+  const subtotal = serviceSubtotal(booking);
+  const choice = booking.tip || "none";
+  const rates = TIP_RATES.map((item) => {
+    const amount = item.rate
+      ? `<span class="calendar-tip__amount">${escapeHtml(formatAud(tipAmount(subtotal, item.id, "")))}</span>`
+      : "";
+    return renderTipCard(item.id, escapeHtml(item.label), amount, choice === item.id);
+  }).join("");
+  const customOn = choice === "custom";
+  const field = `<label class="calendar-tip__custom"${customOn ? "" : " hidden"}><input data-calendar-tip-custom aria-label="Custom amount" inputmode="decimal" value="${escapeHtml(booking.tipCustom || "")}" placeholder="0.00" /></label>`;
+  return `<div class="calendar-tip__grid">${rates}${renderTipCard("custom", "+ Custom tip", field, customOn)}</div>`;
+}
+
+function renderTipMain(booking) {
+  return `<div class="calendar-tip__main"><p class="calendar-tip__trail"><span>Cart</span><span aria-current="step">Tip</span><span>Payment</span></p><h2 class="calendar-booking-step__title">Select tip</h2>${renderTipOptions(booking)}</div>`;
+}
+
+function paintTip(root) {
+  const html = renderTipMain(pendingBooking(root));
+  const stage = root.querySelector("[data-calendar-tip-stage]");
+  const inline = root.querySelector("[data-calendar-tip-inline]");
+  if (isDesktop()) {
+    if (inline) inline.replaceChildren();
+    if (stage) {
+      stage.hidden = false;
+      stage.innerHTML = html;
+    }
+    return;
+  }
+  if (stage) {
+    stage.hidden = true;
+    stage.replaceChildren();
+  }
+  if (inline) inline.innerHTML = html;
+}
+
+function closeCheckout(root) {
+  const drawer = root.querySelector("[data-calendar-client-picker]");
+  const wasOpen = drawer?.classList.contains("is-checkout");
+  drawer?.classList.remove("is-checkout");
+  const stage = root.querySelector("[data-calendar-tip-stage]");
+  if (stage) {
+    stage.hidden = true;
+    stage.replaceChildren();
+  }
+  const inline = root.querySelector("[data-calendar-tip-inline]");
+  if (inline) inline.replaceChildren();
+  if (wasOpen) syncCheckoutPay(root);
+}
+
+function openTip(root) {
+  const booking = pendingBooking(root);
+  if (!booking.tip) mergePendingBooking(root, { tip: "none", tipCustom: booking.tipCustom || "" });
+  root.querySelector("[data-calendar-client-picker]")?.classList.add("is-checkout");
+  paintTip(root);
+  syncCheckoutPay(root);
 }
 
 function renderSummaryPanel() {
@@ -230,7 +331,7 @@ function renderSummaryPanel() {
 
   return `<div class="calendar-client-picker__panel sessions-surface-step-panel" data-calendar-booking-summary-panel hidden>${renderBookingStep({
     backTo: "summary-prev",
-    body: '<div class="calendar-booking-summary__body" data-calendar-booking-summary-host></div>',
+    body: '<div data-calendar-tip-inline></div><div class="calendar-booking-summary__body" data-calendar-booking-summary-host></div>',
     footer,
   })}</div>`;
 }
@@ -267,7 +368,7 @@ export function renderCalendarClientPicker() {
     className: "sessions-surface-close",
   }).replace("<button ", '<button data-calendar-client-picker-close ');
 
-  return `<div class="sessions-surface-scrim" data-calendar-client-picker-scrim hidden></div><div class="sessions-surface-drawer is-sessions-inner-page" data-calendar-client-picker role="dialog" aria-label="Select a client" hidden>${close}${renderSessionsSurface({ children: `<div class="sessions-surface-steps">${renderListPanel()}${renderAddClientPanel()}${renderBookingTimePanel()}${renderServicePanel()}${renderAddServicePanel()}${renderSummaryPanel()}</div>` })}</div>`;
+  return `<div class="calendar-tip-stage" data-calendar-tip-stage hidden></div><div class="sessions-surface-scrim" data-calendar-client-picker-scrim hidden></div><div class="sessions-surface-drawer is-sessions-inner-page" data-calendar-client-picker role="dialog" aria-label="Select a client" hidden>${close}${renderSessionsSurface({ children: `<div class="sessions-surface-steps">${renderListPanel()}${renderAddClientPanel()}${renderBookingTimePanel()}${renderServicePanel()}${renderAddServicePanel()}${renderSummaryPanel()}</div>` })}</div>`;
 }
 
 let pickerStepAnimating = false;
@@ -313,6 +414,7 @@ function resetPickerPanels(root) {
       "is-step-enter-from-right",
     );
   }
+  closeCheckout(root);
   root.querySelector("[data-calendar-client-picker]")?.setAttribute("aria-label", PANEL_LABELS.client);
 }
 
@@ -324,6 +426,7 @@ async function goToBookingPanel(root, panel, { animate = true, direction } = {})
   if (!to || !drawer) return;
   if (from === to) return;
 
+  if (panel !== "summary") closeCheckout(root);
   drawer.setAttribute("aria-label", PANEL_LABELS[panel] || PANEL_LABELS.client);
 
   if (pickerStepAnimating) return;
@@ -513,17 +616,46 @@ function setSummaryTimeMenuOpen(root, open) {
   panel.scrollTop = picked.offsetTop - (panel.clientHeight - picked.offsetHeight) / 2;
 }
 
+function syncCheckoutPay(root) {
+  const pay = root.querySelector("[data-calendar-booking-summary-pay]");
+  if (!pay) return;
+  const booking = pendingBooking(root);
+  const checkout = root.querySelector("[data-calendar-client-picker]")?.classList.contains("is-checkout");
+  pay.innerHTML = renderBookingPayRow({
+    price: checkout ? formatAud(checkoutTotal(booking)) : totalServicePrice(bookingServices(booking)),
+  });
+}
+
 function paintSummary(root) {
   const host = root.querySelector("[data-calendar-booking-summary-host]");
   if (!host) return;
-  const booking = pendingBooking(root);
-  host.innerHTML = renderSummaryBody(booking);
-  const pay = root.querySelector("[data-calendar-booking-summary-pay]");
-  if (pay) {
-    pay.innerHTML = renderBookingPayRow({
-      price: totalServicePrice(bookingServices(booking)),
-    });
+  host.innerHTML = renderSummaryBody(pendingBooking(root));
+  syncCheckoutPay(root);
+  if (root.querySelector("[data-calendar-client-picker]")?.classList.contains("is-checkout")) paintTip(root);
+}
+
+function showServicePicker(root) {
+  const names = new Set(bookingServices(pendingBooking(root)).map((service) => service.name));
+  const indexes = listServicesForBooking()
+    .map((service, index) => (names.has(service.name) ? String(index) : ""))
+    .filter(Boolean);
+  const host = root.querySelector("[data-calendar-booking-service-list-host]");
+  if (host) host.innerHTML = renderServiceList(new Set(indexes));
+  syncServiceContinue(root);
+  const back = root.querySelector("[data-calendar-booking-service-panel] [data-calendar-booking-back]");
+  if (back) back.dataset.calendarBookingBackTo = "summary";
+  root.dataset.calendarServiceReturn = "summary";
+  goToBookingPanel(root, "service", { direction: "back" });
+}
+
+function removeSummaryService(root, index) {
+  const services = bookingServices(pendingBooking(root)).filter((_, item) => item !== index);
+  mergePendingBooking(root, { services, service: services[0] || null });
+  if (!services.length) {
+    showServicePicker(root);
+    return;
   }
+  paintSummary(root);
 }
 
 function continueWithServices(root) {
@@ -533,6 +665,18 @@ function continueWithServices(root) {
     root,
     normalizeBookingForSave({ ...pendingBooking(root), services, service: services[0] }),
   );
+  const backToSummary = root.dataset.calendarServiceReturn === "summary";
+  if (backToSummary) {
+    if (pickerStepAnimating) return;
+    delete root.dataset.calendarServiceReturn;
+    const back = root.querySelector("[data-calendar-booking-service-panel] [data-calendar-booking-back]");
+    if (back) back.dataset.calendarBookingBackTo = "client";
+    paintSummary(root);
+    goToBookingPanel(root, "summary", { direction: "forward" });
+    return;
+  }
+  const back = root.querySelector("[data-calendar-booking-service-panel] [data-calendar-booking-back]");
+  if (back) back.dataset.calendarBookingBackTo = "client";
   if (root.dataset.calendarBookingFromAdd === "true") {
     paintBookingTimePanel(root, pendingBooking(root));
     goToBookingPanel(root, "time", { direction: "forward" });
@@ -666,6 +810,11 @@ export function bindCalendarClientPicker(root) {
   });
 
   root.addEventListener("input", (event) => {
+    if (event.target.matches("[data-calendar-tip-custom]")) {
+      mergePendingBooking(root, { tip: "custom", tipCustom: event.target.value });
+      syncCheckoutPay(root);
+      return;
+    }
     if (event.target.matches("[data-calendar-client-picker-search]")) {
       paintPickerList(root, event.target.value);
       return;
@@ -710,6 +859,14 @@ export function bindCalendarClientPicker(root) {
       }
       goToBookingPanel(root, addServiceReturn, { direction: "back" });
     }
+  });
+
+  root.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const tipOption = event.target.closest("[data-calendar-tip]");
+    if (!tipOption || event.target.closest(".calendar-tip__custom")) return;
+    event.preventDefault();
+    tipOption.click();
   });
 
   root.addEventListener("click", (event) => {
@@ -765,6 +922,11 @@ export function bindCalendarClientPicker(root) {
       if (target === "summary-prev") {
         goToBookingPanel(root, summaryBackPanel(root), { direction: "back" });
         return;
+      }
+      if (target === "summary") {
+        delete root.dataset.calendarServiceReturn;
+        const serviceBack = root.querySelector("[data-calendar-booking-service-panel] [data-calendar-booking-back]");
+        if (serviceBack) serviceBack.dataset.calendarBookingBackTo = "client";
       }
       if (target) {
         goToBookingPanel(root, target, { direction: "back" });
@@ -871,8 +1033,20 @@ export function bindCalendarClientPicker(root) {
 
     if (event.target.closest("[data-calendar-booking-pay]")) {
       event.preventDefault();
-      setPickerOpen(root, false, { resetPending: true });
-      clearCalendarSlotSelection(root);
+      openTip(root);
+      return;
+    }
+
+    const tipOption = event.target.closest("[data-calendar-tip]");
+    if (tipOption) {
+      if (event.target.closest(".calendar-tip__custom")) return;
+      event.preventDefault();
+      mergePendingBooking(root, { tip: tipOption.dataset.calendarTip });
+      paintTip(root);
+      syncCheckoutPay(root);
+      if (tipOption.dataset.calendarTip === "custom") {
+        root.querySelector("[data-calendar-tip-custom]")?.focus();
+      }
       return;
     }
 
@@ -885,6 +1059,20 @@ export function bindCalendarClientPicker(root) {
     if (event.target.closest("[data-calendar-client-add]")) {
       event.preventDefault();
       goToBookingPanel(root, "add-client", { direction: "forward" });
+      return;
+    }
+
+    const editService = event.target.closest("[data-calendar-summary-service-edit]");
+    if (editService) {
+      event.preventDefault();
+      showServicePicker(root);
+      return;
+    }
+
+    const removeService = event.target.closest("[data-calendar-summary-service-remove]");
+    if (removeService) {
+      event.preventDefault();
+      removeSummaryService(root, Number(removeService.dataset.calendarSummaryServiceRemove));
       return;
     }
 

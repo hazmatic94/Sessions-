@@ -450,6 +450,65 @@
   margin-top: 0;
 }
 
+.calendar-booking-summary__service-row {
+  position: relative;
+}
+
+.calendar-booking-summary__service-actions {
+  position: absolute;
+  z-index: 1;
+  top: var(--spacing-16);
+  right: var(--spacing-16);
+  display: flex;
+  gap: var(--spacing-4);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.calendar-booking-summary__service-row:hover .calendar-booking-summary__service-actions,
+.calendar-booking-summary__service-row:focus-within .calendar-booking-summary__service-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.calendar-booking-summary__service-row:hover .sessions-selector__price,
+.calendar-booking-summary__service-row:focus-within .sessions-selector__price {
+  opacity: 0;
+}
+
+.calendar-booking-summary__service-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.calendar-booking-summary__service-actions button:hover {
+  background: var(--black-600);
+}
+
+.calendar-booking-summary__service-actions img {
+  display: block;
+}
+
+@media (hover: none) {
+  .calendar-booking-summary__service-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .calendar-booking-summary__service-row .sessions-selector__price {
+    opacity: 0;
+  }
+}
+
 .calendar-booking-summary__service .calendar-service-picker__add {
   margin-top: calc(var(--spacing-32) - var(--spacing-8));
 }
@@ -526,7 +585,7 @@
 
 .calendar-booking-time__staff-option .sessions-team-menu__avatar {
   --avatar-size: 30px;
-  --avatar-padding: 1px;
+  --avatar-padding: 0;
   width: 30px;
   height: 30px;
 }
@@ -928,6 +987,134 @@
     padding-bottom: 0;
   }
 
+}
+
+[data-calendar-tip-inline]:empty {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  body:has([data-calendar-client-picker].is-checkout) [data-calendar-client-picker-scrim] {
+    background: var(--black-900);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .calendar-tip-stage:not([hidden]) {
+    position: fixed;
+    z-index: 35;
+    top: var(--top-nav-height);
+    bottom: 0;
+    left: var(--nav-left-rail-width);
+    right: var(--sessions-surface-width, 440px);
+    display: flex;
+    box-sizing: border-box;
+    padding: var(--spacing-32);
+    padding-right: calc(var(--button-height) + var(--spacing-32));
+    background: var(--black-900);
+  }
+
+  .calendar-tip-stage .calendar-tip__main {
+    flex: 1 1 auto;
+  }
+
+  .calendar-tip-stage .calendar-tip__grid {
+    flex: 1 1 auto;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .calendar-tip-stage .calendar-tip__option {
+    height: 100%;
+    min-height: 0;
+  }
+}
+
+.calendar-tip__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.calendar-tip__trail {
+  display: flex;
+  gap: var(--spacing-16);
+  margin: 0;
+  color: var(--black-50);
+  font-size: var(--text-body-b2, 13px);
+}
+
+.calendar-tip__trail [aria-current="step"] {
+  color: var(--joker-white-50);
+}
+
+.calendar-tip__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-16);
+  min-height: 0;
+}
+
+.calendar-tip__option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  min-height: 96px;
+  margin: 0;
+  padding: var(--spacing-16);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: var(--black-900);
+  color: var(--joker-white-50);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.calendar-tip__option.is-selected {
+  border-color: var(--green-300);
+}
+
+.calendar-tip__amount {
+  color: var(--black-50);
+}
+
+.calendar-tip__custom {
+  display: flex;
+  width: 100%;
+  color: var(--black-50);
+  font-size: var(--text-body-b2, 13px);
+}
+
+.calendar-tip__custom[hidden] {
+  display: none;
+}
+
+.calendar-tip__custom input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: var(--spacing-12) var(--spacing-16);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: var(--black-900);
+  color: var(--joker-white-50);
+  font: inherit;
+}
+
+@media (max-width: 768px) {
+  .calendar-tip-stage {
+    display: none !important;
+  }
+
+  [data-calendar-tip-inline] .calendar-tip__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .calendar-stage {
