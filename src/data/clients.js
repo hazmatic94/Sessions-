@@ -1,6 +1,11 @@
-import { SHIFT_TEAM } from "/src/pages/shiftStore.js";
+import { currentBusiness, loadAuthSession, shopRequest } from "./supabaseAuth.js";
 
-export const CLIENTS = [
+const CLIENTS_KEY = "sessions.clients";
+
+// ponytail: demo booking hides these staff names; a signed-in shop lists every client. Keep in step with SHIFT_TEAM.
+const DEMO_STAFF_NAMES = new Set(["Harry Maher", "Kale Emery", "Connor Braddock"]);
+
+const DEMO_CLIENTS = [
   {
     name: "Harry Maher",
     email: "harrymaherdesign@gmail.com",
@@ -51,9 +56,196 @@ export const CLIENTS = [
   },
 ];
 
-const TEAM_NAMES = new Set(SHIFT_TEAM.map((person) => person.name));
+let cache = DEMO_CLIENTS.map((client) => ({ ...client }));
+export const CLIENTS = cache;
+let usingRemote = false;
+let businessId = "";
 
-/** Clients list for booking — not staff / team members. */
+function replaceCache(rows) {
+  cache.splice(0, cache.length, ...rows);
+}
+
+function readLocalClients() {
+  try {
+    const raw = localStorage.getItem(CLIENTS_KEY);
+    if (raw == null) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item) => item && String(item.name || "").trim());
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalClients(clients) {
+  try {
+    localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
+  } catch {
+    // ponytail: storage can be blocked
+  }
+}
+
+export function formatCreatedOn(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
+function fromClientRow(row) {
+  const name = String(row.name || "");
+  return {
+    id: row.id,
+    name,
+    email: row.email || "",
+    phone: row.phone || "",
+    sales: "A$ 0",
+    createdOn: formatCreatedOn(row.created_at),
+    avatarInitial: name.trim().slice(0, 1).toUpperCase() || "?",
+  };
+}
+
+function toClientRow(client) {
+  return {
+    name: String(client.name || "").trim(),
+    email: String(client.email || "").trim() || null,
+    phone: String(client.phone || "").trim() || null,
+  };
+}
+
+export function clientFromForm(form) {
+  const data = new FormData(form);
+  const first = String(data.get("firstName") || "").trim();
+  const last = String(data.get("lastName") || "").trim();
+  const name = [first, last].filter(Boolean).join(" ");
+  const local = String(data.get("phone") || "").trim();
+  const code = String(data.get("countryCode") || "+61");
+  return {
+    name,
+    email: String(data.get("email") || "").trim(),
+    phone: local ? `${code} ${local}` : "",
+    avatarInitial: name.slice(0, 1).toUpperCase() || "?",
+  };
+}
+
+export function listClients() {
+  return cache;
+}
+
 export function listClientsForBooking() {
-  return CLIENTS.filter((client) => !TEAM_NAMES.has(client.name));
+  if (usingRemote) return cache.map((client) => ({ ...client }));
+  return cache.filter((client) => !DEMO_STAFF_NAMES.has(client.name)).map((client) => ({ ...client }));
+}
+
+export function clientPickKey(client) {
+  return client?.id || client?.email || "";
+}
+
+export async function loadShopClients() {
+  if (!loadAuthSession()) {
+    usingRemote = false;
+    businessId = "";
+    replaceCache(readLocalClients() ?? DEMO_CLIENTS.map((client) => ({ ...client })));
+    return listClients();
+  }
+  const business = await currentBusiness();
+  if (!business?.id) {
+    usingRemote = false;
+    businessId = "";
+    replaceCache(readLocalClients() ?? DEMO_CLIENTS.map((client) => ({ ...client })));
+    return listClients();
+  }
+  usingRemote = true;
+  businessId = business.id;
+  const rows = await shopRequest(
+    `clients?select=id,name,email,phone,created_at&business_id=eq.${business.id}&order=created_at.asc`,
+  );
+  replaceCache((Array.isArray(rows) ? rows : []).map(fromClientRow));
+  return listClients();
+}
+
+function findClientIndex(idOrName) {
+  return cache.findIndex((client) => client.id === idOrName || client.name === idOrName);
+}
+
+export async function appendClient(input) {
+  const draft = {
+    name: String(input?.name || "").trim(),
+    email: String(input?.email || "").trim(),
+    phone: String(input?.phone || "").trim(),
+    sales: "A$ 0",
+    createdOn: formatCreatedOn(new Date().toISOString()),
+    avatarInitial: String(input?.avatarInitial || input?.name || "?").trim().slice(0, 1).toUpperCase() || "?",
+    avatarSrc: input?.avatarSrc || "",
+  };
+  if (!draft.name) return null;
+  if (!draft.avatarSrc) delete draft.avatarSrc;
+  if (!usingRemote) {
+    cache.push(draft);
+    writeLocalClients(cache);
+    return draft;
+  }
+  const created = await shopRequest("clients", {
+    method: "POST",
+    body: { ...toClientRow(draft), business_id: businessId },
+  });
+  const row = fromClientRow(Array.isArray(created) ? created[0] : created);
+  cache.push(row);
+  return row;
+}
+
+export async function updateClient(idOrName, input) {
+  const index = findClientIndex(idOrName);
+  if (index < 0) return null;
+  const current = cache[index];
+  const previous = { ...current };
+  const name = String(input?.name || "").trim();
+  if (!name) return null;
+  Object.assign(current, {
+    name,
+    email: String(input?.email || "").trim(),
+    phone: String(input?.phone || "").trim(),
+    avatarInitial: name.slice(0, 1).toUpperCase() || "?",
+  });
+  try {
+    if (!usingRemote) {
+      writeLocalClients(cache);
+      return current;
+    }
+    await shopRequest(`clients?id=eq.${current.id}`, { method: "PATCH", body: toClientRow(current) });
+    return current;
+  } catch (error) {
+    Object.assign(current, previous);
+    throw error;
+  }
+}
+
+export async function removeClient(idOrName) {
+  const index = findClientIndex(idOrName);
+  if (index < 0) return;
+  const current = cache[index];
+  if (usingRemote && current.id) await shopRequest(`clients?id=eq.${current.id}`, { method: "DELETE" });
+  cache.splice(index, 1);
+  if (!usingRemote) writeLocalClients(cache);
+}
+
+export function clientsSelfCheck() {
+  const assert = (ok, message) => {
+    if (!ok) throw new Error(message);
+  };
+  const row = fromClientRow({
+    id: "c1",
+    name: "Ava Nguyen",
+    email: null,
+    phone: "+61 444",
+    created_at: "2024-06-18T12:00:00.000Z",
+  });
+  assert(row.id === "c1" && row.email === "" && row.sales === "A$ 0" && row.avatarInitial === "A", "row shape");
+  assert(row.createdOn === "Jun 18, 2024", "created on");
+  assert(toClientRow({ name: " Ava ", email: "", phone: " +61 4 " }).email === null, "blank email");
+  assert(clientPickKey({ id: "c1", email: "a@b.c" }) === "c1", "pick id");
+  assert(clientPickKey({ email: "a@b.c" }) === "a@b.c", "pick email");
 }

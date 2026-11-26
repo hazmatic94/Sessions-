@@ -133,13 +133,43 @@ export async function authUser() {
   return response.json();
 }
 
-async function rest(path, { method = "GET", body } = {}) {
+export async function confirmAuthPassword(email, password) {
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({ email, password }),
+  });
+  if (!response.ok) throw new Error(await errorMessage(response));
+  const body = await response.json();
+  saveAuthSession({
+    accessToken: body.access_token,
+    refreshToken: body.refresh_token,
+    expiresAt: Date.now() + Number(body.expires_in || 3600) * 1000,
+    email: body.user?.email || email,
+  });
+}
+
+export async function updateAuthPassword(password) {
+  const session = await freshSession();
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    method: "PUT",
+    headers: authHeaders(session.accessToken),
+    body: JSON.stringify({ password }),
+  });
+  if (!response.ok) throw new Error(await errorMessage(response));
+}
+
+export async function shopRequest(path, options) {
+  return rest(path, options);
+}
+
+async function rest(path, { method = "GET", body, prefer } = {}) {
   const session = await freshSession();
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     method,
     headers: {
       ...authHeaders(session.accessToken),
-      Prefer: "return=representation",
+      Prefer: prefer || "return=representation",
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });

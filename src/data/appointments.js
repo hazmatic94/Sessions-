@@ -1,11 +1,19 @@
 import { formatHourBookingLabel, resolveHourTime } from "/ds/src/components/patterns/hourTime.js";
 import { toNavigatorDateValue } from "/ds/src/components/patterns/navigator.js";
-import { durationMinutes, listServicesForBooking, totalServicePrice } from "/src/data/services.js";
+import { listClients } from "/src/data/clients.js";
+import { durationLabel, durationMinutes, listServicesForBooking, priceCents, totalServicePrice } from "/src/data/services.js";
+import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
+import { listTeam } from "/src/data/team.js";
 import { SHIFT_TEAM } from "/src/pages/shiftStore.js";
 
 const STORAGE_KEY = "sessions.appointments";
 
-export function listAppointments() {
+let cache = null;
+let usingRemote = false;
+let businessId = "";
+let staffByName = new Map();
+
+function readLocalAppointments() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     return Array.isArray(parsed) ? parsed : [];
@@ -14,12 +22,20 @@ export function listAppointments() {
   }
 }
 
-function saveAppointments(rows) {
+function writeLocalAppointments(rows) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
   } catch {
     // ponytail: storage can be blocked
   }
+}
+
+export function listAppointments() {
+  const rows = cache ?? readLocalAppointments();
+  return rows.map((row) => ({
+    ...row,
+    services: (row.services || []).map((service) => ({ ...service })),
+  }));
 }
 
 function resolveBookingStart(booking) {
@@ -83,6 +99,7 @@ export function createAppointmentFromBooking(booking) {
     durationLabel: formatAppointmentDuration(duration),
     customerName: String(client.name || "Walk in"),
     walkIn,
+    clientId: walkIn ? "" : String(client.id || ""),
     avatarSrc: String(client.avatarSrc || ""),
     avatarInitial: String(client.avatarInitial || ""),
     clientEmail: String(client.email || ""),
@@ -134,7 +151,7 @@ export function appointmentToPendingBooking(appointment) {
 }
 
 export function normalizeBookingForSave(booking = {}) {
-  const staffName = String(booking.staffName || SHIFT_TEAM[0]?.name || "").trim();
+  const staffName = String(booking.staffName || listTeam()?.[0]?.name || SHIFT_TEAM[0]?.name || "").trim();
   const date = String(booking.date || toNavigatorDateValue(new Date())).trim();
   const normalized = { ...booking, staffName, date };
   const { hour, minute } = resolveBookingStart(normalized);
@@ -146,14 +163,189 @@ export function normalizeBookingForSave(booking = {}) {
   };
 }
 
-export function addAppointmentFromBooking(booking) {
+export function startsAtIso(appointment) {
+  const [year, month, day] = String(appointment.date || "").split("-").map(Number);
+  return new Date(year, (month || 1) - 1, day || 1, appointment.hour || 0, appointment.minute || 0, 0, 0).toISOString();
+}
+
+function statusLabel(status) {
+  return status === "cancelled" ? "Cancelled" : "Booked";
+}
+
+function serviceFromRow(row) {
+  return {
+    id: row.service_id || "",
+    name: row.name,
+    description: "",
+    duration: durationLabel(row.duration_minutes),
+    priceType: row.price_type,
+    price: (Number(row.price_cents) / 100).toFixed(2),
+  };
+}
+
+function fromAppointmentRow(row) {
+  const start = new Date(row.starts_at);
+  const hour = start.getHours();
+  const minute = start.getMinutes();
+  const services = (row.appointment_services || [])
+    .slice()
+    .sort((left, right) => left.position - right.position)
+    .map(serviceFromRow);
+  const client = listClients().find((item) => item.id && item.id === row.client_id);
+  const duration = Number(row.duration_minutes) || 15;
+  return {
+    id: row.id,
+    date: toNavigatorDateValue(start),
+    staffName: row.staff?.name || "",
+    hour,
+    minute,
+    time: formatHourBookingLabel(hour, minute),
+    durationMinutes: duration,
+    durationLabel: formatAppointmentDuration(duration),
+    customerName: row.customer_name,
+    walkIn: !!row.walk_in,
+    clientId: row.client_id || "",
+    avatarSrc: client?.avatarSrc || "",
+    avatarInitial: client?.avatarInitial || String(row.customer_name || "").slice(0, 1),
+    clientEmail: client?.email || "",
+    services,
+    serviceType: services.map((service) => service.name).filter(Boolean).join(", ") || "Appointment",
+    priceLabel: totalServicePrice(services),
+    status: statusLabel(row.status),
+  };
+}
+
+export async function staffIdForName(name) {
+  const staffName = String(name || "").trim();
+  if (!staffName) return null;
+  if (staffByName.has(staffName)) return staffByName.get(staffName);
+  // ponytail: the staff table only allows Workspace Owner or No Access, so a barber name is pegged as No Access until team roles exist
+  const created = await shopRequest("staff", {
+    method: "POST",
+    body: { business_id: businessId, name: staffName, role: "No Access" },
+  });
+  const row = Array.isArray(created) ? created[0] : created;
+  staffByName.set(staffName, row.id);
+  return row.id;
+}
+
+async function persistAppointment(appointment) {
+  const created = await shopRequest("appointments", {
+    method: "POST",
+    body: {
+      business_id: businessId,
+      staff_id: await staffIdForName(appointment.staffName),
+      client_id: appointment.clientId || null,
+      customer_name: appointment.customerName,
+      walk_in: !!appointment.walkIn,
+      starts_at: startsAtIso(appointment),
+      duration_minutes: Math.max(1, Number(appointment.durationMinutes) || 15),
+      status: appointment.status === "Cancelled" ? "cancelled" : "booked",
+    },
+  });
+  const row = Array.isArray(created) ? created[0] : created;
+  let savedServices = [];
+  try {
+    if (appointment.services?.length) {
+      const inserted = await shopRequest("appointment_services", {
+        method: "POST",
+        body: appointment.services.map((service, position) => ({
+          appointment_id: row.id,
+          service_id: service.id || null,
+          name: service.name,
+          duration_minutes: Math.max(1, durationMinutes(service.duration)),
+          price_type: service.priceType || "fixed",
+          price_cents: priceCents(service.price, service.priceType),
+          position,
+        })),
+      });
+      savedServices = Array.isArray(inserted) ? inserted : [inserted];
+    }
+  } catch (error) {
+    await shopRequest(`appointments?id=eq.${row.id}`, { method: "DELETE" }).catch(() => {});
+    throw error;
+  }
+  return fromAppointmentRow({
+    ...row,
+    staff: { name: appointment.staffName },
+    appointment_services: savedServices,
+  });
+}
+
+export async function loadShopAppointments() {
+  if (!loadAuthSession()) {
+    usingRemote = false;
+    businessId = "";
+    cache = readLocalAppointments();
+    return listAppointments();
+  }
+  const business = await currentBusiness();
+  if (!business?.id) {
+    usingRemote = false;
+    businessId = "";
+    cache = readLocalAppointments();
+    return listAppointments();
+  }
+  usingRemote = true;
+  businessId = business.id;
+  const staff = await shopRequest(`staff?select=id,name&business_id=eq.${business.id}`);
+  staffByName = new Map(
+    (Array.isArray(staff) ? staff : []).filter((row) => row?.name && row.id).map((row) => [row.name, row.id]),
+  );
+  const rows = await shopRequest(
+    `appointments?select=id,client_id,customer_name,walk_in,starts_at,duration_minutes,status,staff(name),appointment_services(service_id,name,duration_minutes,price_type,price_cents,position)&business_id=eq.${business.id}&order=starts_at.asc`,
+  );
+  cache = (Array.isArray(rows) ? rows : []).map(fromAppointmentRow);
+  return listAppointments();
+}
+
+export async function addAppointmentFromBooking(booking) {
   const normalized = normalizeBookingForSave(booking);
   const appointment = createAppointmentFromBooking(normalized);
   if (!appointment.date || !appointment.staffName) return null;
-  const rows = listAppointments();
-  rows.push(appointment);
-  saveAppointments(rows);
-  return appointment;
+  if (!usingRemote) {
+    const rows = readLocalAppointments();
+    rows.push(appointment);
+    writeLocalAppointments(rows);
+    cache = rows;
+    return appointment;
+  }
+  const saved = await persistAppointment(appointment);
+  cache = [...(cache || []), saved];
+  return saved;
+}
+
+export function appointmentsSelfCheck() {
+  const assert = (ok, message) => {
+    if (!ok) throw new Error(message);
+  };
+  const iso = startsAtIso({ date: "2026-11-20", hour: 14, minute: 30 });
+  const back = new Date(iso);
+  assert(back.getHours() === 14 && back.getMinutes() === 30, "clock");
+  assert(toNavigatorDateValue(back) === "2026-11-20", "date");
+  const row = fromAppointmentRow({
+    id: "a1",
+    customer_name: "Ava Nguyen",
+    walk_in: false,
+    starts_at: iso,
+    duration_minutes: 45,
+    status: "booked",
+    client_id: null,
+    staff: { name: "Larry June" },
+    appointment_services: [
+      {
+        service_id: "s1",
+        name: "Skin fade",
+        duration_minutes: 45,
+        price_type: "fixed",
+        price_cents: 5500,
+        position: 0,
+      },
+    ],
+  });
+  assert(row.staffName === "Larry June" && row.hour === 14 && row.date === "2026-11-20", "row");
+  assert(row.services[0].price === "55.00" && row.services[0].duration === "45 min", "service");
+  assert(row.status === "Booked" && row.serviceType === "Skin fade", "label");
 }
 
 export function appointmentsForStaffDay(date, staffName) {

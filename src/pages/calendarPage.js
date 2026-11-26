@@ -275,11 +275,13 @@ function bindSlotMenuHeader(root) {
 }
 
 export async function mountCalendarPage(root) {
-  await loadShopServices();
-  await loadShopClients();
-  await loadShopTeam();
-  await loadShopAppointments();
-  await loadShopBlockedTimes();
+  for (const load of [loadShopServices, loadShopClients, loadShopTeam, loadShopAppointments, loadShopBlockedTimes]) {
+    try {
+      await load();
+    } catch {
+      // A shop read can fail on an older database. The calendar still opens on local data.
+    }
+  }
   root.innerHTML = renderCalendarPage();
   root.querySelector("#top-nav").innerHTML = renderTopNav(navOptions);
   setupSessionsProfileMenu(root);

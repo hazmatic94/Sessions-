@@ -1,4 +1,19 @@
+import { currentBusiness, loadAuthSession, shopRequest } from "./supabaseAuth.js";
+
 const SERVICES_KEY = "sessions.services";
+
+const DURATION_LABELS = new Map([
+  [15, "15 min"],
+  [30, "30 min"],
+  [45, "45 min"],
+  [60, "1 hr"],
+  [90, "1 hr 30 min"],
+  [120, "2 hr"],
+]);
+
+let cache = null;
+let usingRemote = false;
+let businessId = "";
 
 const DEFAULT_SERVICES = [
   {
@@ -33,7 +48,7 @@ export function totalServicePrice(services) {
   return rows.some((row) => row.priceType === "from") ? `From ${amount}` : amount;
 }
 
-export function listStoredServices() {
+function readLocalServices() {
   try {
     const parsed = JSON.parse(localStorage.getItem(SERVICES_KEY) || "[]");
     if (!Array.isArray(parsed)) return [];
@@ -43,12 +58,7 @@ export function listStoredServices() {
   }
 }
 
-export function listServicesForBooking() {
-  const stored = listStoredServices();
-  return stored.length ? stored : [...DEFAULT_SERVICES];
-}
-
-export function saveServices(services) {
+function writeLocalServices(services) {
   try {
     localStorage.setItem(SERVICES_KEY, JSON.stringify(services));
   } catch {
@@ -56,11 +66,130 @@ export function saveServices(services) {
   }
 }
 
-export function appendService(service) {
-  const services = listStoredServices();
-  services.push(service);
-  saveServices(services);
-  return services;
+export function durationLabel(minutes) {
+  return DURATION_LABELS.get(Number(minutes)) || `${Number(minutes) || 0} min`;
+}
+
+export function priceCents(price, priceType) {
+  if (priceType === "free") return 0;
+  return Math.max(0, Math.round(Number(price || 0) * 100));
+}
+
+function fromServiceRow(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description || "",
+    duration: durationLabel(row.duration_minutes),
+    priceType: row.price_type,
+    price: (Number(row.price_cents) / 100).toFixed(2),
+  };
+}
+
+function toServiceRow(service) {
+  return {
+    name: String(service.name || "").trim(),
+    description: String(service.description || ""),
+    duration_minutes: durationMinutes(service.duration),
+    price_type: service.priceType || "fixed",
+    price_cents: priceCents(service.price, service.priceType),
+  };
+}
+
+export function listStoredServices() {
+  const rows = cache ?? readLocalServices();
+  return rows.map((row) => ({ ...row }));
+}
+
+export function listServicesForBooking() {
+  const stored = listStoredServices();
+  if (stored.length || usingRemote) return stored;
+  return [...DEFAULT_SERVICES];
+}
+
+export async function loadShopServices() {
+  if (!loadAuthSession()) {
+    usingRemote = false;
+    businessId = "";
+    cache = readLocalServices();
+    return listStoredServices();
+  }
+  const business = await currentBusiness();
+  if (!business?.id) {
+    usingRemote = false;
+    businessId = "";
+    cache = readLocalServices();
+    return listStoredServices();
+  }
+  usingRemote = true;
+  businessId = business.id;
+  const rows = await shopRequest(
+    `services?select=id,name,description,duration_minutes,price_type,price_cents&business_id=eq.${business.id}&order=created_at.asc`,
+  );
+  cache = (Array.isArray(rows) ? rows : []).map(fromServiceRow);
+  return listStoredServices();
+}
+
+export async function saveServices(services) {
+  const next = (services || []).filter((item) => item && String(item.name || "").trim());
+  if (!usingRemote) {
+    writeLocalServices(next);
+    cache = next.map((row) => ({ ...row }));
+    return listStoredServices();
+  }
+  const previousIds = new Set((cache || []).map((row) => row.id).filter(Boolean));
+  const kept = new Set();
+  const saved = [];
+  for (const service of next) {
+    const body = toServiceRow(service);
+    if (service.id) {
+      await shopRequest(`services?id=eq.${service.id}`, { method: "PATCH", body });
+      saved.push({
+        id: service.id,
+        name: body.name,
+        description: body.description,
+        duration: service.duration,
+        priceType: body.price_type,
+        price: (body.price_cents / 100).toFixed(2),
+      });
+      kept.add(service.id);
+    } else {
+      const created = await shopRequest("services", {
+        method: "POST",
+        body: { ...body, business_id: businessId },
+      });
+      const row = Array.isArray(created) ? created[0] : created;
+      saved.push(fromServiceRow(row));
+    }
+  }
+  for (const id of previousIds) {
+    if (!kept.has(id)) await shopRequest(`services?id=eq.${id}`, { method: "DELETE" });
+  }
+  cache = saved;
+  return listStoredServices();
+}
+
+export async function appendService(service) {
+  return saveServices([...listStoredServices(), service]);
+}
+
+export function servicesSelfCheck() {
+  const assert = (ok, message) => {
+    if (!ok) throw new Error(message);
+  };
+  assert(priceCents("60.00", "fixed") === 6000, "dollars to cents");
+  assert(priceCents("10", "free") === 0, "free price");
+  assert(durationLabel(90) === "1 hr 30 min", "duration label");
+  assert(durationMinutes("1 hr 30 min") === 90, "duration minutes");
+  const row = fromServiceRow({
+    id: "abc",
+    name: "Zero fade",
+    description: "",
+    duration_minutes: 45,
+    price_type: "fixed",
+    price_cents: 6000,
+  });
+  assert(row.duration === "45 min" && row.price === "60.00" && row.id === "abc", "row shape");
 }
 
 export function readServiceFromForm(form) {
