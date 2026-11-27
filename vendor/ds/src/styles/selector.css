@@ -1,0 +1,95 @@
+.sessions-selector-list {
+  display: grid;
+  gap: var(--spacing-16);
+  width: 100%;
+  min-width: 0;
+}
+
+.sessions-selector {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--spacing-24);
+  row-gap: var(--spacing-4);
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: var(--spacing-24);
+  border: var(--border-width-default) solid var(--color-border-default);
+  border-radius: var(--spacing-12);
+  background: var(--color-surface-elevated);
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+
+.sessions-selector:hover,
+.sessions-selector--hover {
+  background: var(--color-surface-hover);
+}
+
+.sessions-selector.is-selected {
+  border-color: var(--green-300);
+  background: var(--color-surface-elevated);
+}
+
+.sessions-selector.is-selected:hover {
+  background: var(--color-surface-elevated);
+}
+
+.sessions-selector:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.sessions-selector__title {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  min-width: 0;
+  color: var(--joker-white-50);
+  font-family: var(--font);
+  font-size: var(--text-body-b1-medium);
+  font-weight: var(--text-body-b1-medium-weight);
+  line-height: var(--text-body-b1-line-height);
+  letter-spacing: var(--text-body-b1-letter-spacing);
+}
+
+.sessions-selector__duration {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  min-width: 0;
+  color: var(--black-50);
+  font-family: var(--font);
+  font-size: var(--text-body-b1);
+  font-weight: var(--text-body-b1-weight);
+  line-height: var(--text-body-b1-line-height);
+  letter-spacing: var(--text-body-b1-letter-spacing);
+}
+
+.sessions-selector__trailing {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+  align-items: center;
+  justify-items: end;
+  justify-self: end;
+}
+
+.sessions-selector:not(:has(.sessions-selector__duration)) .sessions-selector__trailing {
+  grid-row: 1;
+}
+
+.sessions-selector__price {
+  color: var(--joker-white-50);
+  font-family: var(--font);
+  font-size: var(--text-body-b1-medium);
+  font-weight: var(--text-body-b1-medium-weight);
+  line-height: var(--text-body-b1-line-height);
+  letter-spacing: var(--text-body-b1-letter-spacing);
+  white-space: nowrap;
+}

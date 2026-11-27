@@ -1,0 +1,495 @@
+:root {
+  color-scheme: dark;
+  --joker-white-50: #ffffff;
+  --black-50: #a8a8a8;
+  --black-100: #7d7d7d;
+  --black-200: #595959;
+  --black-300: #343434;
+  --black-400: #2a2a2a;
+  --black-500: #222222;
+  --black-600: #1c1c1c;
+  --black-700: #181818;
+  --black-800: #141414;
+  --black-900: #0f0f0f;
+  --joker-gold-50: #fff4e0;
+  --joker-gold-100: #ffeac7;
+  --joker-gold-200: #ffe8c2;
+  --joker-gold-300: #ffe4b8;
+  --joker-gold-400: #ffdea8;
+  --joker-gold-500: #bba072;
+  --joker-gold-600: #a88c5d;
+  --joker-gold-700: #8e7348;
+  --joker-gold-800: #65512f;
+  --joker-gold-900: #382e23;
+  --joker-gold-1000: #1d1811;
+  --green-50: #f4f8f3;
+  --green-100: #e4ede2;
+  --green-200: #c8d7c5;
+  --green-300: #a5bc9f;
+  --green-400: #82a17a;
+  --green-500: #5f8660;
+  --green-600: #47684a;
+  --green-700: #304834;
+  --green-800: #18271d;
+  --green-900: #07110b;
+  --joker-red-50: #f6d2d2;
+  --joker-red-100: #f3bfbf;
+  --joker-red-200: #efadad;
+  --joker-red-300: #e98888;
+  --joker-red-400: #db3e3e;
+  --joker-red-500: #ba3434;
+  --joker-red-600: #982929;
+  --joker-red-700: #771f1f;
+  --joker-red-800: #551414;
+  --joker-red-900: #450f0f;
+  --joker-alert-50: #f4d6c5;
+  --joker-alert-100: #f1c9b2;
+  --joker-alert-200: #e9ae8b;
+  --joker-alert-300: #e29365;
+  --joker-alert-400: #db783e;
+  --joker-alert-500: #b56333;
+  --joker-alert-600: #904e28;
+  --joker-alert-700: #572f17;
+  --joker-alert-800: #452411;
+  --joker-alert-900: #1f0f06;
+
+  /* Semantic surface tokens */
+  --color-surface-background: var(--black-900);
+  --color-surface-base: var(--black-800);
+  --color-surface-elevated: var(--black-700);
+  --color-surface-hover: var(--color-interaction-hover);
+  --color-surface-panel: var(--black-600);
+
+  /* Semantic color tokens */
+  --color-bg-app: var(--color-surface-background);
+  --color-bg-sidebar: var(--color-surface-base);
+  --color-bg-canvas: var(--color-surface-elevated);
+  --color-bg-surface: var(--color-surface-elevated);
+  --color-bg-surface-raised: var(--color-surface-panel);
+  --color-bg-surface-active: var(--black-400);
+  --color-bg-code: var(--color-surface-background);
+  --color-bg-control: var(--color-surface-elevated);
+  --color-bg-control-hover: var(--color-surface-panel);
+  --color-bg-inverse: var(--joker-white-50);
+  --color-text-primary: color-mix(
+    in srgb,
+    var(--joker-white-50) 98%,
+    var(--joker-gold-50)
+  );
+  --color-text-secondary: color-mix(
+    in srgb,
+    var(--black-50) 97%,
+    var(--joker-gold-50)
+  );
+  --color-text-muted: color-mix(
+    in srgb,
+    var(--black-100) 97%,
+    var(--joker-gold-500)
+  );
+  --color-text-inverse: var(--black-900);
+  --color-text-brand: var(--green-300);
+  --color-border-subtle: var(--black-400);
+  --color-border-default: var(--black-300);
+  --color-border-strong: var(--black-200);
+  --color-border-focus: var(--green-700);
+  --color-border-brand: var(--green-500);
+  --color-interaction-hover: var(--black-600);
+  --color-interaction-pressed: var(--black-600);
+  --color-interaction-selected: var(--black-400);
+  --color-interaction-disabled: var(--black-600);
+  --color-notification-dot: #d35e5e;
+  --color-action-primary: var(--green-300);
+  --color-action-primary-hover: var(--green-400);
+  --color-action-primary-active: var(--green-500);
+  --color-action-on-primary: var(--black-900);
+  --color-selection-bg: color-mix(
+    in srgb,
+    var(--green-300) 14%,
+    var(--color-surface-base)
+  );
+  --color-selection-border: var(--color-border-default);
+  --color-status-available: var(--green-300);
+  --color-status-success: var(--green-400);
+  --color-status-success-surface: var(--green-900);
+  --color-status-error: var(--joker-red-400);
+  --color-status-error-surface: var(--joker-red-900);
+  --color-primitive-joker-red-400: var(--joker-red-400);
+  --color-status-warning: var(--joker-alert-400);
+  --color-status-warning-surface: var(--joker-alert-900);
+
+  /* Compatibility aliases used by the current platform shell */
+  --bg: var(--color-bg-canvas);
+  --panel: var(--color-bg-surface);
+  --panel-2: var(--color-bg-surface-raised);
+  --panel-3: var(--color-bg-surface-active);
+  --line: var(--color-border-default);
+  --line-soft: var(--color-border-subtle);
+  --text: var(--color-text-primary);
+  --text-muted: var(--color-text-secondary);
+  --text-faint: var(--color-text-muted);
+  --accent: var(--green-300);
+  --accent-soft: rgb(165 188 159 / 0.05);
+  --success: var(--color-status-available);
+  --warning: var(--color-status-warning);
+  --info: var(--green-400);
+  --code: var(--color-bg-code);
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-card: var(--spacing-8);
+  --radius-pill: 999px;
+  --corner-rad-s: 12px;
+  --border-width-default: 1px;
+  --shadow-1: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.28), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-3: 0 8px 18px rgb(0 0 0 / 0.32), 0 0 0 1px rgb(255 255 255 / 0.07);
+  --shadow-4: 0 14px 30px rgb(0 0 0 / 0.38), 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-5: 0 20px 44px rgb(0 0 0 / 0.44), 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-6: 0 30px 70px rgb(0 0 0 / 0.52), 0 0 0 1px rgb(255 255 255 / 0.1);
+  --sidebar-width: 260px;
+  --toc-width: 240px;
+  --topbar-height: 60px;
+  --docs-header-height: var(--spacing-88);
+  --custom-scrollbar-thumb-width: 3px;
+  --custom-scrollbar-track-padding: 2px;
+  --custom-scrollbar-line-width: 1px;
+  --custom-scrollbar-track-width: calc(
+    var(--custom-scrollbar-line-width) + var(--custom-scrollbar-track-padding) +
+      var(--custom-scrollbar-thumb-width) +
+      var(--custom-scrollbar-track-padding) + var(--custom-scrollbar-line-width)
+  );
+  --docs-page-padding-inline: 48px;
+  --docs-page-padding-top: 48px;
+  --docs-page-padding-bottom: 94px;
+  --docs-page-hero-gap: var(--spacing-48);
+  --docs-content-max-width: 1080px;
+  --showroom-shell-max-width: 1488px;
+  --docs-content-box-min-width: var(--showroom-shell-max-width);
+  --breakpoint-calendar-header-mobile: 768px;
+  --breakpoint-navigation-mobile: 1000px;
+  --breakpoint-navigation-desktop: 1300px;
+  --breakpoint-game-shell-chrome: 950px;
+  --navigation-rail-width-expanded: 240px;
+  --navigation-rail-width-collapsed: calc(var(--spacing-64) + var(--spacing-8));
+  --navigation-rail-padding-inline: calc(var(--spacing-16) + var(--spacing-4));
+  --game-shell-page-max-width: calc(
+    var(--game-shell-inner-max-width) + var(--game-shell-page-padding-inline)
+  );
+  --game-shell-page-max-width-compact: calc(
+    var(--game-shell-inner-max-width) + var(--game-shell-page-padding-inline)
+  );
+  --game-shell-page-padding: var(--spacing-8);
+  --game-shell-page-padding-inline: calc(var(--game-shell-page-padding) * 2);
+  --game-canvas-min-width: calc(
+    (var(--spacing-64) * 9) + var(--spacing-24) + var(--spacing-12)
+  );
+  --font-heading: "Satoshi", sans-serif;
+  --font: "Satoshi", sans-serif;
+  --mono:
+    'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --heading-h1: 42px;
+  --heading-h2: 32px;
+  --heading-h3: 24px;
+  --body-big: 20px;
+  --body-b1: 16px;
+  --body-b2: 14px;
+  --body-18: 18px;
+  --body-16: 16px;
+  --body-14: 14px;
+  --body-12: 12px;
+  --text-heading-h3: var(--heading-h3);
+  --text-heading-h2: var(--heading-h2);
+  --text-heading-h1: var(--heading-h1);
+  --text-heading-weight: 500;
+  --text-heading-line-height: normal;
+  --text-heading-line-height-compact: normal;
+  --text-heading-letter-spacing: 0;
+  --text-body-big: var(--body-big);
+  --text-body-big-medium: var(--body-big);
+  --text-body-big-weight: 400;
+  --text-body-big-medium-weight: 500;
+  --text-body-big-letter-spacing: 0.045em;
+  --text-body-b1: var(--body-b1);
+  --text-body-b1-medium: var(--body-b1);
+  --text-body-b1-weight: 400;
+  --text-body-b1-medium-weight: 500;
+  --text-body-b1-line-height: normal;
+  --text-body-b1-letter-spacing: 0.045em;
+  --text-body-b2: var(--body-b2);
+  --text-body-b2-medium: var(--body-b2);
+  --text-body-b2-weight: 400;
+  --text-body-b2-medium-weight: 500;
+  --text-body-b2-line-height: normal;
+  --text-body-b2-letter-spacing: 0.045em;
+  --text-body-18: var(--body-18);
+  --text-body-16: var(--text-body-b1);
+  --text-body-14: var(--body-14);
+  --text-body-12: var(--body-12);
+  --text-body-weight: 400;
+  --text-body-line-height: 1.45;
+  --text-body-letter-spacing: 0.05em;
+  --modal-body-color: var(--joker-white-50);
+  --modal-body-font-size: var(--text-body-14);
+  --modal-body-font-weight: var(--text-body-weight);
+  --modal-body-line-height: var(--text-body-line-height);
+  --modal-body-letter-spacing: var(--text-body-letter-spacing);
+  --modal-body-max-width: 18rem;
+  --spacing-4: 4px;
+  --spacing-8: 8px;
+  --spacing-12: 12px;
+  --spacing-16: 16px;
+  --spacing-24: 24px;
+  --spacing-32: 32px;
+  --spacing-40: 40px;
+  --spacing-48: 48px;
+  --spacing-64: 64px;
+  --spacing-88: 88px;
+  --sessions-card-max-width: 656px;
+  --sessions-metric-card-height: 600px;
+  --sessions-metric-card-padding-inline: var(--spacing-24);
+  --sessions-metric-card-padding-block: var(--spacing-24);
+  --sessions-metric-card-padding-inline-mobile: 20px;
+  --sessions-metric-card-padding-block-mobile: 20px;
+  --sessions-metric-card-section-gap: var(--spacing-32);
+  --sessions-metric-card-summary-gap: var(--spacing-32);
+  --game-tile-size: 120px;
+  --icon-size-xs: var(--spacing-12);
+  --icon-size-sm: var(--spacing-16);
+  --icon-size-md: calc(var(--spacing-16) + var(--spacing-4));
+  --odds-roulette-chip-icon-size: var(--spacing-16);
+  --icon-size-lg: var(--spacing-24);
+  --icon-size-xl: var(--spacing-32);
+  --icon-stroke-default: 1.75px;
+  --icon-stroke-strong: 2px;
+  --icon-stroke-bold: calc(
+    var(--icon-stroke-strong) + var(--border-width-default)
+  );
+  --motion-instant: 80ms;
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-medium: 240ms;
+  --motion-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --button-font-size: var(--body-14);
+  --button-font-weight: var(--text-body-b1-medium-weight);
+  --button-line-height: var(--text-body-b1-line-height);
+  --button-letter-spacing: var(--text-body-b1-letter-spacing);
+  --button-icon-size: var(--icon-size-sm);
+  --button-height: 48px;
+  --button-primary-min-width: calc(
+    var(--spacing-64) + var(--spacing-64) + var(--spacing-64) +
+      var(--spacing-64) + var(--spacing-16)
+  );
+  --button-secondary-height: var(--button-height);
+  --button-primary-radius: 999px;
+  --button-icon-only-radius: calc(var(--button-height) / 2);
+  --button-icon-only-width: calc(var(--button-height) + var(--spacing-12));
+  --button-radius: var(--button-primary-radius);
+  --button-padding-top: calc(
+    var(--border-width-default) + var(--border-width-default)
+  );
+  --button-padding-inline: var(--spacing-24);
+  --button-padding-inline-small: var(--spacing-16);
+  --button-padding-inline-large: var(--spacing-32);
+  --button-padding-bottom: 0;
+  --button-transition-duration: var(--motion-fast);
+  --button-transition-ease: var(--ease-standard);
+  --button-press-transform: translateY(var(--border-width-default)) scale(0.99);
+  --button-cta-default-bg: var(--green-300);
+  --button-cta-hover-bg: var(--color-action-primary-hover);
+  --button-cta-disabled-bg: var(--black-500);
+  --button-primary-bg: var(--green-700);
+  --button-primary-bg-hover: color-mix(in srgb, var(--green-700) 94%, white);
+  --button-primary-bg-active: var(--green-800);
+  --button-primary-border: color-mix(in srgb, var(--green-600) 88%, var(--green-700));
+  --button-primary-border-hover: color-mix(in srgb, var(--green-600) 62%, white);
+  --button-primary-text: var(--joker-white-50);
+  --button-primary-hover-duration: 165ms;
+  --button-primary-hover-ease: var(--ease-out);
+  --button-primary-highlight: rgb(255 255 255 / 0.28);
+  --button-primary-highlight-hover: rgb(255 255 255 / 0.34);
+  --button-primary-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.52), inset 0 -1px 0 rgb(56 46 35 / 0.34),
+    0 3px 8px rgb(29 24 17 / 0.3);
+  --button-primary-shadow-framed:
+    inset 0 1px 0 rgb(255 255 255 / 0.52), inset 0 -1px 0 rgb(56 46 35 / 0.34),
+    0 3px 8px rgb(29 24 17 / 0.3), 0 0 0 1px rgb(255 222 168 / 0.08);
+  --button-primary-shadow-hover:
+    inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 rgb(56 46 35 / 0.28),
+    0 3px 8px rgb(29 24 17 / 0.3);
+  --button-primary-shadow-hover-framed:
+    inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 rgb(56 46 35 / 0.28),
+    0 3px 8px rgb(29 24 17 / 0.3), 0 0 0 1px rgb(255 222 168 / 0.08);
+  --button-primary-shadow-active:
+    inset 0 2px 5px rgb(56 46 35 / 0.32), inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 3px 8px rgb(29 24 17 / 0.32);
+  --button-primary-shadow-loading:
+    inset 0 1px 0 rgb(255 255 255 / 0.42), inset 0 -1px 0 rgb(56 46 35 / 0.3),
+    0 3px 8px rgb(29 24 17 / 0.26);
+  --button-shine-color: rgb(255 255 255 / 0.42);
+  --button-primary-shine-color: rgb(255 252 245 / 0.88);
+  --button-secondary-bg: var(--color-surface-panel);
+  --button-secondary-bg-hover: color-mix(in srgb, var(--color-surface-panel) 94%, white);
+  --button-secondary-bg-active: var(--black-500);
+  --button-secondary-border: var(--color-border-subtle);
+  --button-secondary-border-hover: color-mix(in srgb, var(--color-border-subtle) 62%, white);
+  --button-secondary-border-selected: var(--green-600);
+  --button-secondary-text: var(--joker-white-50);
+  --button-secondary-hover-duration: var(--button-primary-hover-duration);
+  --button-secondary-hover-ease: var(--button-primary-hover-ease);
+  --button-secondary-shadow: none;
+  --button-secondary-shadow-hover: none;
+  --button-secondary-shadow-selected: none;
+  --button-secondary-shadow-loading: none;
+  --button-secondary-border-hover-contrast: var(--button-secondary-border-hover);
+  --button-hi-lo-height: var(--button-height);
+  --button-hi-lo-bg: var(--input-control-bg);
+  --button-hi-lo-bg-hover: var(--input-control-bg-hover);
+  --button-hi-lo-bg-selected: var(--joker-gold-1000);
+  --button-hi-lo-border: var(--input-control-border);
+  --button-hi-lo-border-hover: var(--input-control-border-hover);
+  --button-hi-lo-border-selected: var(--green-300);
+  --button-hi-lo-shadow-selected: 0 0 12px 0 rgb(255 222 168 / 0.3);
+  --button-hi-lo-text: var(--joker-white-50);
+  --button-hi-lo-chevron-down: var(--joker-red-400);
+  --button-hi-lo-chevron-up: var(--green-400);
+  --button-hi-lo-skip-height: var(--button-height);
+  --button-cashout-height: var(--button-height);
+  --button-hi-lo-skip-bg: var(--joker-gold-1000);
+  --button-hi-lo-skip-bg-hover: var(--joker-gold-900);
+  --button-hi-lo-skip-border: var(--joker-gold-800);
+  --button-hi-lo-skip-border-hover: var(--joker-gold-300);
+  --button-hi-lo-skip-text: var(--joker-white-50);
+  --button-hi-lo-skip-gap: var(--spacing-4);
+  --button-cashout-border: var(--joker-gold-200);
+  --button-cashout-trace: var(--joker-gold-300);
+  --button-cashout-trace-duration: calc(
+    var(--motion-slow) + var(--motion-slow) + var(--motion-slow) +
+      var(--motion-slow)
+  );
+  --button-ghost-text: var(--color-text-secondary);
+  --button-ghost-text-hover: var(--color-text-primary);
+  --button-ghost-hover-duration: var(--button-primary-hover-duration);
+  --button-ghost-hover-ease: var(--button-primary-hover-ease);
+  --button-disabled-border: var(--color-border-default);
+  --button-disabled-bg: var(--button-cta-disabled-bg);
+  --button-disabled-shadow: var(--button-secondary-shadow);
+  --button-disabled-text: var(--color-text-muted);
+  --button-focus-outline: rgb(255 222 168 / 0.28);
+  --input-min-width: 300px;
+  --input-width: var(--input-min-width);
+  --input-width-docs: var(--input-min-width);
+  --betting-panel-min-width: 280px;
+  --betting-panel-max-width: 360px;
+  --betting-panel-compact-max-width: 340px;
+  --betting-panel-layout-fluid-size: clamp(
+    var(--betting-panel-min-width),
+    30cqi,
+    var(--betting-panel-max-width)
+  );
+  --betting-panel-width: var(--betting-panel-max-width);
+  --game-shell-desktop-preview-width: calc(
+    (var(--spacing-64) * 23) + var(--spacing-40)
+  );
+  --game-shell-inner-max-width: 1440px;
+  --game-shell-mobile-game-share: 7fr;
+  --game-shell-mobile-betting-share: 3fr;
+  --game-shell-mobile-stage-boost: 72px;
+  --game-shell-mobile-stage-height: calc(
+    70dvh + var(--game-shell-mobile-stage-boost)
+  );
+  --input-field-gap: 6px;
+  --input-field-gap-docs: var(--input-field-gap);
+  --input-control-height: calc(var(--spacing-48) + var(--spacing-4));
+  --input-control-height-docs: var(--input-control-height);
+  --input-textarea-height: calc(var(--input-control-height) + var(--spacing-64));
+  --input-control-gap: calc(
+    var(--spacing-4) + var(--border-width-default) + var(--border-width-default)
+  );
+  --input-control-gap-docs: calc(
+    var(--spacing-8) + var(--border-width-default) + var(--border-width-default)
+  );
+  --input-control-padding-inline: var(--spacing-16);
+  --input-control-border-width: var(--border-width-default);
+  --input-control-border: var(--color-border-default);
+  --input-control-border-hover: var(--color-border-default);
+  --input-control-border-focus: var(--green-300);
+  --input-control-bg: var(--color-surface-elevated);
+  --input-control-bg-hover: var(--color-interaction-hover);
+  --input-control-bg-focus: var(--color-surface-elevated);
+  --input-placeholder-text: var(--black-100);
+  --input-placeholder-font-weight: 400;
+  --input-label-text: var(--black-50);
+  --input-label-text-focus: var(--joker-white-50);
+  --input-label-size: var(--text-body-14);
+  --input-label-line-height: var(--text-body-line-height);
+  --input-icon-size: calc(
+    var(--spacing-16) - var(--border-width-default) -
+      var(--border-width-default)
+  );
+  --input-icon-size-docs: var(--icon-size-sm);
+  --input-icon-text-size: calc(var(--spacing-12) - var(--border-width-default));
+  --input-icon-leading: var(--green-300);
+  --input-icon-trailing: var(--black-50);
+  --input-message-text: var(--black-50);
+  --input-shadow-hover: none;
+  --input-shadow-focus: none;
+  --input-status-success: var(--color-status-success);
+  --input-status-success-hover: var(--green-300);
+  --input-status-success-bg: color-mix(
+    in srgb,
+    var(--green-900) 42%,
+    var(--input-control-bg)
+  );
+  --input-status-success-bg-hover: color-mix(
+    in srgb,
+    var(--green-900) 34%,
+    var(--input-control-bg-hover)
+  );
+  --input-status-success-ring: color-mix(
+    in srgb,
+    var(--input-status-success) 20%,
+    transparent
+  );
+  --input-status-warning: var(--color-status-warning);
+  --input-status-warning-hover: var(--joker-alert-300);
+  --input-status-warning-bg: color-mix(
+    in srgb,
+    var(--joker-alert-900) 44%,
+    var(--input-control-bg)
+  );
+  --input-status-warning-bg-hover: color-mix(
+    in srgb,
+    var(--joker-alert-900) 36%,
+    var(--input-control-bg-hover)
+  );
+  --input-status-warning-ring: color-mix(
+    in srgb,
+    var(--input-status-warning) 20%,
+    transparent
+  );
+  --input-status-error: var(--color-status-error);
+  --input-status-error-hover: var(--joker-red-300);
+  --input-status-error-bg: color-mix(
+    in srgb,
+    var(--joker-red-900) 46%,
+    var(--input-control-bg)
+  );
+  --input-status-error-bg-hover: color-mix(
+    in srgb,
+    var(--joker-red-900) 38%,
+    var(--input-control-bg-hover)
+  );
+  --input-status-error-ring: color-mix(
+    in srgb,
+    var(--input-status-error) 20%,
+    transparent
+  );
+  --input-status-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.035);
+  --input-disabled-opacity: 0.58;
+  --input-disabled-border: var(--color-border-default);
+  --input-disabled-bg: var(--color-bg-control-hover);
+}

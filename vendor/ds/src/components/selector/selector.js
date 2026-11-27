@@ -1,0 +1,91 @@
+import { escapeHtml } from "../../utils.js";
+
+function resolveServiceFields({
+  service,
+  id,
+  name,
+  title,
+  duration,
+  price,
+  currency,
+  priceLabel,
+} = {}) {
+  const source = service && typeof service === "object" ? service : {};
+
+  return {
+    id: id ?? source.id ?? "",
+    name: name ?? title ?? source.name ?? source.title ?? "Service",
+    duration: formatDuration(duration ?? source.duration),
+    priceLabel: formatPrice({
+      price: price ?? source.price,
+      currency: currency ?? source.currency ?? "A$",
+      priceLabel: priceLabel ?? source.priceLabel,
+    }),
+  };
+}
+
+function formatDuration(duration) {
+  if (duration == null || duration === "") return "";
+  if (typeof duration === "number") return `${duration}min`;
+
+  const text = String(duration).trim();
+  if (/^\d+$/.test(text)) return `${text}min`;
+  return text;
+}
+
+function formatPrice({ price, currency, priceLabel }) {
+  if (priceLabel) return priceLabel;
+  if (price == null || price === "") return "";
+  return `${currency} ${price}`;
+}
+
+export function renderSessionsSelector({
+  service,
+  id,
+  name,
+  title,
+  duration,
+  price,
+  currency,
+  priceLabel,
+  selected = false,
+  hover = false,
+  interactive = true,
+  className = "",
+} = {}) {
+  const resolved = resolveServiceFields({
+    service,
+    id,
+    name,
+    title,
+    duration,
+    price,
+    currency,
+    priceLabel,
+  });
+  const classes = [
+    "sessions-selector",
+    selected ? "is-selected" : "",
+    hover ? "sessions-selector--hover" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const attrs = [
+    `class="${classes}"`,
+    interactive ? "data-sessions-selector" : "",
+    resolved.id ? `data-service-id="${escapeHtml(String(resolved.id))}"` : "",
+    'tabindex="0"',
+    `aria-pressed="${selected ? "true" : "false"}"`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return `<div ${attrs}><h3 class="sessions-selector__title">${escapeHtml(resolved.name)}</h3>${resolved.duration ? `<p class="sessions-selector__duration">${escapeHtml(resolved.duration)}</p>` : ""}<div class="sessions-selector__trailing"><span class="sessions-selector__price">${escapeHtml(resolved.priceLabel)}</span></div></div>`;
+}
+
+export function renderSessionsSelectorList(selectors = [], { className = "" } = {}) {
+  const classes = ["sessions-selector-list", className].filter(Boolean).join(" ");
+
+  return `<div class="${classes}">${selectors.map((selector) => renderSessionsSelector(selector)).join("")}</div>`;
+}
