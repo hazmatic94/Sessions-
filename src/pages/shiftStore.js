@@ -56,9 +56,7 @@ export function memberColor(name) {
 
 export function tintMemberAvatar(avatar, name) {
   if (!avatar || !name) return;
-  const color = memberColor(name);
-  avatar.style.setProperty("--avatar-outline-color", color);
-  avatar.style.setProperty("--avatar-ring-color", color);
+  avatar.style.setProperty("--member-color", memberColor(name));
 }
 
 const SEED_KINDS = {

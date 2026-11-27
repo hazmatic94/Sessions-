@@ -710,8 +710,6 @@
 .calendar-booking-time__staff .sessions-avatar {
   --avatar-size: 32px;
   --avatar-initial-size: var(--text-body-14);
-  --avatar-outline-color: var(--member-color, var(--green-400));
-  --avatar-ring-color: var(--member-color, var(--green-900));
 }
 
 .calendar-booking-time__staff-name {
@@ -1588,12 +1586,6 @@
   content: "";
   border-bottom: var(--border-width-default) solid var(--color-border-subtle);
   background: var(--color-surface-elevated);
-}
-
-.calendar-staff .sessions-staff-header .sessions-avatar,
-.sessions-staff-day__label .sessions-avatar {
-  --avatar-outline-color: var(--member-color, var(--green-400));
-  --avatar-ring-color: var(--member-color, var(--green-900));
 }
 
 .calendar-hour > .sessions-hour-column[data-calendar-staff] .sessions-hour-column__hover {
