@@ -30,6 +30,8 @@ const DEMO_TEAM = [
   },
 ];
 
+export const TEAM = DEMO_TEAM;
+
 let members = null;
 let usingRemote = false;
 let businessId = "";

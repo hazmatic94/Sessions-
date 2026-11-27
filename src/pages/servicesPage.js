@@ -123,14 +123,16 @@ export function renderServicesPage() {
 function renderServicesEmpty(hasServices) {
   const body = hasServices ? "Try adjusting your search criteria" : "You don't have any services added yet.";
   return `<section class="services-empty">
-    <img class="services-empty__icon" src="/assets/IconSearch.svg" alt="" />
     <h3 class="sessions-page-header__title">No services found</h3>
     <p class="sessions-page-header__body">${body}</p>
   </section>`;
 }
 
 export function mountServicesPage(root) {
+  serviceQuery = new URLSearchParams(location.search).get("q") || "";
   root.innerHTML = renderServicesPage();
+  const serviceSearch = root.querySelector('[name="service-search"]');
+  if (serviceSearch && serviceQuery) serviceSearch.value = serviceQuery;
   root.querySelector("#top-nav").innerHTML = renderTopNav(navOptions);
   setupSessionsProfileMenu(root);
   root.querySelector("#rail").innerHTML = renderSessionsLeftRail({

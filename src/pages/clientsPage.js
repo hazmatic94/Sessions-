@@ -71,6 +71,13 @@ export function mountClientsPage(root) {
   refreshMobileSheetMenus(root);
   setupSessionsAddClient(root);
   bindDeleteClient(root);
+  const initialClientQuery = new URLSearchParams(location.search).get("q") || "";
+  if (initialClientQuery) {
+    clientQuery = initialClientQuery;
+    const input = root.querySelector('[name="client-search"]');
+    if (input) input.value = initialClientQuery;
+    refreshClients(root);
+  }
   root.addEventListener("input", (event) => {
     if (event.target.name !== "client-search") return;
     clientQuery = event.target.value;

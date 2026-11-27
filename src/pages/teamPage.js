@@ -20,36 +20,13 @@ import { linkPrimaryNav } from "/src/components/primaryNav.js";
 import { refreshMobileSheetMenus, setupMobileSheetMenus } from "/src/components/mobileSheet.js";
 import { renderTeamMemberProfileDrawer, setupTeamMemberProfiles } from "/src/components/teamMemberProfile.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js";
+import { TEAM } from "/src/data/team.js";
 import { loadShiftWeek, shiftLabel, tintMemberAvatar, writeShiftDay } from "/src/pages/shiftStore.js";
 
 const navOptions = {
   href: "/",
   ariaLabel: "Sessions home",
 };
-
-const TEAM = [
-  {
-    name: "Harry Maher",
-    email: "harry@sessions.com",
-    phone: "+61 461 455 500",
-    role: "Workspace Owner",
-    avatarSrc: "/assets/demo/harry.jpg",
-  },
-  {
-    name: "Kale Emery",
-    email: "kale@sessions.com",
-    phone: "+61 461 455 500",
-    role: "No Access",
-    avatarSrc: "/assets/demo/kale.jpg",
-  },
-  {
-    name: "Connor Braddock",
-    email: "connor@sessions.com",
-    phone: "+61 461 455 500",
-    role: "No Access",
-    avatarSrc: "/assets/demo/connor.jpg",
-  },
-];
 
 const TEAM_ROLE_OWNER = "Workspace Owner";
 
@@ -388,6 +365,7 @@ export function mountTeamPage(root) {
   setupMobileSheetMenus(root);
   refreshMobileSheetMenus(root);
   setupSessionsFilterBars(root);
+  bindTeamSearch(root);
   bindTeamSort(root);
   bindTeamView(root);
   bindShiftMenu(root);
@@ -403,6 +381,35 @@ function paintTeamAvatars(root) {
   });
   root.querySelectorAll("[data-shift-member]").forEach((row) => {
     row.querySelectorAll(".sessions-avatar").forEach((avatar) => tintMemberAvatar(avatar, row.dataset.shiftMember));
+  });
+}
+
+function teamRowMatches(row, query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const text = [
+    row.querySelector(".sessions-team-list__name")?.textContent,
+    row.querySelector(".sessions-team-list__email")?.textContent,
+    row.querySelector(".sessions-team-list__phone")?.textContent,
+    row.querySelector(".sessions-team-list__role")?.textContent,
+  ].join(" ").toLowerCase();
+  return text.includes(q) || text.replace(/\s/g, "").includes(q.replace(/\s/g, ""));
+}
+
+function applyTeamQuery(root, query) {
+  root.querySelectorAll(".sessions-team-list__row:not(.sessions-team-list__head)").forEach((row) => {
+    row.hidden = !teamRowMatches(row, query);
+  });
+}
+
+function bindTeamSearch(root) {
+  const input = root.querySelector('[name="team-search"]');
+  const initial = new URLSearchParams(location.search).get("q") || "";
+  if (input && initial) input.value = initial;
+  applyTeamQuery(root, input?.value || "");
+  root.addEventListener("input", (event) => {
+    if (event.target.name !== "team-search") return;
+    applyTeamQuery(root, event.target.value);
   });
 }
 

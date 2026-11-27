@@ -95,13 +95,19 @@ function renderProfileNav() {
 function renderTeamMemberProfile(member) {
   const meta = `<div class="sessions-client-profile__list sessions-team-profile__meta"><p>${escapeHtml(member.phone)}</p><p>${escapeHtml(member.role)}</p></div>`;
 
-  return `<div class="sessions-client-profile sessions-team-profile"><div class="sessions-client-profile__header">${renderProfileNav()}</div>${renderSessionsClientCard({
+  const card = renderSessionsClientCard({
     name: member.name,
     email: member.email,
     avatarSrc: member.avatarSrc,
     avatarInitial: member.avatarInitial,
-    editProfileLabel: "\u200b",
-  })}${meta}</div>`;
+    showActions: false,
+    editProfileLabel: "Edit",
+  }).replace(
+    'sessions-client-card__edit"',
+    'sessions-client-card__edit" data-sessions-team-profile-edit',
+  );
+
+  return `<div class="sessions-client-profile sessions-team-profile"><div class="sessions-client-profile__header">${renderProfileNav()}</div>${card}${meta}</div>`;
 }
 
 export function renderTeamMemberProfileDrawer() {
@@ -213,6 +219,12 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated } = {}) 
   };
 
   root.addEventListener("click", (event) => {
+    if (event.target.closest("[data-sessions-team-profile-edit]")) {
+      event.preventDefault();
+      if (currentMember) swapProfileView(renderTeamMemberEdit(currentMember), "forward");
+      return;
+    }
+
     if (event.target.closest("[data-sessions-edit-team-cancel]")) {
       event.preventDefault();
       showProfile();
@@ -250,6 +262,12 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated } = {}) 
         }
       }
       return;
+    }
+
+    const row = event.target.closest(".sessions-team-list__row:not(.sessions-team-list__head)");
+    if (row && !event.target.closest("[data-sessions-team-actions]")) {
+      const member = memberFromRow(row, members);
+      if (member) openMember(member, row);
     }
   });
 

@@ -1,3 +1,4 @@
+import { setupGlobalSearch } from "/src/components/globalSearch.js";
 import { loadAccount } from "/src/data/account.js";
 
 const PRIMARY_NAV_HREFS = {
@@ -9,28 +10,46 @@ const PRIMARY_NAV_HREFS = {
   Settings: "/settings",
 };
 
-function bindPageTransition() {
-  if (document.documentElement.dataset.sessionsPageTransition === "true") return;
-  document.documentElement.dataset.sessionsPageTransition = "true";
+const SCREENS = [
+  ["/", "/src/pages/homePage.js", "/src/pages/home.css"],
+  ["/calendar", "/src/pages/calendarPage.js", "/src/pages/calendar.css"],
+  ["/services", "/src/pages/servicesPage.js", "/src/pages/services.css"],
+  ["/clients", "/src/pages/clientsPage.js", "/src/pages/clients.css"],
+  ["/team", "/src/pages/teamPage.js", "/src/pages/team.css"],
+  ["/settings", "/src/pages/settingsPage.js", "/src/pages/settings.css"],
+];
 
-  let leaving = false;
-  document.addEventListener("click", (event) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const link = event.target.closest("a[href]");
-    if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
-    const url = new URL(link.href, location.href);
-    if (url.origin !== location.origin) return;
-    if (url.pathname === location.pathname && url.search === location.search) return;
-    const shell = document.querySelector(".home-shell");
-    if (!shell) return;
-    event.preventDefault();
-    if (leaving) return;
-    leaving = true;
-    shell.classList.add("is-page-leaving");
-    const ms = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--motion-fast")) || 120;
-    window.setTimeout(() => location.assign(link.href), ms);
-  });
+function warmScreens() {
+  if (document.documentElement.dataset.sessionsWarm === "true") return;
+  document.documentElement.dataset.sessionsWarm = "true";
+  const others = SCREENS.filter(([href]) => href !== location.pathname);
+  const run = () => {
+    for (const [href, script, style] of others) {
+      const doc = document.createElement("link");
+      doc.rel = "prefetch";
+      doc.as = "document";
+      doc.href = href;
+      doc.fetchPriority = "low";
+      const css = document.createElement("link");
+      css.rel = "prefetch";
+      css.as = "style";
+      css.href = style;
+      css.fetchPriority = "low";
+      const js = document.createElement("link");
+      js.rel = "modulepreload";
+      js.href = script;
+      js.fetchPriority = "low";
+      document.head.append(doc, css, js);
+    }
+    const rules = document.createElement("script");
+    rules.type = "speculationrules";
+    rules.textContent = JSON.stringify({
+      prerender: [{ source: "list", urls: others.map(([href]) => href), eagerness: "moderate" }],
+    });
+    document.head.append(rules);
+  };
+  if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 1200 });
+  else setTimeout(run, 200);
 }
 
 function paintAvatarInitial(avatar, name, initial) {
@@ -70,7 +89,8 @@ function paintSignedInAccount(root) {
 }
 
 export function linkPrimaryNav(root, { selected } = {}) {
-  bindPageTransition();
+  warmScreens();
+  setupGlobalSearch(root);
   paintSignedInAccount(root);
   root.querySelectorAll(".sessions-left-rail .sessions-rail-item, .mobile-menu-panel .sessions-nav-item").forEach((node) => {
     const label = node.getAttribute("aria-label");

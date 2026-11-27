@@ -315,6 +315,7 @@
   padding-inline: 0;
 }
 
+[data-calendar-client-picker-list-panel] .calendar-booking-step__nav,
 [data-calendar-client-picker-list-panel] .calendar-booking-step__title,
 [data-calendar-client-picker-list-panel] .calendar-client-picker__intro {
   padding-inline: var(--calendar-booking-step-padding-inline);

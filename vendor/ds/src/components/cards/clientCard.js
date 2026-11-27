@@ -71,9 +71,19 @@ function renderDefaultClientCard({
   avatarInitial,
   actionsLabel,
   editProfileLabel,
+  showActions = true,
   className,
 }) {
   const classes = ["sessions-client-card", className].filter(Boolean).join(" ");
+  const actions = showActions
+    ? renderClientActions({ name, avatarSrc, avatarInitial, actionsLabel })
+    : "";
+  const edit = editProfileLabel
+    ? renderPrimaryButton({
+        label: editProfileLabel,
+        className: "sessions-client-card__edit",
+      })
+    : "";
 
   return `<article class="${classes}">
     <div class="sessions-client-card__profile">
@@ -89,11 +99,8 @@ function renderDefaultClientCard({
       </div>
     </div>
     <div class="sessions-client-card__actions">
-      ${renderClientActions({ name, avatarSrc, avatarInitial, actionsLabel })}
-      ${renderPrimaryButton({
-        label: editProfileLabel,
-        className: "sessions-client-card__edit",
-      })}
+      ${actions}
+      ${edit}
     </div>
   </article>`;
 }
@@ -132,6 +139,7 @@ export function renderSessionsClientCard({
   avatarInitial,
   actionsLabel = "Actions",
   editProfileLabel = "Book now",
+  showActions = true,
   href = "",
   className = "",
 } = {}) {
@@ -146,6 +154,7 @@ export function renderSessionsClientCard({
     avatarInitial,
     actionsLabel,
     editProfileLabel,
+    showActions,
     className,
   });
 }
