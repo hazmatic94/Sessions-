@@ -513,10 +513,18 @@
   flex-shrink: 0;
 }
 
+.sessions-nav-item:hover:not(.is-selected) {
+  background: var(--green-700);
+}
+
 .sessions-nav-item.is-selected {
-  border-color: var(--green-300);
-  background: var(--green-900);
-  color: var(--green-300);
+  border-color: transparent;
+  background: var(--green-700);
+  color: var(--joker-white-50);
+}
+
+.sessions-nav-item.is-selected:hover {
+  background: var(--green-800);
 }
 
 .sessions-nav-item:focus-visible {

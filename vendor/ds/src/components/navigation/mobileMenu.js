@@ -13,11 +13,11 @@ export function renderMobileMenu({
   menuLabel = "Open menu",
   closeLabel = "Close menu",
   user = {
-    name: "Larry June",
-    email: "goodjoblarry@gmail.com",
+    name: "Harry Maher",
+    email: "harry@sessions.com",
     avatar: {
-      src: "/assets/demo/larry.jpg",
-      alt: "Larry June",
+      src: "/assets/demo/harry.jpg",
+      alt: "Harry Maher",
     },
   },
 } = {}) {
@@ -30,11 +30,11 @@ export function renderMobileMenu({
 
 export function renderMobileMenuPanel({
   user = {
-    name: "Larry June",
-    email: "goodjoblarry@gmail.com",
+    name: "Harry Maher",
+    email: "harry@sessions.com",
     avatar: {
-      src: "/assets/demo/larry.jpg",
-      alt: "Larry June",
+      src: "/assets/demo/harry.jpg",
+      alt: "Harry Maher",
     },
   },
   selected = "home",
@@ -51,7 +51,7 @@ export function renderMobileMenuPanel({
       }),
     )
     .join("");
-  const helpMarkup = renderSessionsNavItem({ label: "Help & Support" });
+  const helpMarkup = renderSessionsNavItem({ label: "Help & support" });
   const logoutMarkup = renderSessionsNavItem({
     icon: "logout",
     label: "Log out",
