@@ -70,15 +70,14 @@ function outsideMinutesForHour(name, date, hour) {
   return outsideQuarters(block, hour);
 }
 
-function paintCalendarHours(root) {
-  const staff = visibleStaff(root);
-  const date = calendarStartDate(root);
-  const hours = root.querySelector("#hour-column");
-  if (!hours) return;
-  const scroller = calendarDayScroller(root);
-  const scrollTop = scroller?.scrollTop ?? 0;
-  const scrollLeft = scroller?.scrollLeft ?? 0;
-  hours.innerHTML = `${Array.from({ length: HOUR_COUNT }, (_, hour) => {
+function isDayView(root) {
+  const stage = root.querySelector(".calendar-stage");
+  return !stage?.classList.contains("is-view-3day") && !stage?.classList.contains("is-view-week");
+}
+
+function renderDaySpan(staff, date) {
+  const today = toNavigatorDateValue(new Date());
+  const hours = Array.from({ length: HOUR_COUNT }, (_, hour) => {
     const columns = staff.map((person) => {
       const column = renderSessionsHourColumn({
         hour,
@@ -91,15 +90,155 @@ function paintCalendarHours(root) {
           `data-sessions-hour-column data-calendar-staff="${person.name}"`,
         );
     }).join("");
-    return `<div class="calendar-hour">${renderSessionsHourLabel({
-      hour,
-      minute: 0,
-    })}${columns}</div>`;
-  }).join("")}${renderCalendarAppointmentsLayer(staff, date)}${renderBlockedTimesLayer(staff, date)}${renderSessionsCurrentTimeIndicator()}`;
-  if (scroller) {
-    scroller.scrollTop = scrollTop;
-    scroller.scrollLeft = scrollLeft;
+    return `<div class="calendar-hour">${renderSessionsHourLabel({ hour, minute: 0 })}${columns}</div>`;
+  }).join("");
+  const now = date === today ? renderSessionsCurrentTimeIndicator() : "";
+  return `<section class="calendar-day-span" data-calendar-span="${date}">${hours}${renderCalendarAppointmentsLayer(staff, date)}${renderBlockedTimesLayer(staff, date)}${now}</section>`;
+}
+
+function gridTop(root) {
+  const header = root.querySelector("#staff-header");
+  if (header && !header.hidden && header.getBoundingClientRect().height > 0) {
+    return header.getBoundingClientRect().bottom;
   }
+  const scroller = calendarDayScroller(root);
+  return scroller ? scroller.getBoundingClientRect().top : 0;
+}
+
+function dayAtScrollerTop(root) {
+  const line = gridTop(root);
+  const spans = [...root.querySelectorAll("[data-calendar-span]")];
+  let current = spans[0] || null;
+  for (const span of spans) {
+    if (span.getBoundingClientRect().top <= line + 1) current = span;
+  }
+  return current;
+}
+
+function dayScrollAnchor(root) {
+  const span = dayAtScrollerTop(root);
+  if (!span) return null;
+  return {
+    date: span.dataset.calendarSpan,
+    into: gridTop(root) - span.getBoundingClientRect().top,
+  };
+}
+
+function scrollDayInto(root, date, into = 0) {
+  const scroller = calendarDayScroller(root);
+  const span = root.querySelector(`[data-calendar-span="${date}"]`);
+  if (!scroller || !span) return;
+  scroller.scrollTop += span.getBoundingClientRect().top + into - gridTop(root);
+}
+
+function extendCalendarDays(root) {
+  if (!isDayView(root)) return;
+  const scroller = calendarDayScroller(root);
+  const hours = root.querySelector("#hour-column");
+  if (!scroller || !hours) return;
+  const staff = visibleStaff(root);
+  let added = false;
+  let guard = 0;
+  while (guard++ < 6) {
+    const spans = [...hours.querySelectorAll("[data-calendar-span]")];
+    if (!spans.length) break;
+    const first = spans[0];
+    const last = spans[spans.length - 1];
+    const viewTop = gridTop(root);
+    const viewBottom = Math.min(scroller.getBoundingClientRect().bottom, window.innerHeight);
+    if (first.getBoundingClientRect().top > viewTop - 720) {
+      first.insertAdjacentHTML("beforebegin", renderDaySpan(staff, addNavigatorDays(first.dataset.calendarSpan, -1)));
+      const grew = first.previousElementSibling?.offsetHeight ?? 0;
+      if (grew < 40) {
+        hours.querySelector("[data-calendar-span]")?.remove();
+        break;
+      }
+      scroller.scrollTop += grew;
+      added = true;
+      continue;
+    }
+    if (last.getBoundingClientRect().bottom < viewBottom + 720) {
+      last.insertAdjacentHTML("afterend", renderDaySpan(staff, addNavigatorDays(last.dataset.calendarSpan, 1)));
+      if ((hours.querySelector("[data-calendar-span]:last-child")?.offsetHeight ?? 0) < 40) {
+        hours.querySelector("[data-calendar-span]:last-child")?.remove();
+        break;
+      }
+      added = true;
+      continue;
+    }
+    break;
+  }
+  trimCalendarDays(root);
+  if (added) placeCurrentTime(root);
+}
+
+function trimCalendarDays(root) {
+  const hours = root.querySelector("#hour-column");
+  const scroller = calendarDayScroller(root);
+  if (!hours || !scroller) return;
+  let spans = [...hours.querySelectorAll("[data-calendar-span]")];
+  while (spans.length > 9) {
+    const current = dayAtScrollerTop(root);
+    const index = Math.max(0, spans.indexOf(current));
+    const dropFirst = index > spans.length - index - 1;
+    const victim = dropFirst ? spans[0] : spans[spans.length - 1];
+    if (!victim || victim === current) break;
+    if (dropFirst) {
+      const height = victim.getBoundingClientRect().height;
+      victim.remove();
+      scroller.scrollTop -= height;
+    } else {
+      victim.remove();
+    }
+    spans = [...hours.querySelectorAll("[data-calendar-span]")];
+  }
+}
+
+function paintCalendarHours(root, { preserveScroll = false } = {}) {
+  const staff = visibleStaff(root);
+  const date = calendarStartDate(root);
+  const hours = root.querySelector("#hour-column");
+  if (!hours) return;
+  const scroller = calendarDayScroller(root);
+  const scrollTop = scroller?.scrollTop ?? 0;
+  const scrollLeft = scroller?.scrollLeft ?? 0;
+  if (!isDayView(root)) {
+    hours.innerHTML = `${Array.from({ length: HOUR_COUNT }, (_, hour) => {
+      const columns = staff.map((person) => {
+        const column = renderSessionsHourColumn({
+          hour,
+          outsideMinutes: outsideMinutesForHour(person.name, date, hour),
+        });
+        return column
+          .replace("<div ", `<div style="--member-color: ${memberColor(person.name)}" `)
+          .replace(
+            "data-sessions-hour-column",
+            `data-sessions-hour-column data-calendar-staff="${person.name}"`,
+          );
+      }).join("");
+      return `<div class="calendar-hour">${renderSessionsHourLabel({
+        hour,
+        minute: 0,
+      })}${columns}</div>`;
+    }).join("")}${renderCalendarAppointmentsLayer(staff, date)}${renderBlockedTimesLayer(staff, date)}${renderSessionsCurrentTimeIndicator()}`;
+    if (scroller) {
+      scroller.scrollTop = scrollTop;
+      scroller.scrollLeft = scrollLeft;
+    }
+    setupSessionsCurrentTimeIndicators(root);
+    placeCurrentTime(root);
+    return;
+  }
+
+  const anchor = preserveScroll ? dayScrollAnchor(root) : null;
+  const focus = anchor?.date || date;
+  const dates = [addNavigatorDays(focus, -1), focus, addNavigatorDays(focus, 1)];
+  root.dataset.calendarExtending = "1";
+  hours.innerHTML = dates.map((day) => renderDaySpan(staff, day)).join("");
+  if (scroller) scroller.scrollLeft = scrollLeft;
+  if (anchor) scrollDayInto(root, anchor.date, anchor.into);
+  else scrollDayInto(root, focus, 0);
+  root.dataset.calendarExtending = "";
   setupSessionsCurrentTimeIndicators(root);
   placeCurrentTime(root);
 }
@@ -265,7 +404,7 @@ function bindSlotMenuHeader(root) {
       window.requestAnimationFrame(() => {
         paintSlotMenuHeader(root, {
           staffName: slot.closest("[data-sessions-hour-column]")?.dataset.calendarStaff ?? "",
-          date: calendarStartDate(root),
+          date: slot.closest("[data-calendar-span]")?.dataset.calendarSpan || calendarStartDate(root),
           fromAdd: false,
         });
       });
@@ -361,7 +500,9 @@ function calendarDayScroller(root) {
     board &&
     !stage?.classList.contains("is-view-3day") &&
     !stage?.classList.contains("is-view-week");
-  return dayView ? board : main;
+  if (!dayView) return main;
+  const doc = document.scrollingElement;
+  return [board, main, doc].find((el) => el && el.scrollHeight > el.clientHeight + 8) || board;
 }
 
 function visibleStaff(root) {
@@ -396,7 +537,7 @@ function applySelectedStaff(root) {
   if (stage) stage.style.setProperty("--sessions-staff-count", String(staff.length));
   const header = root.querySelector("#staff-header");
   if (header) header.innerHTML = renderStaffHeader(staff);
-  paintCalendarHours(root);
+  paintCalendarHours(root, { preserveScroll: true });
   const staffDays = root.querySelector("#staff-days");
   if (staffDays && !staffDays.hidden) {
     const stageView = stage?.classList.contains("is-view-week")
@@ -473,9 +614,9 @@ function markShiftDays(board, staff, selected) {
   });
 }
 
-function setCalendarDate(root, date) {
+function setCalendarDate(root, date, { fromScroll = false } = {}) {
   const navigator = root.querySelector("[data-sessions-navigator]");
-  if (!navigator) return;
+  if (!navigator || !date) return;
   navigator.dataset.sessionsNavigatorValue = date;
   const label = formatNavigatorDate(date);
   const dateLabel = navigator.querySelector("[data-sessions-navigator-date-label]");
@@ -485,6 +626,8 @@ function setCalendarDate(root, date) {
   navigator.querySelectorAll("[data-sessions-calendar]").forEach((calendar) => {
     applySessionsCalendarSelection(calendar, { rangeStart: date, rangeEnd: null });
   });
+  syncMobileDate(root, date);
+  if (fromScroll) return;
   navigator.dispatchEvent(
     new CustomEvent("sessions:navigator-date", { bubbles: true, detail: { date } }),
   );
@@ -689,7 +832,36 @@ function bindCalendarLayout(root) {
     closeStaffMenu(root);
   };
   root.querySelector(".home-shell__main")?.addEventListener("scroll", closeMenusOnScroll);
-  root.querySelector(".calendar-board")?.addEventListener("scroll", closeMenusOnScroll);
+  const board = root.querySelector(".calendar-board");
+  board?.addEventListener("scroll", closeMenusOnScroll);
+  const syncDayFromScroll = () => {
+    if (root.dataset.calendarExtending === "1" || !isDayView(root)) return;
+    root.dataset.calendarExtending = "1";
+    extendCalendarDays(root);
+    const date = dayAtScrollerTop(root)?.dataset.calendarSpan;
+    root.dataset.calendarExtending = "";
+    if (date && date !== calendarStartDate(root)) setCalendarDate(root, date, { fromScroll: true });
+  };
+  document.addEventListener("scroll", (event) => {
+    const stage = root.querySelector(".calendar-stage");
+    const target = event.target;
+    if (target !== document && target !== document.documentElement && !stage?.contains(target)) return;
+    syncDayFromScroll();
+  }, true);
+  root.querySelector(".calendar-stage")?.addEventListener("wheel", (event) => {
+    if (!isDayView(root) || event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    const scroller = calendarDayScroller(root);
+    if (!scroller) return;
+    const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    const atEnd = event.deltaY > 0 && scroller.scrollTop >= max - 2;
+    const atStart = event.deltaY < 0 && scroller.scrollTop <= 2;
+    if (!atEnd && !atStart) return;
+    event.preventDefault();
+    extendCalendarDays(root);
+    const nextMax = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    scroller.scrollTop = Math.min(nextMax, Math.max(0, scroller.scrollTop + event.deltaY));
+    syncDayFromScroll();
+  }, { passive: false });
   root.addEventListener("sessions:calendar-view", (event) => {
     applyCalendarLayout(root, event.detail.view);
   });
@@ -704,7 +876,7 @@ function bindCalendarLayout(root) {
       markArrivingAppointment(root, appointment.id);
       return;
     }
-    paintCalendarHours(root);
+    paintCalendarHours(root, { preserveScroll: true });
   });
   root.addEventListener("sessions:navigator-date", (event) => {
     const date = event.detail?.date ?? calendarStartDate(root);
@@ -939,23 +1111,32 @@ function scrollCalendarToBooking(root, appointment) {
   if (stage?.classList.contains("is-view-3day") || stage?.classList.contains("is-view-week")) return;
   const hour = Number(appointment?.hour);
   const safeHour = Number.isFinite(hour) ? hour : new Date().getHours();
-  const label = root.querySelector(`[data-sessions-hour-label][data-hour="${safeHour}"]`);
+  const date = appointment?.date || calendarStartDate(root);
+  const scope = root.querySelector(`[data-calendar-span="${date}"]`) || root;
+  const label = scope.querySelector(`[data-sessions-hour-label][data-hour="${safeHour}"]`);
   const row = label?.closest(".calendar-hour");
   const scroller = calendarDayScroller(root);
   if (!row || !scroller) return;
-  scroller.scrollTop +=
-    row.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  root.dataset.calendarExtending = "1";
+  scroller.scrollTop += row.getBoundingClientRect().top - gridTop(root);
+  root.dataset.calendarExtending = "";
 }
 
 function placeCurrentTime(root) {
-  const indicator = root.querySelector("[data-sessions-current-time]");
-  const row = root.querySelector(".calendar-hour");
-  if (!indicator || !row) return;
+  window.clearTimeout(placeCurrentTime._timer);
+  const today = toNavigatorDateValue(new Date());
+  const span = root.querySelector(`[data-calendar-span="${today}"]`);
+  const scope = span || root;
+  const indicator = scope.querySelector("[data-sessions-current-time]");
+  const row = scope.querySelector(".calendar-hour");
+  if (indicator && row) {
+    const now = new Date();
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    indicator.style.top = `${(minutes / 60) * row.getBoundingClientRect().height}px`;
+  }
   const now = new Date();
-  const minutes = now.getHours() * 60 + now.getMinutes();
-  indicator.style.top = `${(minutes / 60) * row.getBoundingClientRect().height}px`;
   const delay = (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 50;
-  window.setTimeout(() => placeCurrentTime(root), delay);
+  placeCurrentTime._timer = window.setTimeout(() => placeCurrentTime(root), delay);
 }
 
 function setMobileMenuOpen(device, open) {

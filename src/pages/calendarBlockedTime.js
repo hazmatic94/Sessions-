@@ -104,13 +104,14 @@ function slotFromPoint(x, y) {
 }
 
 function paintTargets(root) {
-  const date = calendarDate(root);
   const cache = new Map();
   root.querySelectorAll(".sessions-hour-column__slot").forEach((slot) => {
     const column = slot.closest("[data-sessions-hour-column]");
     const staffName = column?.dataset.calendarStaff ?? "";
-    if (!cache.has(staffName)) cache.set(staffName, takenMinutes(root, staffName, date));
-    const open = slot.dataset.outsideHours !== "true" && !cache.get(staffName).has(slotMinutes(slot));
+    const date = slot.closest("[data-calendar-span]")?.dataset.calendarSpan || calendarDate(root);
+    const key = `${date}:${staffName}`;
+    if (!cache.has(key)) cache.set(key, takenMinutes(root, staffName, date));
+    const open = slot.dataset.outsideHours !== "true" && !cache.get(key).has(slotMinutes(slot));
     slot.classList.toggle("is-block-target", open);
   });
 }

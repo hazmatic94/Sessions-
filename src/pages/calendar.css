@@ -1163,12 +1163,6 @@
   min-height: 0;
 }
 
-@media (min-width: 769px) {
-  body:has([data-calendar-client-picker]:not([hidden])) .calendar-board {
-    margin-right: var(--sessions-surface-width, 440px);
-  }
-}
-
 /* ponytail: a column drops off once it would be under 200px; the rest scroll sideways. Mobile locks to 2. */
 .calendar-stage:not(.is-view-3day):not(.is-view-week) {
   --calendar-col-min: 200px;
@@ -1176,6 +1170,8 @@
 
 .calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-board {
   overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
   container-type: inline-size;
   container-name: calendar-board;
   -webkit-overflow-scrolling: touch;
@@ -1226,13 +1222,15 @@
   background: var(--color-surface-elevated);
 }
 
+.calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-day-span > .sessions-current-time .sessions-current-time__chip,
 .calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-hours > .sessions-current-time .sessions-current-time__chip {
   position: sticky;
   left: 0;
   z-index: 4;
 }
 
-.calendar-stage .home-shell__main {
+.calendar-stage.is-view-3day .home-shell__main,
+.calendar-stage.is-view-week .home-shell__main {
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -1242,6 +1240,14 @@
   width: 100%;
   --sessions-hour-column-height: 140px;
   --calendar-appointment-gutter: var(--calendar-time-gutter);
+}
+
+.calendar-day-span {
+  position: relative;
+}
+
+.calendar-day-span + .calendar-day-span {
+  box-shadow: inset 0 1px 0 var(--color-border-subtle);
 }
 
 .calendar-block-banner {
@@ -1556,6 +1562,7 @@
   }
 }
 
+.calendar-day-span > .sessions-current-time,
 .calendar-hours > .sessions-current-time {
   position: absolute;
   left: 0;
