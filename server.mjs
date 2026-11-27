@@ -8,6 +8,7 @@ const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const publicDir = join(root, "public");
 const pagesDir = join(root, "src");
 const designSystemDir = join(root, "node_modules/@sessions/design-system");
+const designSystemOverlayDir = join(root, "vendor/ds");
 const port = Number(process.env.PORT) || 43123;
 
 const types = {
@@ -30,6 +31,12 @@ function resolveInside(base, requestPath) {
   const full = resolve(base, `.${normalize(decoded)}`);
   if (full !== base && !full.startsWith(`${base}/`)) return null;
   return full;
+}
+
+function resolveDesignSystem(requestPath) {
+  const overlay = resolveInside(designSystemOverlayDir, requestPath);
+  if (overlay && existsSync(overlay) && statSync(overlay).isFile()) return overlay;
+  return resolveInside(designSystemDir, requestPath);
 }
 
 function send(res, status, body, headers = {}) {
@@ -69,7 +76,7 @@ const server = createServer((req, res) => {
   const fromDesignSystem = pathname === "/ds" || pathname.startsWith("/ds/");
   const fromPages = pathname === "/src" || pathname.startsWith("/src/");
   const file = fromDesignSystem
-    ? resolveInside(designSystemDir, pathname.slice(3) || "/")
+    ? resolveDesignSystem(pathname.slice(3) || "/")
     : fromPages
       ? resolveInside(pagesDir, pathname.slice(4) || "/")
       : resolveInside(publicDir, pathname);
