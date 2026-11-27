@@ -357,12 +357,11 @@ function calendarDayScroller(root) {
   const stage = root.querySelector(".calendar-stage");
   const board = root.querySelector(".calendar-board");
   const main = root.querySelector(".home-shell__main");
-  const mobileDay =
+  const dayView =
     board &&
-    window.matchMedia("(max-width: 768px)").matches &&
     !stage?.classList.contains("is-view-3day") &&
     !stage?.classList.contains("is-view-week");
-  return mobileDay ? board : main;
+  return dayView ? board : main;
 }
 
 function visibleStaff(root) {

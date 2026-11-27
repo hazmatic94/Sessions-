@@ -65,5 +65,5 @@ export function renderBookingStep({ backTo, title = "", body, footer = "" }) {
   const titleHtml = title
     ? `<h2 class="calendar-booking-step__title">${escapeHtml(title)}</h2>`
     : "";
-  return `<div class="calendar-booking-step">${nav}<div class="calendar-booking-step__scroll">${titleHtml}${body}</div>${footer}</div>`;
+  return `<div class="calendar-booking-step"><div class="calendar-booking-step__scroll">${nav}${titleHtml}${body}</div>${footer}</div>`;
 }

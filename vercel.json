@@ -1,0 +1,18 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/calendar", "destination": "/calendar.html" },
+    { "source": "/services", "destination": "/services.html" },
+    { "source": "/clients", "destination": "/clients.html" },
+    { "source": "/team", "destination": "/team.html" },
+    { "source": "/settings", "destination": "/settings.html" },
+    { "source": "/verify-email", "destination": "/verify-email.html" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/signup", "destination": "/signup.html" },
+    { "source": "/signup/shop", "destination": "/signup-shop.html" },
+    { "source": "/signup/team", "destination": "/signup-team.html" },
+    { "source": "/signup/location", "destination": "/signup-location.html" },
+    { "source": "/signup/done", "destination": "/signup-done.html" }
+  ]
+}

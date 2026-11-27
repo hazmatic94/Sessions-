@@ -129,6 +129,7 @@ export function setupCalendarAppointmentHovers(root) {
   );
 
   root.querySelector(".home-shell__main")?.addEventListener("scroll", hide, { passive: true });
+  root.querySelector(".calendar-board")?.addEventListener("scroll", hide, { passive: true });
   window.matchMedia("(max-width: 768px)").addEventListener("change", hide);
 
   root.addEventListener("click", (event) => {

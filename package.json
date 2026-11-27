@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node server.mjs",
+    "build": "node build.mjs",
     "postinstall": "node --input-type=module -e \"import { cpSync } from 'node:fs'; cpSync('node_modules/@sessions/design-system/assets', 'public/assets', { recursive: true })\""
   },
   "dependencies": {

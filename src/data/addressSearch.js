@@ -31,6 +31,21 @@ function withUnit(unit, query, label) {
   return label;
 }
 
+export async function lookupAddresses(raw) {
+  const { query } = searchQuery(raw);
+  if (query.length < 3) return [];
+  const endpoint = new URL("https://photon.komoot.io/api/");
+  endpoint.searchParams.set("q", query);
+  endpoint.searchParams.set("limit", "5");
+  endpoint.searchParams.set("lang", "en");
+  endpoint.searchParams.set("bbox", "112,-44,154,-10");
+  const response = await fetch(endpoint, {
+    headers: { Accept: "application/json", "User-Agent": "Sessions onboarding address search" },
+  });
+  if (!response.ok) return [];
+  return addressSuggestions(raw, await response.json());
+}
+
 export function addressSuggestions(raw, geojson) {
   const { unit, query } = searchQuery(raw);
   if (query.length < 3) return [];
