@@ -399,7 +399,7 @@ function bindSlotMenuHeader(root) {
     "click",
     (event) => {
       const slot = event.target.closest(".sessions-hour-column__slot");
-      if (!slot || slot.dataset.outsideHours === "true") return;
+      if (!slot) return;
       if (!window.matchMedia("(max-width: 768px)").matches) return;
       window.requestAnimationFrame(() => {
         paintSlotMenuHeader(root, {
@@ -642,6 +642,12 @@ function bindNavigatorChevrons(root) {
     if (event.target.closest(".sessions-calendar-header-row__today")) {
       event.preventDefault();
       setCalendarDate(root, toNavigatorDateValue(new Date()));
+      return;
+    }
+    if (event.target.closest("[data-sessions-calendar-view-reset]")) {
+      event.preventDefault();
+      setCalendarDate(root, toNavigatorDateValue(new Date()));
+      scrollCalendarToNow(root);
       return;
     }
     if (event.target.closest("[data-sessions-navigator-previous]")) {
@@ -1096,6 +1102,22 @@ function syncMobileDate(root, date) {
 
 function scrollCalendarToDate(root) {
   scrollCalendarToBooking(root, { hour: new Date().getHours() });
+}
+
+function scrollCalendarToNow(root) {
+  if (!isDayView(root)) return;
+  const now = new Date();
+  const date = toNavigatorDateValue(now);
+  const scope = root.querySelector(`[data-calendar-span="${date}"]`) || root;
+  const label = scope.querySelector(`[data-sessions-hour-label][data-hour="${now.getHours()}"]`);
+  const row = label?.closest(".calendar-hour");
+  const scroller = calendarDayScroller(root);
+  if (!row || !scroller) return;
+  const height = row.getBoundingClientRect().height;
+  const intoHour = (now.getMinutes() / 60) * height;
+  root.dataset.calendarExtending = "1";
+  scroller.scrollTop += row.getBoundingClientRect().top - gridTop(root) + intoHour - Math.min(56, height * 0.35);
+  root.dataset.calendarExtending = "";
 }
 
 function markArrivingAppointment(root, id) {

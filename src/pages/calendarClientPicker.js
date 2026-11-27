@@ -97,8 +97,12 @@ function renderServiceEmpty() {
   </section>`;
 }
 
-function serviceCardActions(editAttribute, removeAttribute) {
-  return `<div class="calendar-service-card__actions"><button type="button" ${editAttribute} aria-label="Edit"><img src="/assets/IconEdit.svg" width="20" height="20" alt="" /></button><span class="calendar-service-card__divider" aria-hidden="true"></span><button type="button" ${removeAttribute} aria-label="Remove"><img src="/assets/IconTrash.svg" width="20" height="20" alt="" /></button></div>`;
+function serviceCardEdit(editAttribute) {
+  return `<div class="calendar-service-card__actions"><button type="button" ${editAttribute} aria-label="Edit"><img src="/assets/IconEdit.svg" width="20" height="20" alt="" /></button></div>`;
+}
+
+function serviceCardRemove(removeAttribute) {
+  return `<div class="calendar-service-card__actions is-visible"><button type="button" ${removeAttribute} aria-label="Remove"><img src="/assets/IconClose.svg" width="20" height="20" alt="" /></button></div>`;
 }
 
 function selectorWithActions(card, actions) {
@@ -116,7 +120,7 @@ function renderServiceCard(service, index, selected = false) {
   }).replace("data-sessions-selector", `data-sessions-selector data-calendar-service-pick="${index}"`);
   return selectorWithActions(
     card,
-    serviceCardActions(`data-calendar-service-edit="${index}"`, `data-calendar-service-remove="${index}"`),
+    serviceCardEdit(`data-calendar-service-edit="${index}"`),
   );
 }
 
@@ -290,10 +294,7 @@ function renderSummaryBody(booking) {
         priceLabel: formatServicePrice(service.priceType, service.price),
         interactive: false,
       });
-      const actions = serviceCardActions(
-        `data-calendar-summary-service-edit="${index}"`,
-        `data-calendar-summary-service-remove="${index}"`,
-      );
+      const actions = serviceCardRemove(`data-calendar-summary-service-remove="${index}"`);
       return `<div class="calendar-booking-summary__service-row">${selectorWithActions(card, actions)}</div>`;
     })
     .join("");
@@ -592,12 +593,18 @@ function syncAddServiceCounts(form) {
   });
 }
 
+function setCatalogDeleteVisible(root, visible) {
+  const button = root.querySelector("[data-sessions-add-service-delete]");
+  if (button) button.hidden = !visible;
+}
+
 function resetAddServiceForm(root) {
   editingServiceIndex = null;
   const form = root.querySelector("[data-calendar-booking-add-service-form]");
   form?.reset();
   syncAddServiceCounts(form);
   syncBookingAddServiceSave(root);
+  setCatalogDeleteVisible(root, false);
 }
 
 function fillBookingServiceForm(root, service) {
@@ -616,6 +623,7 @@ function fillBookingServiceForm(root, service) {
   if (option) duration.value = option.value;
   syncAddServiceCounts(form);
   syncBookingAddServiceSave(root);
+  setCatalogDeleteVisible(root, true);
 }
 
 function syncBookingAddServiceSave(root) {
@@ -1138,9 +1146,24 @@ export function bindCalendarClientPicker(root) {
         return;
       }
       const index = pendingServiceDelete;
+      const fromEdit = Boolean(root.querySelector("[data-calendar-booking-add-service-panel].is-step-active"));
       deleteHost.hidden = true;
       pendingServiceDelete = null;
-      if (index != null) removeCatalogService(root, index);
+      if (index != null) {
+        removeCatalogService(root, index).then(() => {
+          editingServiceIndex = null;
+          if (fromEdit) goToBookingPanel(root, addServiceReturn || "service", { direction: "back" });
+        });
+      }
+      return;
+    }
+
+    if (event.target.closest("[data-calendar-booking-add-service-panel] [data-sessions-add-service-delete]")) {
+      event.preventDefault();
+      if (editingServiceIndex == null) return;
+      pendingServiceDelete = editingServiceIndex;
+      const host = root.querySelector("[data-calendar-service-delete]");
+      if (host) host.hidden = false;
       return;
     }
 
@@ -1264,13 +1287,6 @@ export function bindCalendarClientPicker(root) {
     if (event.target.closest("[data-calendar-client-add]")) {
       event.preventDefault();
       goToBookingPanel(root, "add-client", { direction: "forward" });
-      return;
-    }
-
-    const editService = event.target.closest("[data-calendar-summary-service-edit]");
-    if (editService) {
-      event.preventDefault();
-      showServicePicker(root);
       return;
     }
 

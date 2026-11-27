@@ -78,7 +78,16 @@ function renderAddServiceForm({ idPrefix, formId, formAttribute, cancel, save })
     1000,
   );
 
-  return `<form class="sessions-add-client__form" id="${formId}" ${formAttribute}>${name}${description}${renderPricingFields(idPrefix)}<div class="sessions-add-client__actions">${cancel}${save}</div></form>`;
+  return `<form class="sessions-add-client__form" id="${formId}" ${formAttribute}>${name}${description}${renderPricingFields(idPrefix)}<div class="sessions-add-client__actions">${renderServiceDelete()}${cancel}${save}</div></form>`;
+}
+
+function renderServiceDelete() {
+  return renderSessionsButton({
+    variant: "secondary",
+    icon: "trash",
+    ariaLabel: "Delete service",
+    className: "sessions-add-service__delete",
+  }).replace("<button ", '<button type="button" data-sessions-add-service-delete hidden ');
 }
 
 function countedField(markup, max) {

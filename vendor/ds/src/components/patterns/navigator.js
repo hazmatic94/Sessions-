@@ -256,7 +256,7 @@ function applyCalendarView(nav, view) {
 export function renderSessionsCalendarViewNavigator({
   view = "day",
   viewLabel,
-  resetLabel = "Reset calendar view",
+  resetLabel = "Reset to current date and time",
   ariaLabel = "Calendar view",
   className = "",
 } = {}) {

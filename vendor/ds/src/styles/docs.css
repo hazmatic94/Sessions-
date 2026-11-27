@@ -5585,7 +5585,7 @@ stretch desktop surface */
   align-items: center;
   gap: var(--input-control-gap);
   border: var(--input-control-border-width) solid var(--input-control-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--input-control-radius);
   background: var(--input-control-bg);
   color: var(--color-text-primary);
   padding: 0 var(--input-control-padding-inline);

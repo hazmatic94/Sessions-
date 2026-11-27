@@ -879,9 +879,9 @@
   height: var(--input-control-height);
   margin: 0;
   padding: 0 36px 0 var(--spacing-16);
-  border: var(--border-width-default) solid var(--color-border-default);
-  border-radius: var(--spacing-8);
-  background: var(--color-surface-elevated) url("/assets/IconChevronDown.svg") right 12px center / 20px 20px no-repeat;
+  border: var(--border-width-default) solid var(--input-control-border);
+  border-radius: var(--input-control-radius);
+  background: var(--input-control-bg) url("/assets/IconChevronDown.svg") right 12px center / 20px 20px no-repeat;
   color: var(--joker-white-50);
   font-family: var(--font);
   font-size: var(--text-body-b1);

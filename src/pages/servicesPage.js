@@ -237,6 +237,13 @@ function bindServiceModal(root) {
   }, true);
 
   root.addEventListener("click", (event) => {
+    if (event.target.closest("[data-sessions-add-service-delete]")) {
+      event.preventDefault();
+      if (!editingRow) return;
+      pendingDeleteRow = editingRow;
+      openServiceModal(root, "delete");
+      return;
+    }
     const action = event.target.closest("[data-sessions-service-action]");
     const row = (action || event.target).closest(".sessions-service-list__row:not(.sessions-service-list__head)");
     if (!row) return;
@@ -258,8 +265,16 @@ function bindServiceModal(root) {
     if (!event.target.closest(".sessions-modal__actions .sessions-button--primary")) return;
     host.hidden = true;
     if (host.dataset.modalKind === "delete") {
+      const fromEditor = root.querySelector("[data-sessions-add-service]") && !root.querySelector("[data-sessions-add-service]").hidden;
       removeServiceRow(root, pendingDeleteRow);
       pendingDeleteRow = null;
+      if (fromEditor) {
+        allowServiceClose = true;
+        editingRow = null;
+        resetServiceForm(root);
+        root.querySelector("[data-sessions-add-service-close]")?.click();
+        allowServiceClose = false;
+      }
       return;
     }
     allowServiceClose = true;
@@ -340,11 +355,18 @@ function fillServiceForm(root, service) {
   const option = [...(duration?.options || [])].find((item) => item.textContent === service.duration);
   if (option) duration.value = option.value;
   syncServiceCounts(root);
+  setCatalogDeleteVisible(root, true);
 }
 
 function resetServiceForm(root) {
   root.querySelector("[data-sessions-add-service-form]")?.reset();
   syncServiceCounts(root);
+  setCatalogDeleteVisible(root, false);
+}
+
+function setCatalogDeleteVisible(root, visible) {
+  const button = root.querySelector("[data-sessions-add-service] [data-sessions-add-service-delete]");
+  if (button) button.hidden = !visible;
 }
 
 function syncServiceCounts(root) {

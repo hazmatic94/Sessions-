@@ -890,6 +890,17 @@
   min-width: 0;
 }
 
+.sessions-add-client__actions .sessions-add-service__delete {
+  flex: 0 0 auto;
+  width: var(--button-height);
+  min-width: var(--button-height);
+  color: var(--joker-red-400);
+}
+
+.sessions-add-client__actions .sessions-add-service__delete[hidden] {
+  display: none;
+}
+
 .sessions-add-client__form {
   display: flex;
   flex-direction: column;

@@ -39,7 +39,7 @@
   min-height: var(--input-control-height);
   padding: 0 var(--input-control-padding-inline);
   border: var(--input-control-border-width) solid var(--input-control-border);
-  border-radius: var(--spacing-8);
+  border-radius: var(--input-control-radius);
   background: var(--input-control-bg);
   transition:
     background-color var(--motion-fast) var(--ease-standard),

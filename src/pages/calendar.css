@@ -489,6 +489,27 @@
   opacity: 0;
 }
 
+.sessions-selector:has(.calendar-service-card__actions.is-visible) .sessions-selector__trailing {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-12);
+}
+
+.calendar-service-card__actions.is-visible {
+  position: static;
+  order: 1;
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sessions-selector:has(.calendar-service-card__actions.is-visible) .sessions-selector__price,
+.sessions-selector:has(.calendar-service-card__actions.is-visible):hover .sessions-selector__price,
+.sessions-selector:has(.calendar-service-card__actions.is-visible:focus-within) .sessions-selector__price {
+  opacity: 1;
+}
+
 .calendar-service-card__actions button {
   display: inline-flex;
   align-items: center;
@@ -1619,6 +1640,10 @@
 
 .calendar-hour > .sessions-hour-column {
   min-width: 0;
+}
+
+.calendar-hour .sessions-hour-column__slot--outside-hours {
+  cursor: pointer;
 }
 
 .calendar-hour > .sessions-hour-column + .sessions-hour-column {

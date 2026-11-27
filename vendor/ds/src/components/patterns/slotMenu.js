@@ -58,6 +58,7 @@ function resolveSlotBookingDetail(slot) {
     minute,
     time: formatHourBookingLabel(hour, minute),
     staffName: column.dataset.calendarStaff ?? "",
+    date: slot.closest("[data-calendar-span]")?.dataset.calendarSpan ?? "",
   };
 }
 
@@ -246,7 +247,7 @@ export function setupSessionsSlotMenus(root = document) {
     }
 
     const slot = event.target.closest(".sessions-hour-column__slot");
-    if (!slot || slot.dataset.outsideHours === "true") {
+    if (!slot) {
       closeSlotMenu();
       return;
     }
