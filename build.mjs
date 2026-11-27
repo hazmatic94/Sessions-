@@ -19,7 +19,7 @@ function overlay(src, dest) {
 }
 
 // ponytail: one query stamp so a browser that cached the previous URLs for a day fetches this build. Bump STAMP when a refresh must ignore that cache.
-const STAMP = "3";
+const STAMP = "4";
 
 function stampAssets(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

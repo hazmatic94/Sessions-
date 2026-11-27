@@ -794,9 +794,10 @@
 
 .team-shift-edit .sessions-modal {
   display: flex;
-  flex: 0 0 auto;
+  flex: 1 0 auto;
   flex-direction: column;
   width: 100%;
+  min-height: 100%;
   max-width: none;
   padding: 0;
   border: 0;
@@ -823,8 +824,6 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.team-shift-edit .sessions-modal,
-.team-shift-edit .sessions-modal__content,
 .team-shift-edit .sessions-modal__copy {
   flex: 0 0 auto;
   overflow: visible;
@@ -836,9 +835,10 @@
 
 .team-shift-edit .sessions-modal__content {
   display: flex;
-  flex: 0 0 auto;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: var(--spacing-24);
+  min-height: 100%;
 }
 
 .team-shift-edit .sessions-modal__copy {
@@ -936,7 +936,7 @@
 }
 
 .team-shift-edit__duration {
-  margin: 0;
+  margin: calc(var(--spacing-8) - var(--spacing-24)) 0 0;
   color: var(--black-50);
   font-family: var(--font);
   font-size: var(--text-body-b1);
@@ -945,13 +945,14 @@
   letter-spacing: var(--text-body-b1-letter-spacing);
 }
 
-.team-shift-edit .sessions-modal__actions {
+.team-shift-edit.sessions-surface-drawer.is-sessions-inner-page .sessions-modal__actions {
   flex-shrink: 0;
   gap: var(--spacing-24);
   align-items: center;
-  margin-top: 0;
-  padding-top: calc(var(--spacing-32) + var(--spacing-24));
+  margin-top: auto;
+  padding-top: 0;
   padding-bottom: 0;
+  background: transparent;
 }
 
 .team-shift-edit .sessions-modal__actions .team-shift-edit__delete {
@@ -1021,7 +1022,8 @@
   }
 
   .team-shift-edit .sessions-modal {
-    flex: 0 0 auto;
+    flex: 1 0 auto;
+    min-height: 100%;
     overflow: visible;
     border: 0;
     border-radius: 0;
@@ -1031,18 +1033,18 @@
   }
 
   .team-shift-edit .sessions-modal__content {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
+    flex: 1 0 auto;
+    min-height: 100%;
+    overflow: visible;
   }
 
   .team-shift-edit .sessions-modal__copy {
     overflow: visible;
   }
 
-  .team-shift-edit .sessions-modal__actions {
-    margin-top: 0;
-    padding-top: calc(var(--spacing-32) + var(--spacing-24));
+  .team-shift-edit.sessions-surface-drawer.is-sessions-inner-page .sessions-modal__actions {
+    margin-top: auto;
+    padding-top: 0;
     padding-bottom: 0;
   }
 }
