@@ -1,5 +1,7 @@
 import { setupGlobalSearch } from "/src/components/globalSearch.js";
 import { loadAccount } from "/src/data/account.js";
+import { setupNameCapitalization } from "/src/utils/nameCase.js";
+import { setupScrollCues } from "/src/utils/scrollCue.js";
 
 const PRIMARY_NAV_HREFS = {
   Home: "/",
@@ -91,6 +93,8 @@ function paintSignedInAccount(root) {
 export function linkPrimaryNav(root, { selected } = {}) {
   warmScreens();
   setupGlobalSearch(root);
+  setupScrollCues();
+  setupNameCapitalization();
   paintSignedInAccount(root);
   root.querySelectorAll(".sessions-left-rail .sessions-rail-item, .mobile-menu-panel .sessions-nav-item").forEach((node) => {
     const label = node.getAttribute("aria-label");

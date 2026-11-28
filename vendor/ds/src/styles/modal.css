@@ -2,7 +2,7 @@
   position: relative;
   box-sizing: border-box;
   width: min(100%, 452px);
-  padding: var(--spacing-32);
+  padding: var(--spacing-24);
   border: var(--border-width-default) solid var(--color-border-default);
   border-radius: var(--spacing-8);
   background: var(--color-surface-elevated);

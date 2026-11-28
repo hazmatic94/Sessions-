@@ -1,3 +1,4 @@
+import { capitalizeWords } from "/src/utils/nameCase.js";
 import { currentBusiness, loadAuthSession, shopRequest } from "./supabaseAuth.js";
 
 const CLIENTS_KEY = "sessions.clients";
@@ -71,7 +72,7 @@ function readLocalClients() {
     if (raw == null) return null;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item) => item && String(item.name || "").trim());
+    return parsed.filter((item) => item && String(item.name || "").trim()).map(namedClient);
   } catch {
     return [];
   }
@@ -95,8 +96,18 @@ export function formatCreatedOn(iso) {
   }).format(date);
 }
 
+function namedClient(client) {
+  if (!client) return client;
+  const name = capitalizeWords(String(client.name || "").trim());
+  return {
+    ...client,
+    name,
+    avatarInitial: name.slice(0, 1).toUpperCase() || client.avatarInitial || "?",
+  };
+}
+
 function fromClientRow(row) {
-  const name = String(row.name || "");
+  const name = capitalizeWords(String(row.name || "").trim());
   return {
     id: row.id,
     name,
@@ -110,7 +121,7 @@ function fromClientRow(row) {
 
 function toClientRow(client) {
   return {
-    name: String(client.name || "").trim(),
+    name: capitalizeWords(String(client.name || "").trim()),
     email: String(client.email || "").trim() || null,
     phone: String(client.phone || "").trim() || null,
   };
@@ -118,8 +129,8 @@ function toClientRow(client) {
 
 export function clientFromForm(form) {
   const data = new FormData(form);
-  const first = String(data.get("firstName") || "").trim();
-  const last = String(data.get("lastName") || "").trim();
+  const first = capitalizeWords(String(data.get("firstName") || "").trim());
+  const last = capitalizeWords(String(data.get("lastName") || "").trim());
   const name = [first, last].filter(Boolean).join(" ");
   const local = String(data.get("phone") || "").trim();
   const code = String(data.get("countryCode") || "+61");
@@ -173,7 +184,7 @@ function findClientIndex(idOrName) {
 
 export async function appendClient(input) {
   const draft = {
-    name: String(input?.name || "").trim(),
+    name: capitalizeWords(String(input?.name || "").trim()),
     email: String(input?.email || "").trim(),
     phone: String(input?.phone || "").trim(),
     sales: "A$ 0",
@@ -202,7 +213,7 @@ export async function updateClient(idOrName, input) {
   if (index < 0) return null;
   const current = cache[index];
   const previous = { ...current };
-  const name = String(input?.name || "").trim();
+  const name = capitalizeWords(String(input?.name || "").trim());
   if (!name) return null;
   Object.assign(current, {
     name,

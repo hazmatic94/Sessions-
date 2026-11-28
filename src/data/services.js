@@ -1,3 +1,4 @@
+import { capitalizeLeading } from "/src/utils/nameCase.js";
 import { currentBusiness, loadAuthSession, shopRequest } from "./supabaseAuth.js";
 
 const SERVICES_KEY = "sessions.services";
@@ -48,11 +49,16 @@ export function totalServicePrice(services) {
   return rows.some((row) => row.priceType === "from") ? `From ${amount}` : amount;
 }
 
+function namedService(service) {
+  if (!service) return service;
+  return { ...service, name: capitalizeLeading(String(service.name || "").trim()) };
+}
+
 function readLocalServices() {
   try {
     const parsed = JSON.parse(localStorage.getItem(SERVICES_KEY) || "[]");
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item) => item && String(item.name || "").trim());
+    return parsed.filter((item) => item && String(item.name || "").trim()).map(namedService);
   } catch {
     return [];
   }
@@ -78,7 +84,7 @@ export function priceCents(price, priceType) {
 function fromServiceRow(row) {
   return {
     id: row.id,
-    name: row.name,
+    name: capitalizeLeading(String(row.name || "").trim()),
     description: row.description || "",
     duration: durationLabel(row.duration_minutes),
     priceType: row.price_type,
@@ -88,7 +94,7 @@ function fromServiceRow(row) {
 
 function toServiceRow(service) {
   return {
-    name: String(service.name || "").trim(),
+    name: capitalizeLeading(String(service.name || "").trim()),
     description: String(service.description || ""),
     duration_minutes: durationMinutes(service.duration),
     price_type: service.priceType || "fixed",
@@ -131,7 +137,7 @@ export async function loadShopServices() {
 }
 
 export async function saveServices(services) {
-  const next = (services || []).filter((item) => item && String(item.name || "").trim());
+  const next = (services || []).map(namedService).filter((item) => item.name);
   if (!usingRemote) {
     writeLocalServices(next);
     cache = next.map((row) => ({ ...row }));
@@ -197,7 +203,7 @@ export function readServiceFromForm(form) {
   const data = new FormData(form);
   const duration = form.querySelector('select[name="duration"]');
   return {
-    name: String(data.get("serviceName") || "").trim(),
+    name: capitalizeLeading(String(data.get("serviceName") || "").trim()),
     description: String(data.get("description") || ""),
     duration: duration?.selectedOptions?.[0]?.textContent?.trim() || "",
     priceType: String(data.get("priceType") || "fixed"),

@@ -526,10 +526,15 @@
 .sessions-button.sessions-client-profile__back,
 .sessions-button.sessions-client-edit__back,
 .sessions-button.sessions-client-profile__close,
-.sessions-button.sessions-client-profile__back:hover,
-.sessions-button.sessions-client-edit__back:hover,
 .sessions-button.sessions-client-profile__close:hover {
   color: var(--joker-white-50);
+}
+
+.sessions-button.sessions-button--ghost.sessions-client-profile__back:hover:not(:disabled),
+.sessions-button.sessions-button--ghost.sessions-client-edit__back:hover:not(:disabled),
+.sessions-button.sessions-button--ghost.sessions-client-profile__back:active:not(:disabled),
+.sessions-button.sessions-button--ghost.sessions-client-edit__back:active:not(:disabled) {
+  color: var(--black-50);
 }
 
 .sessions-client-edit__nav .sessions-client-profile__close {
@@ -915,12 +920,20 @@
   min-width: 0;
 }
 
-.sessions-add-client__names {
+.sessions-add-client__names,
+.sessions-add-service__pricing {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
+.sessions-add-service__pricing {
+  display: grid;
+  gap: var(--spacing-16);
+  min-width: 0;
+}
+
 @media (max-width: 768px) {
-  .sessions-add-client__names {
+  .sessions-add-client__names,
+  .sessions-add-service__pricing {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -982,6 +995,45 @@
 
   .sessions-add-client__scroll-cue {
     margin-inline: -24px;
+  }
+}
+
+.sessions-scroll-cue {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex: 0 0 auto;
+  align-self: stretch;
+  align-items: flex-end;
+  justify-content: center;
+  height: 72px;
+  margin-top: -72px;
+  padding-bottom: var(--spacing-16);
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--color-surface-base) 78%);
+}
+
+.sessions-scroll-cue.is-hidden {
+  position: absolute;
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.sessions-scroll-cue__chevron {
+  width: 16px;
+  height: 16px;
+  background-color: var(--color-action-primary);
+  -webkit-mask: url("/assets/IconChevronDown.svg") center / 16px no-repeat;
+  mask: url("/assets/IconChevronDown.svg") center / 16px no-repeat;
+  animation: sessions-add-client-scroll-cue-drop 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sessions-scroll-cue__chevron {
+    animation: none;
   }
 }
 

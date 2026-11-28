@@ -98,7 +98,7 @@ function countedField(markup, max) {
 }
 
 function renderPricingFields(idPrefix) {
-  return `${renderSelect({
+  return `<div class="sessions-add-service__pricing">${renderSelect({
     label: "Price type",
     name: "priceType",
     id: `${idPrefix}-price-type`,
@@ -108,7 +108,7 @@ function renderPricingFields(idPrefix) {
       ["free", "Free"],
       ["from", "From"],
     ],
-  })}${renderPriceField(idPrefix)}${renderSelect({
+  })}${renderPriceField(idPrefix)}</div>${renderSelect({
     label: "Duration",
     name: "duration",
     id: `${idPrefix}-duration`,

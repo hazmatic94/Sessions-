@@ -416,11 +416,11 @@
   --input-control-border-width: var(--border-width-default);
   --input-control-border: var(--color-border-default);
   --input-control-border-hover: var(--color-border-default);
-  --input-control-border-focus: var(--green-300);
+  --input-control-border-focus: var(--green-600);
   --input-control-radius: 6px;
-  --input-control-bg: var(--black-500);
-  --input-control-bg-hover: var(--black-400);
-  --input-control-bg-focus: var(--black-500);
+  --input-control-bg: var(--color-surface-elevated);
+  --input-control-bg-hover: var(--color-interaction-hover);
+  --input-control-bg-focus: var(--color-surface-elevated);
   --input-placeholder-text: var(--black-100);
   --input-placeholder-font-weight: 400;
   --input-label-text: var(--black-50);

@@ -463,6 +463,12 @@
 .sessions-selector:has(.calendar-service-card__actions):hover,
 .sessions-selector:has(.calendar-service-card__actions:focus-within) {
   background: var(--black-500);
+  border-color: var(--color-border-strong);
+}
+
+.sessions-selector.is-selected:has(.calendar-service-card__actions):hover,
+.sessions-selector.is-selected:has(.calendar-service-card__actions:focus-within) {
+  border-color: var(--green-300);
 }
 
 .calendar-service-card__actions {
@@ -472,7 +478,7 @@
   right: 0;
   display: flex;
   align-items: center;
-  gap: var(--spacing-8);
+  gap: 0;
   transform: translateY(-50%);
   opacity: 0;
   pointer-events: none;
@@ -512,10 +518,12 @@
 
 .calendar-service-card__actions button {
   display: inline-flex;
+  flex: 0 0 24px;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -523,29 +531,44 @@
   cursor: pointer;
 }
 
-.calendar-service-card__actions img {
-  display: block;
+.calendar-service-card__actions.is-visible button {
+  flex-basis: 20px;
   width: 20px;
   height: 20px;
-  transition: filter var(--motion-fast) var(--ease-out);
 }
 
-.calendar-service-card__actions [aria-label="Edit"] img {
-  width: 18px;
-  height: 18px;
+.calendar-service-card__actions img {
+  display: block;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
 }
 
-.calendar-service-card__actions [aria-label="Edit"]:hover img,
-.calendar-service-card__actions [aria-label="Edit"]:focus-visible img {
-  filter: brightness(0) invert(66%);
+.calendar-service-card__actions.is-visible img {
+  width: 20px;
+  height: 20px;
 }
 
-.calendar-service-card__actions [aria-label="Remove"]:hover img,
-.calendar-service-card__actions [aria-label="Remove"]:focus-visible img {
-  filter: brightness(1.45);
+.calendar-service-card__actions [aria-label="Delete"] img {
+  filter: brightness(0) invert(1);
+}
+
+.calendar-service-card__actions button:hover img,
+.calendar-service-card__actions button:focus-visible img {
+  filter: brightness(0) invert(72%);
 }
 
 .calendar-service-card__divider {
+  display: flex;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+}
+
+.calendar-service-card__divider::before {
+  content: "";
   width: 1px;
   height: 14px;
   background: repeating-linear-gradient(to bottom, var(--black-50) 0 2px, transparent 2px 4px);

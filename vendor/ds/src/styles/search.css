@@ -23,7 +23,7 @@
 }
 
 .sessions-search:focus-within {
-  outline: 2px solid var(--green-200);
+  outline: 2px solid var(--input-control-border-focus);
   outline-offset: 2px;
 }
 

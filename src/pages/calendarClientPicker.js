@@ -97,8 +97,14 @@ function renderServiceEmpty() {
   </section>`;
 }
 
-function serviceCardEdit(editAttribute) {
-  return `<div class="calendar-service-card__actions"><button type="button" ${editAttribute} aria-label="Edit"><img src="/assets/IconEdit.svg" width="20" height="20" alt="" /></button></div>`;
+function compactDuration(duration) {
+  return String(duration || "")
+    .replace(/(\d+)\s*hr/gi, "$1hr")
+    .replace(/(\d+)\s*min/gi, "$1min");
+}
+
+function serviceCardCatalog(index) {
+  return `<div class="calendar-service-card__actions"><button type="button" data-calendar-service-edit="${index}" aria-label="Edit"><img src="/assets/IconEdit.svg" width="24" height="24" alt="" /></button><span class="calendar-service-card__divider" aria-hidden="true"></span><button type="button" data-calendar-service-remove="${index}" aria-label="Delete"><img src="/assets/IconTrash.svg" width="24" height="24" alt="" /></button></div>`;
 }
 
 function serviceCardRemove(removeAttribute) {
@@ -110,18 +116,14 @@ function selectorWithActions(card, actions) {
 }
 
 function renderServiceCard(service, index, selected = false) {
-  const duration = String(service.duration || "").replace(/(\d+)\s+min/g, "$1min");
   const card = renderSessionsSelector({
     id: String(index),
     name: service.name,
-    duration,
+    duration: compactDuration(service.duration),
     priceLabel: formatServicePrice(service.priceType, service.price),
     selected,
   }).replace("data-sessions-selector", `data-sessions-selector data-calendar-service-pick="${index}"`);
-  return selectorWithActions(
-    card,
-    serviceCardEdit(`data-calendar-service-edit="${index}"`),
-  );
+  return selectorWithActions(card, serviceCardCatalog(index));
 }
 
 function renderServiceList(selected = new Set()) {
@@ -290,7 +292,7 @@ function renderSummaryBody(booking) {
     .map((service, index) => {
       const card = renderSessionsSelector({
         name: service.name,
-        duration: String(service.duration || "").replace(/(\d+)\s+min/g, "$1min"),
+        duration: compactDuration(service.duration),
         priceLabel: formatServicePrice(service.priceType, service.price),
         interactive: false,
       });
