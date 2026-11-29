@@ -168,9 +168,13 @@ body {
   gap: var(--spacing-24);
 }
 
+.sessions-surface .sessions-page-header__text {
+  gap: var(--spacing-8);
+}
+
 .sessions-surface-step .sessions-add-client__form,
 .sessions-surface-step .sessions-add-client__actions--inline {
-  margin-top: var(--spacing-24);
+  margin-top: var(--spacing-32);
 }
 
 [data-sessions-add-service] .sessions-notifications,
@@ -290,7 +294,7 @@ body {
     display: block;
     position: absolute;
     inset: 0;
-    z-index: 20;
+    z-index: 100;
     pointer-events: none;
   }
 
@@ -332,7 +336,10 @@ body {
   }
 
   .home-shell__mobile .mobile-menu-panel {
-    width: min(334px, calc(100% - 16px));
+    inset: 0;
+    width: auto;
+    border: 0;
+    border-radius: 0;
   }
 
   /* Mobile bottom sheets: shared layout + close above panel (matches .sessions-close on modals) */

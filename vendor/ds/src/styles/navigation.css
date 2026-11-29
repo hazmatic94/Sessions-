@@ -338,20 +338,18 @@
 
 .mobile-menu-panel {
   position: absolute;
-  top: var(--spacing-8);
-  right: var(--spacing-8);
-  bottom: var(--spacing-8);
+  inset: 0;
   box-sizing: border-box;
   display: flex;
-  width: 334px;
+  width: auto;
   flex-direction: column;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--spacing-8);
+  border: 0;
+  border-radius: 0;
   background: var(--color-surface-base);
   overflow: auto;
   padding-top: var(--mobile-menu-profile-gap);
   opacity: 0;
-  transform: translate3d(calc(100% + var(--spacing-16)), 0, 0);
+  transform: translate3d(100%, 0, 0);
   visibility: hidden;
   transition:
     transform var(--motion-slow) var(--ease-emphasized),
@@ -479,8 +477,13 @@
   padding-inline: var(--mobile-menu-padding-inline);
 }
 
-.mobile-menu-panel__footer {
+.mobile-menu-panel__divider:has(+ .mobile-menu-panel__footer) {
   margin-top: auto;
+}
+
+.mobile-menu-panel__footer {
+  flex-shrink: 0;
+  margin-top: 0;
   padding: 0 var(--mobile-menu-padding-inline) var(--mobile-menu-padding-inline);
 }
 
@@ -514,17 +517,17 @@
 }
 
 .sessions-nav-item:hover:not(.is-selected) {
-  background: var(--green-700);
+  background: var(--black-500);
 }
 
 .sessions-nav-item.is-selected {
   border-color: transparent;
-  background: var(--green-700);
+  background: var(--black-500);
   color: var(--joker-white-50);
 }
 
 .sessions-nav-item.is-selected:hover {
-  background: var(--green-800);
+  background: var(--black-400);
 }
 
 .sessions-nav-item:focus-visible {

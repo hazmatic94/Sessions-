@@ -51,14 +51,13 @@ export function renderMobileMenuPanel({
       }),
     )
     .join("");
-  const helpMarkup = renderSessionsNavItem({ label: "Help & support" });
   const logoutMarkup = renderSessionsNavItem({
     icon: "logout",
     label: "Log out",
     tone: "danger",
   });
 
-  return `<div class="mobile-menu-panel" aria-label="Mobile menu"><button class="mobile-menu-panel__user" type="button" aria-label="View ${escapeHtml(user.name)} profile"><span class="mobile-menu-panel__user-main">${avatar}<span class="mobile-menu-panel__user-copy"><span class="mobile-menu-panel__user-name">${escapeHtml(user.name)}</span><span class="mobile-menu-panel__user-email">${escapeHtml(user.email)}</span></span></span><span class="mobile-menu-panel__chevron" style="--sessions-rail-icon: url('${CHEVRON_RIGHT_ICON}')" aria-hidden="true"></span></button><hr class="mobile-menu-panel__divider" aria-hidden="true" /><nav class="mobile-menu-panel__nav" aria-label="Primary">${navMarkup}</nav><hr class="mobile-menu-panel__divider" aria-hidden="true" /><nav class="mobile-menu-panel__nav" aria-label="Support">${helpMarkup}</nav><hr class="mobile-menu-panel__divider" aria-hidden="true" /><div class="mobile-menu-panel__footer">${logoutMarkup}</div></div>`;
+  return `<div class="mobile-menu-panel" aria-label="Mobile menu"><button class="mobile-menu-panel__user" type="button" aria-label="View ${escapeHtml(user.name)} profile"><span class="mobile-menu-panel__user-main">${avatar}<span class="mobile-menu-panel__user-copy"><span class="mobile-menu-panel__user-name">${escapeHtml(user.name)}</span><span class="mobile-menu-panel__user-email">${escapeHtml(user.email)}</span></span></span><span class="mobile-menu-panel__chevron" style="--sessions-rail-icon: url('${CHEVRON_RIGHT_ICON}')" aria-hidden="true"></span></button><hr class="mobile-menu-panel__divider" aria-hidden="true" /><nav class="mobile-menu-panel__nav" aria-label="Primary">${navMarkup}</nav><hr class="mobile-menu-panel__divider" aria-hidden="true" /><div class="mobile-menu-panel__footer">${logoutMarkup}</div></div>`;
 }
 
 function renderMobileMenuToggle({

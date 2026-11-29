@@ -65,7 +65,7 @@
 }
 
 .calendar-booking-step__title {
-  margin: 0;
+  margin: 0 0 var(--spacing-8);
   color: var(--joker-white-50);
   font-family: var(--font);
   font-size: var(--text-body-big-medium);
@@ -456,6 +456,39 @@
   margin-top: 0;
 }
 
+.calendar-booking-summary__service-row {
+  position: relative;
+}
+
+.calendar-booking-summary__remove {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: var(--border-width-default) solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--black-800);
+  transform: translate(50%, -50%);
+  cursor: pointer;
+}
+
+.calendar-booking-summary__remove img {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.calendar-booking-summary__remove:hover,
+.calendar-booking-summary__remove:focus-visible {
+  background: var(--black-600);
+}
+
 .sessions-selector:has(.calendar-service-card__actions) .sessions-selector__trailing {
   position: relative;
 }
@@ -518,12 +551,12 @@
 
 .calendar-service-card__actions button {
   display: inline-flex;
-  flex: 0 0 24px;
+  flex: 0 0 20px;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -531,20 +564,9 @@
   cursor: pointer;
 }
 
-.calendar-service-card__actions.is-visible button {
-  flex-basis: 20px;
-  width: 20px;
-  height: 20px;
-}
-
 .calendar-service-card__actions img {
   display: block;
   flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-}
-
-.calendar-service-card__actions.is-visible img {
   width: 20px;
   height: 20px;
 }
@@ -564,7 +586,7 @@
   align-items: center;
   justify-content: center;
   width: 24px;
-  height: 24px;
+  height: 20px;
 }
 
 .calendar-service-card__divider::before {

@@ -94,7 +94,6 @@ function renderProfileMenu(avatar) {
       renderSessionsMenuUserHeader(),
       renderSessionsMenuDivider(),
       renderSessionsMenuItem({ label: "Account settings", icon: "" }),
-      renderSessionsMenuItem({ label: "Help & support", icon: "" }),
       renderSessionsMenuItem({ label: "Log out", icon: "logout" }),
     ].join(""),
   });

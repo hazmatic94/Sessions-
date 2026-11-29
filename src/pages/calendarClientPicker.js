@@ -104,11 +104,11 @@ function compactDuration(duration) {
 }
 
 function serviceCardCatalog(index) {
-  return `<div class="calendar-service-card__actions"><button type="button" data-calendar-service-edit="${index}" aria-label="Edit"><img src="/assets/IconEdit.svg" width="24" height="24" alt="" /></button><span class="calendar-service-card__divider" aria-hidden="true"></span><button type="button" data-calendar-service-remove="${index}" aria-label="Delete"><img src="/assets/IconTrash.svg" width="24" height="24" alt="" /></button></div>`;
+  return `<div class="calendar-service-card__actions"><button type="button" data-calendar-service-edit="${index}" aria-label="Edit"><img src="/assets/IconEdit.svg" width="20" height="20" alt="" /></button><span class="calendar-service-card__divider" aria-hidden="true"></span><button type="button" data-calendar-service-remove="${index}" aria-label="Delete"><img src="/assets/IconTrash.svg" width="20" height="20" alt="" /></button></div>`;
 }
 
 function serviceCardRemove(removeAttribute) {
-  return `<div class="calendar-service-card__actions is-visible"><button type="button" ${removeAttribute} aria-label="Remove"><img src="/assets/IconClose.svg" width="20" height="20" alt="" /></button></div>`;
+  return `<button type="button" class="calendar-booking-summary__remove" ${removeAttribute} aria-label="Remove"><img src="/assets/IconClose.svg" width="16" height="16" alt="" /></button>`;
 }
 
 function selectorWithActions(card, actions) {
@@ -296,8 +296,7 @@ function renderSummaryBody(booking) {
         priceLabel: formatServicePrice(service.priceType, service.price),
         interactive: false,
       });
-      const actions = serviceCardRemove(`data-calendar-summary-service-remove="${index}"`);
-      return `<div class="calendar-booking-summary__service-row">${selectorWithActions(card, actions)}</div>`;
+      return `<div class="calendar-booking-summary__service-row">${card}${serviceCardRemove(`data-calendar-summary-service-remove="${index}"`)}</div>`;
     })
     .join("");
   const add = renderSessionsButton({
