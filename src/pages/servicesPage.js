@@ -9,7 +9,7 @@ import {
 import { renderSessionsAddServiceDrawer, setupSessionsAddService } from "/ds/src/components/patterns/addService.js";
 import { renderSessionsFilterBar, setupSessionsFilterBars } from "/ds/src/components/patterns/filterBar.js";
 import { renderSessionsFooter } from "/ds/src/components/patterns/footer.js";
-import { renderSessionsServiceList, setupSessionsServiceLists } from "/ds/src/components/rows/serviceListRow.js";
+import { renderSessionsServiceList } from "/ds/src/components/rows/serviceListRow.js";
 import { renderSessionsModal } from "/ds/src/components/modal/modal.js";
 import { renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
@@ -143,7 +143,6 @@ export function mountServicesPage(root) {
   linkPrimaryNav(root, { selected: "Services" });
   setupSessionsAddService(root);
   setupSessionsFilterBars(root);
-  setupSessionsServiceLists(root);
   setupMobileSheetMenus(root);
   refreshMobileSheetMenus(root);
   root.addEventListener("input", (event) => {
@@ -244,16 +243,9 @@ function bindServiceModal(root) {
       openServiceModal(root, "delete");
       return;
     }
-    const action = event.target.closest("[data-sessions-service-action]");
-    const row = (action || event.target).closest(".sessions-service-list__row:not(.sessions-service-list__head)");
+    const row = event.target.closest(".sessions-service-list__row:not(.sessions-service-list__head)");
     if (!row) return;
-    const kind = action?.getAttribute("data-sessions-service-action");
-    if (kind === "delete") {
-      pendingDeleteRow = row;
-      openServiceModal(root, "delete");
-      return;
-    }
-    if (kind === "edit" || !event.target.closest("[data-sessions-service-actions]")) openServiceEditor(root, row);
+    openServiceEditor(root, row);
   });
 
   host?.addEventListener("click", (event) => {

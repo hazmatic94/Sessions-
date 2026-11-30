@@ -17,7 +17,7 @@ const SCREENS = [
   ["/calendar", "/src/pages/calendarPage.js", "/src/pages/calendar.css"],
   ["/services", "/src/pages/servicesPage.js", "/src/pages/services.css"],
   ["/clients", "/src/pages/clientsPage.js", "/src/pages/clients.css"],
-  ["/team", "/src/pages/teamPage.js", "/src/pages/team.css"],
+  ["/team", "/src/pages/teamPage.js?v=add6", "/src/pages/team.css?v=add7"],
   ["/settings", "/src/pages/settingsPage.js", "/src/pages/settings.css"],
 ];
 

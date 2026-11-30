@@ -77,6 +77,30 @@ function publishMemberColors() {
   rememberMemberColors(members);
 }
 
+function normalizeLocalMember(row) {
+  const name = String(row?.name || "").trim();
+  if (!name) return null;
+  return {
+    name,
+    email: String(row.email || ""),
+    phone: String(row.phone || ""),
+    role: row.role === "Workspace Owner" ? "Workspace Owner" : "No Access",
+    avatarSrc: row.avatarSrc || DEMO_AVATARS.get(name) || "",
+    avatarInitial: row.avatarInitial || name.slice(0, 1).toUpperCase() || "?",
+    color: memberColorValue(row.color),
+  };
+}
+
+const savedTeam = readLocalTeam();
+if (savedTeam?.length) {
+  const rows = savedTeam.map(normalizeLocalMember).filter(Boolean);
+  if (rows.length) {
+    TEAM.splice(0, TEAM.length, ...rows);
+    members = TEAM;
+    publishMemberColors();
+  }
+}
+
 function fromStaffRow(row) {
   const name = String(row.name || "");
   return {
@@ -224,7 +248,8 @@ export async function appendTeamMember(input) {
   const name = String(input?.name || "").trim();
   if (!name) return null;
   const role = input?.role === "Workspace Owner" ? "Workspace Owner" : "No Access";
-  if (!members) members = [];
+  if (!members) members = TEAM;
+  if (members.some((member) => member.name === name)) return null;
   const draft = {
     name,
     email: String(input?.email || "").trim(),

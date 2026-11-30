@@ -1,4 +1,5 @@
 import { renderSessionsAvatar } from "/ds/src/components/avatar/avatar.js";
+import { renderSessionsCheckbox } from "/ds/src/components/checkbox/checkbox.js";
 import { renderGhostButton, renderPrimaryButton, renderSecondaryButton, renderSessionsButton, renderSessionsCloseButton } from "/ds/src/components/button/button.js";
 import { renderSessionsChip } from "/ds/src/components/chip/chip.js";
 import { escapeHtml } from "/ds/src/utils.js";
@@ -18,9 +19,9 @@ import { renderSessionsTeamList, setupSessionsTeamLists } from "/ds/src/componen
 import { renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
 import { refreshMobileSheetMenus, setupMobileSheetMenus } from "/src/components/mobileSheet.js";
-import { renderTeamMemberProfileDrawer, setupTeamMemberProfiles } from "/src/components/teamMemberProfile.js";
+import { renderAddTeamMemberDrawer, renderTeamMemberProfileDrawer, setupTeamMemberProfiles } from "/src/components/teamMemberProfile.js?v=add6";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js";
-import { TEAM } from "/src/data/team.js";
+import { TEAM } from "/src/data/team.js?v=add1";
 import { loadShiftWeek, shiftLabel, tintMemberAvatar, writeShiftDay } from "/src/pages/shiftStore.js";
 
 const navOptions = {
@@ -92,7 +93,7 @@ function renderTeamHeader() {
     title: VIEW_COPY.members.title,
     body: VIEW_COPY.members.body,
     titleExtra: renderSessionsChip({ label: String(TEAM.length), className: "sessions-chip--count" }),
-    actions: `${renderSecondaryButton({ label: "Shifts" }).replace("<button ", '<button data-team-view-toggle ')}${renderPrimaryButton({ label: "Add", icon: "plus" })}`,
+    actions: `${renderSecondaryButton({ label: "Shifts" }).replace("<button ", '<button data-team-view-toggle ')}${renderPrimaryButton({ label: "Add", icon: "plus" }).replace("<button ", '<button data-sessions-add-team-open ')}`,
   });
 }
 
@@ -147,7 +148,7 @@ function renderShiftRow(member, dates) {
     .map((block, index) => renderShiftCell(block, index, editable, dates[index]))
     .join("");
   const edit = editable
-    ? `<button class="team-shifts__edit" type="button" aria-label="Edit shifts"><img src="/assets/IconEdit.svg" width="20" height="20" alt="" /></button>`
+    ? `<button class="team-shifts__edit" type="button" aria-label="Set repeating shifts" aria-haspopup="dialog"><img src="/assets/IconEdit.svg" width="20" height="20" alt="" /></button>`
     : "";
   const readonlyAttr = editable ? "" : ' data-shifts-readonly="true"';
   return `<div class="team-shifts__row" data-shift-member="${escapeHtml(member.name)}"${readonlyAttr}><div class="sessions-list__person team-shifts__member"><div class="team-shifts__member-card">${avatar}<div class="team-shifts__who"><p class="sessions-team-list__name">${escapeHtml(member.name)}</p><p class="team-shifts__total">${MEMBER_HOURS[member.name] || ""}</p></div>${edit}</div></div><div class="team-shifts__mobile-stack"><div class="team-shifts__days">${shifts}</div></div></div>`;
@@ -165,7 +166,10 @@ function renderShiftMobileItem(member, dates) {
     .map((block, index) => renderShiftCell(block, index, editable, dates[index]))
     .join("");
   const readonlyAttr = editable ? "" : ' data-shifts-readonly="true"';
-  return `<div class="team-shifts-mobile__item"${readonlyAttr} data-shift-member="${escapeHtml(member.name)}"><button type="button" class="team-shifts-mobile__trigger sessions-list__row" aria-expanded="false"><span class="sessions-list__person team-shifts-mobile__person">${avatar}<span class="team-shifts-mobile__who"><span class="sessions-team-list__name">${escapeHtml(member.name)}</span><span class="team-shifts__total">${MEMBER_HOURS[member.name] || ""}</span></span></span><span class="team-shifts-mobile__toggle sessions-button sessions-button--secondary" aria-hidden="true"></span></button><div class="team-shifts-mobile__panel" hidden><div class="team-shifts-mobile__panel-inner"><div class="team-shifts__days">${shifts}</div></div></div></div>`;
+  const edit = editable
+    ? `<button class="team-shifts__edit team-shifts-mobile__edit" type="button" aria-label="Set repeating shifts" aria-haspopup="dialog"><img src="/assets/IconEdit.svg" width="20" height="20" alt="" /></button>`
+    : "";
+  return `<div class="team-shifts-mobile__item"${readonlyAttr} data-shift-member="${escapeHtml(member.name)}"><div class="team-shifts-mobile__bar"><button type="button" class="team-shifts-mobile__trigger sessions-list__row" aria-expanded="false"><span class="sessions-list__person team-shifts-mobile__person">${avatar}<span class="team-shifts-mobile__who"><span class="sessions-team-list__name">${escapeHtml(member.name)}</span><span class="team-shifts__total">${MEMBER_HOURS[member.name] || ""}</span></span></span><span class="team-shifts-mobile__toggle sessions-button sessions-button--secondary" aria-hidden="true"></span></button>${edit}</div><div class="team-shifts-mobile__panel" hidden><div class="team-shifts-mobile__panel-inner"><div class="team-shifts__days">${shifts}</div></div></div></div>`;
 }
 
 function shiftAccordionPanel(item) {
@@ -214,6 +218,20 @@ function renderShiftMenu() {
   ).join("");
   const sheet = `<div class="sessions-team-sheet team-shifts__sheet">${renderSessionsCloseButton({ className: "sessions-team-sheet__close" })}<div class="team-shifts__sheet-avatar"></div><p class="sessions-team-sheet__name"></p><p class="sessions-team-sheet__date"></p></div>`;
   return `<div class="team-shifts__menu" hidden><button class="sessions-team-sheet__scrim" type="button" aria-label="Close"></button>${renderSessionsMenuPanel({ children: `${sheet}${items}` })}</div>`;
+}
+
+function renderMemberShiftMenu() {
+  const heading = (label) => `<p class="team-shifts__menu-heading">${escapeHtml(label)}</p>`;
+  const item = (value, label, danger = false) =>
+    renderSessionsMenuItem({
+      icon: "",
+      label,
+      className: danger ? "team-shifts__option team-shifts__option--danger" : "team-shifts__option",
+      attributes: { "data-shift-member-action": value },
+    });
+  const sheet = `<div class="sessions-team-sheet team-shifts__sheet">${renderSessionsCloseButton({ className: "sessions-team-sheet__close" })}<div class="team-shifts__sheet-avatar"></div><p class="sessions-team-sheet__name"></p></div>`;
+  const children = `${sheet}${heading("Schedule")}${item("repeat", "Set repeating shifts")}${item("delete-all", "Delete all shifts", true)}<hr class="sessions-menu-panel__divider" aria-hidden="true">${heading("Team member")}${item("view", "View team member")}${item("edit", "Edit team member")}`;
+  return `<div class="team-shifts__menu team-shifts__member-menu" hidden><button class="sessions-team-sheet__scrim" type="button" aria-label="Close"></button>${renderSessionsMenuPanel({ children })}</div>`;
 }
 
 const SHIFT_STEP = 15;
@@ -303,13 +321,159 @@ function setShiftEditOpen(open) {
   return setSessionsSurfaceDrawerOpen({ drawer: host, scrim, open, hideScrimOnMobile: true });
 }
 
+const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const REPEAT_KEY = "sessions.shiftRepeats";
+
+function readRepeatStore() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(REPEAT_KEY) || "");
+    if (saved && typeof saved === "object") return saved;
+  } catch {
+    // ponytail: storage can be blocked; the drawer still opens from this week's shifts
+  }
+  return {};
+}
+
+function writeRepeatStore(store) {
+  try {
+    localStorage.setItem(REPEAT_KEY, JSON.stringify(store));
+  } catch {
+    // ponytail: storage can be blocked; the visible week still updates
+  }
+}
+
+function renderRepeatDay(index, range) {
+  const on = Boolean(range);
+  const [start, end] = range || [SHIFT_OPEN, SHIFT_CLOSE];
+  const times = `<div class="team-repeat__times">${renderTimeSelect(`repeat-${index}-start`, "Start time")}${renderTimeSelect(`repeat-${index}-end`, "End time")}</div>`;
+  return `<section class="team-repeat__day${on ? "" : " is-off"}" data-repeat-day="${index}"><div class="team-repeat__day-head"><label class="team-repeat__day-toggle">${renderSessionsCheckbox({ checked: on, attributes: { "data-repeat-on": "" } })}<span class="team-repeat__day-name">${WEEKDAY_NAMES[index]}</span></label><span class="team-repeat__off" data-repeat-off${on ? " hidden" : ""}>Not working</span></div><div class="team-repeat__ranges"${on ? "" : " hidden"}><div class="team-repeat__range" data-repeat-range="0" data-start="${start}" data-end="${end}">${times}<p class="team-shift-edit__duration">Total shift duration: <span data-repeat-hours>${durationLabel(start, end)}</span></p></div></div></section>`;
+}
+
+function renderRepeatEdit() {
+  const fields = `<h3 class="sessions-modal__title" id="sessions-modal-title-repeat" data-repeat-title>Repeating shifts.</h3><p class="sessions-modal__body">Set custom shifts, changes will be applied.</p><div class="team-repeat__days" data-repeat-days></div>`;
+  const modal = renderSessionsModal({
+    title: "Repeating shifts",
+    bodyMarkup: fields,
+    primaryLabel: "Save",
+    secondaryLabel: "Cancel",
+  });
+  const surfaceClose = renderSessionsButton({
+    variant: "secondary",
+    icon: "close",
+    ariaLabel: "Close repeating shifts",
+    className: "sessions-surface-close",
+  }).replace("<button ", '<button data-team-repeat-close ');
+  const back = renderGhostButton({
+    label: "Back",
+    icon: "chevron-left",
+    className: "sessions-client-edit__back",
+  }).replace("<button ", '<button data-team-repeat-back ');
+  const page = `<div class="team-shift-edit__page sessions-surface-step"><div class="team-shift-edit__nav sessions-client-edit__nav">${back}</div>${modal}</div>`;
+  return `<div class="sessions-surface-scrim team-shift-edit__scrim" data-team-repeat-scrim hidden></div><div class="team-shift-edit team-repeat-edit sessions-surface-drawer is-sessions-inner-page" data-team-repeat-edit role="dialog" aria-modal="true" aria-labelledby="sessions-modal-title-repeat" hidden>${surfaceClose}${renderSessionsSurface({ className: "team-shift-edit__surface", children: page })}</div>`;
+}
+
+function repeatNodes() {
+  return {
+    host: document.querySelector("[data-team-repeat-edit]"),
+    scrim: document.querySelector("[data-team-repeat-scrim]"),
+  };
+}
+
+function setRepeatOpen(open) {
+  const { host, scrim } = repeatNodes();
+  return setSessionsSurfaceDrawerOpen({ drawer: host, scrim, open, hideScrimOnMobile: true });
+}
+
+function repeatRanges(day) {
+  return [...day.querySelectorAll(".team-repeat__range")].map((range) =>
+    [...range.querySelectorAll("input")].map((input) => Number(input.value)),
+  );
+}
+
+function paintRepeat(host) {
+  host.querySelectorAll("[data-repeat-day]").forEach((day) => {
+    const on = day.querySelector("[data-repeat-on]").checked;
+    day.classList.toggle("is-off", !on);
+    day.querySelector(".team-repeat__ranges").hidden = !on;
+    day.querySelector("[data-repeat-off]").hidden = on;
+    if (!on) return;
+    const [start, end] = repeatRanges(day)[0] || [SHIFT_OPEN, SHIFT_CLOSE];
+    day.querySelector("[data-repeat-hours]").textContent = durationLabel(start, end);
+  });
+}
+
+function fillRepeatEdit(host, name) {
+  const saved = readRepeatStore()[name] || {};
+  const week = loadShiftWeek()[name] || [];
+  host.dataset.repeatMember = name;
+  host.querySelector("[data-repeat-title]").textContent = `${name}’s repeating shifts.`;
+  host.querySelector("[data-repeat-days]").innerHTML = WEEKDAY_NAMES.map((_, index) => {
+    const stored = saved.days?.[index]?.ranges?.[0];
+    const block = week[index];
+    const range = stored || (block?.kind === "shift" ? [block.start, block.end] : null);
+    return renderRepeatDay(index, range);
+  }).join("");
+  host.querySelectorAll(".team-repeat__range").forEach((range) => {
+    const day = range.closest("[data-repeat-day]").dataset.repeatDay;
+    setShiftTime(host, `repeat-${day}-start`, Number(range.dataset.start));
+    setShiftTime(host, `repeat-${day}-end`, Number(range.dataset.end));
+  });
+  paintRepeat(host);
+}
+
+function openRepeatEdit(name) {
+  if (!canEditMemberShifts(name)) return;
+  const { host } = repeatNodes();
+  if (!host) return;
+  closeShiftMenu();
+  closeMemberShiftMenu();
+  closeShiftEdit();
+  fillRepeatEdit(host, name);
+  closeTimeLists(host);
+  setRepeatOpen(true);
+}
+
+function closeRepeatEdit() {
+  const { host } = repeatNodes();
+  if (!host || host.hidden) return;
+  closeTimeLists(host);
+  setRepeatOpen(false);
+}
+
+function saveRepeatEdit() {
+  const { host } = repeatNodes();
+  const name = host?.dataset.repeatMember || "";
+  if (!host || !canEditMemberShifts(name)) return;
+  const days = [...host.querySelectorAll("[data-repeat-day]")].map((day) => ({
+    ranges: day.querySelector("[data-repeat-on]").checked ? repeatRanges(day) : [],
+  }));
+  const store = readRepeatStore();
+  // ponytail: the roster is one week, so Save writes each day's single range onto that week.
+  store[name] = { days };
+  writeRepeatStore(store);
+  const dates = weekDates();
+  days.forEach((day, index) => {
+    const range = day.ranges[0];
+    const block = range ? { kind: "shift", start: range[0], end: range[1] } : { kind: "closed" };
+    writeShiftDay(name, index, block);
+    const html = renderShiftCell(block, index, true, dates[index]);
+    document.querySelectorAll(`[data-shift-member="${CSS.escape(name)}"] [data-shift-day="${CSS.escape(String(index))}"]`).forEach((target) => {
+      const fresh = document.createElement("div");
+      fresh.innerHTML = html;
+      target.replaceWith(fresh.firstElementChild);
+    });
+  });
+  showShiftToast();
+  closeRepeatEdit();
+}
+
 function renderShifts() {
   const days = weekDates();
   const headings = days
     .map((date, index) => `<span class="team-shifts__day">${formatDay(date)}<span class="team-shifts__hours">${DAY_HOURS[index]}</span></span>`)
     .join("");
 
-  return `<div class="team-shifts" data-team-panel="shifts" hidden><div class="team-shifts__scroll team-shifts__scroll--desktop"><div class="team-shifts__grid" style="--team-shift-days: ${days.length}"><div class="team-shifts__row team-shifts__head"><span></span>${headings}</div><div class="team-shifts__body">${TEAM.map((member) => renderShiftRow(member, days)).join("")}</div></div></div>${renderShiftMobileList(days)}${renderShiftMenu()}</div>`;
+  return `<div class="team-shifts" data-team-panel="shifts" hidden><div class="team-shifts__scroll team-shifts__scroll--desktop"><div class="team-shifts__grid" style="--team-shift-days: ${days.length}"><div class="team-shifts__row team-shifts__head"><span></span>${headings}</div><div class="team-shifts__body">${TEAM.map((member) => renderShiftRow(member, days)).join("")}</div></div></div>${renderShiftMobileList(days)}${renderShiftMenu()}${renderMemberShiftMenu()}</div>`;
 }
 
 function renderShiftToast() {
@@ -336,8 +500,11 @@ export function renderTeamPage() {
       </div>
       ${renderSessionsFooter()}
       ${renderShiftEdit()}
+      ${renderShiftDeleteModal()}
+      ${renderRepeatEdit()}
       ${renderShiftToast()}
       ${renderTeamMemberProfileDrawer()}
+      ${renderAddTeamMemberDrawer()}
     </div>
   `;
 }
@@ -361,6 +528,7 @@ export function mountTeamPage(root) {
         row.querySelectorAll(".sessions-avatar").forEach((avatar) => tintMemberAvatar(avatar, member.name));
       });
     },
+    onAdded: () => refreshTeamRoster(root),
   });
   setupMobileSheetMenus(root);
   refreshMobileSheetMenus(root);
@@ -413,13 +581,34 @@ function bindTeamSearch(root) {
   });
 }
 
-function bindTeamSort(root) {
-  const list = root.querySelector(".sessions-team-list");
-  if (!list) return;
-  list.querySelectorAll(".sessions-team-list__row:not(.sessions-team-list__head)").forEach((row, index) => {
+function stampTeamOrder(root) {
+  root.querySelectorAll(".sessions-team-list__row:not(.sessions-team-list__head)").forEach((row, index) => {
     row.dataset.teamOrder = String(index);
   });
+}
+
+function refreshTeamRoster(root) {
+  const list = root.querySelector(".sessions-team-list");
+  if (list) list.outerHTML = renderSessionsTeamList({ rows: TEAM });
+  const chip = root.querySelector(".team-page .sessions-chip--count");
+  if (chip) chip.textContent = String(TEAM.length);
+  const shifts = root.querySelector("[data-team-panel='shifts']");
+  const shiftsOpen = shifts && !shifts.hidden;
+  if (shifts) shifts.outerHTML = renderShifts();
+  if (shiftsOpen) {
+    const fresh = root.querySelector("[data-team-panel='shifts']");
+    if (fresh) fresh.hidden = false;
+  }
+  stampTeamOrder(root);
+  paintTeamAvatars(root);
+  applyTeamQuery(root, root.querySelector('[name="team-search"]')?.value || "");
+}
+
+function bindTeamSort(root) {
+  stampTeamOrder(root);
   root.addEventListener("sessions:filter-sort", (event) => {
+    const list = root.querySelector(".sessions-team-list");
+    if (!list) return;
     const value = event.detail?.value;
     const rows = [...list.querySelectorAll(".sessions-team-list__row:not(.sessions-team-list__head)")];
     const nameOf = (row) => row.querySelector(".sessions-team-list__name")?.textContent ?? "";
@@ -523,11 +712,18 @@ function bindShiftAccordion(root) {
 function bindShiftMenu(root) {
   const page = root.querySelector(".team-page");
   page.addEventListener("click", (event) => {
+    const edit = event.target.closest(".team-shifts__edit");
+    if (edit) {
+      event.preventDefault();
+      event.stopPropagation();
+      openRepeatEdit(shiftRowMemberName(edit));
+      return;
+    }
     const cell = event.target.closest(".team-shifts__cell");
     if (cell) {
       if (!canEditMemberShifts(shiftRowMemberName(cell))) return;
       event.preventDefault();
-      const menu = page.querySelector(".team-shifts__menu");
+      const menu = page.querySelector(".team-shifts__menu:not(.team-shifts__member-menu)");
       if (cell === shiftMenuCell && menu && !menu.hidden && !menu.classList.contains("is-closing")) {
         closeShiftMenu(page);
         return;
@@ -537,7 +733,19 @@ function bindShiftMenu(root) {
     }
     if (event.target.closest(".sessions-team-sheet__close, .sessions-modal__close, .team-shifts__menu .sessions-team-sheet__scrim")) {
       event.preventDefault();
-      closeShiftMenu(page);
+      if (event.target.closest(".team-shifts__member-menu")) closeMemberShiftMenu(page);
+      else closeShiftMenu(page);
+      return;
+    }
+    const memberAction = event.target.closest("[data-shift-member-action]");
+    if (memberAction) {
+      event.preventDefault();
+      const name = memberMenuButton?.closest("[data-shift-member]")?.dataset.shiftMember || "";
+      const kind = memberAction.dataset.shiftMemberAction;
+      closeMemberShiftMenu(page);
+      if (kind === "delete-all" && name) clearMemberShifts(name);
+      if (kind === "repeat" && name) openRepeatEdit(name);
+      if ((kind === "view" || kind === "edit") && name) openListedMember(name, kind === "edit");
       return;
     }
     const action = event.target.closest("[data-shift-action]");
@@ -547,24 +755,47 @@ function bindShiftMenu(root) {
       closeShiftMenu(page);
       if (action.dataset.shiftAction === "edit-day" && cell) openShiftEdit(cell);
       if (action.dataset.shiftAction === "time-off" && cell) openShiftEdit(cell, "time-off");
-      if (action.dataset.shiftAction === "delete" && cell) commitShift(cell, { kind: "closed" });
+      if (action.dataset.shiftAction === "delete" && cell) openShiftDelete(cell);
       return;
     }
     if (event.target.closest(".team-shifts__menu .sessions-menu-panel")) return;
     closeShiftMenu(page);
+    closeMemberShiftMenu(page);
   });
   root.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    const shiftDelete = root.querySelector("[data-shift-delete]");
+    if (shiftDelete && !shiftDelete.hidden) {
+      closeShiftDelete();
+      return;
+    }
+    const repeat = root.querySelector("[data-team-repeat-edit]");
+    if (repeat && !repeat.hidden) {
+      const openList = repeat.querySelector(".team-shift-edit__time-list:not([hidden])");
+      if (openList) closeTimeLists(repeat);
+      else closeRepeatEdit();
+      return;
+    }
     const edit = root.querySelector("[data-team-shift-edit]");
     if (edit && !edit.hidden) {
       const openList = edit.querySelector(".team-shift-edit__time-list:not([hidden])");
       if (openList) closeTimeLists(edit);
       else closeShiftEdit();
-    } else closeShiftMenu(page);
+    } else {
+      closeShiftMenu(page);
+      closeMemberShiftMenu(page);
+    }
   });
   bindShiftEdit(root);
-  page.querySelector(".team-shifts__scroll")?.addEventListener("scroll", () => closeShiftMenu(page));
-  window.matchMedia("(max-width: 768px)").addEventListener("change", () => closeShiftMenu(page));
+  bindShiftDelete(root);
+  page.addEventListener("scroll", () => {
+    closeShiftMenu(page);
+    closeMemberShiftMenu(page);
+  }, true);
+  window.matchMedia("(max-width: 768px)").addEventListener("change", () => {
+    closeShiftMenu(page);
+    closeMemberShiftMenu(page);
+  });
 }
 
 let shiftMenuCell = null;
@@ -583,8 +814,7 @@ function sheetDate(date) {
 }
 
 function syncShiftSheetClass() {
-  const menu = document.querySelector(".team-shifts__menu");
-  const shiftOpen = menu && !menu.hidden;
+  const shiftOpen = [...document.querySelectorAll(".team-shifts__menu")].some((item) => !item.hidden);
   const teamOpen = document.querySelector("[data-sessions-team-actions].is-open");
   document.body.classList.toggle("is-team-sheet-open", shiftMenuMobile() && Boolean(shiftOpen || teamOpen));
 }
@@ -600,7 +830,7 @@ function finishShiftMenuClose(menu) {
 }
 
 function closeShiftMenu(page = document) {
-  const menu = page.querySelector?.(".team-shifts__menu") || document.querySelector(".team-shifts__menu");
+  const menu = page.querySelector?.(".team-shifts__menu:not(.team-shifts__member-menu)") || document.querySelector(".team-shifts__menu:not(.team-shifts__member-menu)");
   if (!menu || menu.hidden || menu.classList.contains("is-closing")) return;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (shiftMenuMobile() && !reduce) {
@@ -623,6 +853,93 @@ function closeShiftMenu(page = document) {
   syncShiftSheetClass();
 }
 
+let memberMenuButton = null;
+
+function closeMemberShiftMenu(page = document) {
+  const menu = page.querySelector?.(".team-shifts__member-menu") || document.querySelector(".team-shifts__member-menu");
+  if (!menu || menu.hidden || menu.classList.contains("is-closing")) return;
+  const finish = () => {
+    if (!menu.classList.contains("is-closing")) return;
+    menu.classList.remove("is-closing");
+    menu.hidden = true;
+    memberMenuButton?.setAttribute("aria-expanded", "false");
+    memberMenuButton = null;
+    syncShiftSheetClass();
+  };
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (shiftMenuMobile() && !reduce) {
+    const panel = menu.querySelector(".sessions-menu-panel");
+    menu.classList.add("is-closing");
+    panel?.addEventListener(
+      "animationend",
+      (event) => {
+        if (event.target === panel) finish();
+      },
+      { once: true },
+    );
+    window.setTimeout(finish, 400);
+    return;
+  }
+  menu.hidden = true;
+  memberMenuButton?.setAttribute("aria-expanded", "false");
+  memberMenuButton = null;
+  syncShiftSheetClass();
+}
+
+function openMemberShiftMenu(button) {
+  const name = button.closest("[data-shift-member]")?.dataset.shiftMember || "";
+  if (!canEditMemberShifts(name)) return;
+  closeShiftMenu();
+  const menu = document.querySelector(".team-shifts__member-menu");
+  if (!menu) return;
+  if (memberMenuButton === button && !menu.hidden && !menu.classList.contains("is-closing")) {
+    closeMemberShiftMenu();
+    return;
+  }
+  const member = TEAM.find((person) => person.name === name);
+  const sheet = menu.querySelector(".sessions-team-sheet");
+  sheet.querySelector(".team-shifts__sheet-avatar").innerHTML = renderSessionsAvatar({
+    src: member?.avatarSrc,
+    name: member?.name || name,
+    initial: member?.avatarInitial || member?.name || name,
+    size: "medium",
+  });
+  tintMemberAvatar(sheet.querySelector(".sessions-avatar"), member?.name);
+  sheet.querySelector(".sessions-team-sheet__name").textContent = name;
+  if (memberMenuButton && memberMenuButton !== button) memberMenuButton.setAttribute("aria-expanded", "false");
+  memberMenuButton = button;
+  button.setAttribute("aria-expanded", "true");
+  menu.classList.remove("is-closing");
+  menu.hidden = false;
+  placeShiftMenu(menu, button);
+  syncShiftSheetClass();
+}
+
+function clearMemberShifts(name) {
+  if (!canEditMemberShifts(name)) return;
+  const dates = weekDates();
+  for (let index = 0; index < dates.length; index += 1) {
+    const block = { kind: "closed" };
+    writeShiftDay(name, index, block);
+    const html = renderShiftCell(block, index, true, dates[index]);
+    document.querySelectorAll(`[data-shift-member="${CSS.escape(name)}"] [data-shift-day="${CSS.escape(String(index))}"]`).forEach((target) => {
+      const fresh = document.createElement("div");
+      fresh.innerHTML = html;
+      target.replaceWith(fresh.firstElementChild);
+    });
+  }
+  showShiftToast();
+}
+
+function openListedMember(name, edit) {
+  const row = [...document.querySelectorAll(".sessions-team-list__row")].find(
+    (item) => item.querySelector(".sessions-team-list__name")?.textContent?.trim() === name,
+  );
+  if (!row) return;
+  const target = edit ? row.querySelector("[data-sessions-team-action='edit']") : row;
+  target?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+}
+
 function placeShiftMenu(menu, cell) {
   const panel = menu.querySelector(".sessions-menu-panel");
   panel.style.top = "";
@@ -640,7 +957,8 @@ function placeShiftMenu(menu, cell) {
 
 function openShiftMenu(cell) {
   if (!canEditMemberShifts(shiftRowMemberName(cell))) return;
-  const menu = document.querySelector(".team-shifts__menu");
+  closeMemberShiftMenu();
+  const menu = document.querySelector(".team-shifts__menu:not(.team-shifts__member-menu)");
   const row = cell.closest("[data-shift-member]");
   const member = TEAM.find((person) => person.name === row?.dataset.shiftMember);
   const sheet = menu.querySelector(".sessions-team-sheet");
@@ -667,6 +985,64 @@ function openShiftMenu(cell) {
 }
 
 let shiftEditCell = null;
+let pendingShiftDeleteCell = null;
+
+function renderShiftDeleteModal() {
+  const modal = renderSessionsModal({
+    title: "Delete this shift",
+    body: "Are you sure? This action cannot be undone.",
+    secondaryLabel: "Cancel",
+    primaryLabel: "Delete",
+  })
+    .replace(
+      'class="sessions-button sessions-button--secondary sessions-close sessions-close--solid sessions-modal__close"',
+      'class="sessions-button sessions-button--secondary sessions-close sessions-close--solid sessions-modal__close" data-shift-delete-cancel',
+    )
+    .replace('class="sessions-button sessions-button--secondary"', 'class="sessions-button sessions-button--secondary" data-shift-delete-cancel')
+    .replace('class="sessions-button sessions-button--primary"', 'class="sessions-button sessions-button--primary" data-shift-delete-confirm');
+
+  return `<div class="sessions-modal-host" data-shift-delete data-modal-kind="delete" hidden><button class="sessions-modal-host__scrim" type="button" data-shift-delete-cancel aria-label="Cancel"></button>${modal}</div>`;
+}
+
+function openShiftDelete(cell) {
+  if (!cell) return;
+  pendingShiftDeleteCell = cell;
+  const host = document.querySelector("[data-shift-delete]");
+  if (host) host.hidden = false;
+}
+
+function closeShiftDelete() {
+  pendingShiftDeleteCell = null;
+  const host = document.querySelector("[data-shift-delete]");
+  if (host) host.hidden = true;
+}
+
+function confirmShiftDelete() {
+  const cell = pendingShiftDeleteCell;
+  closeShiftDelete();
+  if (!cell?.isConnected) return;
+  commitShift(cell, { kind: "closed" });
+  if (shiftEditCell === cell) {
+    shiftEditCell = null;
+    closeShiftEdit();
+  }
+}
+
+function bindShiftDelete(root) {
+  const host = root.querySelector("[data-shift-delete]");
+  if (!host) return;
+  host.addEventListener("click", (event) => {
+    if (event.target.closest("[data-shift-delete-confirm]")) {
+      event.preventDefault();
+      confirmShiftDelete();
+      return;
+    }
+    if (event.target.closest("[data-shift-delete-cancel]")) {
+      event.preventDefault();
+      closeShiftDelete();
+    }
+  });
+}
 
 function paintShiftDuration(host) {
   const start = Number(host.querySelector('[name="start"]').value);
@@ -779,14 +1155,14 @@ function bindShiftEdit(root) {
       }
       return;
     }
+    if (event.target.closest(".team-shift-edit__delete")) {
+      event.preventDefault();
+      openShiftDelete(shiftEditCell);
+      return;
+    }
     if (event.target.closest("[data-team-shift-edit-back], [data-team-shift-edit-scrim], [data-team-shift-edit-close], .sessions-modal__close, .sessions-modal__actions .sessions-button--secondary")) {
       event.preventDefault();
       closeShiftEdit();
-      return;
-    }
-    if (event.target.closest(".team-shift-edit__delete")) {
-      event.preventDefault();
-      applyShiftEdit("delete");
       return;
     }
     if (event.target.closest(".sessions-modal__actions .sessions-button--primary")) {
@@ -795,6 +1171,50 @@ function bindShiftEdit(root) {
       return;
     }
     closeTimeLists(host);
+  });
+  bindRepeatEdit(root);
+}
+
+function bindRepeatEdit(root) {
+  const host = root.querySelector("[data-team-repeat-edit]");
+  if (!host) return;
+  root.querySelector("[data-team-repeat-scrim]")?.addEventListener("click", () => closeRepeatEdit());
+  host.addEventListener("click", (event) => {
+    const option = event.target.closest(".team-shift-edit__time-option");
+    if (option) {
+      const field = option.closest(".team-shift-edit__time");
+      setShiftTime(host, field.dataset.shiftTime, Number(option.dataset.minutes));
+      closeTimeLists(host);
+      paintRepeat(host);
+      return;
+    }
+    const button = event.target.closest(".team-shift-edit__time-button");
+    if (button) {
+      const list = button.parentElement.querySelector(".team-shift-edit__time-list");
+      const opening = list.hidden;
+      closeTimeLists(host);
+      if (opening) {
+        list.hidden = false;
+        button.setAttribute("aria-expanded", "true");
+        const selected = list.querySelector('[aria-selected="true"]');
+        if (selected) list.scrollTop = Math.max(0, selected.offsetTop - (list.clientHeight - selected.offsetHeight) / 2);
+      }
+      return;
+    }
+    if (event.target.closest("[data-team-repeat-back], [data-team-repeat-close], .sessions-modal__close, .sessions-modal__actions .sessions-button--secondary")) {
+      event.preventDefault();
+      closeRepeatEdit();
+      return;
+    }
+    if (event.target.closest(".sessions-modal__actions .sessions-button--primary")) {
+      event.preventDefault();
+      saveRepeatEdit();
+      return;
+    }
+    closeTimeLists(host);
+  });
+  host.addEventListener("change", (event) => {
+    if (event.target.matches("[data-repeat-on]")) paintRepeat(host);
   });
 }
 

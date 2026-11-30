@@ -712,6 +712,11 @@
     justify-content: space-between;
   }
 
+  .sessions-client-profile__nav > .sessions-client-profile__close,
+  .sessions-add-client__nav > .sessions-client-profile__close {
+    display: none;
+  }
+
   .sessions-client-edit .sessions-avatar-edit {
     margin-top: 0;
   }
@@ -3146,8 +3151,9 @@
   color: var(--black-50);
 }
 
-.sessions-service-list {
-  grid-template-columns: minmax(0, 1.6fr) minmax(88px, 0.6fr) minmax(100px, 0.6fr) max-content;
+.sessions-service-list,
+.sessions-service-list__row {
+  grid-template-columns: minmax(160px, 1.6fr) minmax(88px, 0.6fr) minmax(100px, 0.6fr);
 }
 
 .sessions-service-list__head {
@@ -3197,33 +3203,10 @@
 }
 
 .sessions-service-list__detail {
+  min-height: calc(var(--text-body-14) * var(--text-body-line-height));
   color: var(--black-50);
 }
 
 .sessions-service-list__value {
   font-variant-numeric: tabular-nums;
-}
-
-.sessions-service-list__actions {
-  position: relative;
-  justify-self: end;
-}
-
-.sessions-service-list__menu {
-  position: absolute;
-  top: calc(100% + var(--spacing-8));
-  right: 0;
-  z-index: 20;
-}
-
-.sessions-service-list__menu[hidden] {
-  display: none;
-}
-
-.sessions-service-list__option.sessions-menu-item {
-  width: 100%;
-}
-
-.sessions-service-list__option--danger {
-  color: var(--joker-red-300);
 }

@@ -1,5 +1,5 @@
 [data-calendar-client-picker] {
-  --calendar-booking-step-padding-inline: var(--spacing-24);
+  --calendar-booking-step-padding-inline: 42px;
   --calendar-booking-step-padding-block-start: var(--spacing-24);
   --calendar-booking-step-padding-block-end: var(--spacing-24);
   --calendar-booking-action-gap: calc(var(--spacing-32) + var(--spacing-24));
@@ -82,7 +82,7 @@
   flex-direction: column;
   gap: var(--spacing-16);
   margin-top: auto;
-  padding: var(--spacing-32) var(--calendar-booking-step-padding-inline);
+  padding: var(--spacing-24) var(--calendar-booking-step-padding-inline);
   background: var(--color-surface-base);
 }
 
@@ -323,9 +323,10 @@
 
 [data-calendar-client-picker-list-panel] .sessions-client-row {
   box-sizing: border-box;
-  width: 100%;
-  padding: var(--spacing-24) var(--calendar-booking-step-padding-inline);
-  border-radius: 0;
+  width: calc(100% - (var(--calendar-booking-step-padding-inline) * 2));
+  margin-inline: var(--calendar-booking-step-padding-inline);
+  padding: var(--spacing-16) var(--spacing-16);
+  border-radius: var(--spacing-8);
 }
 
 [data-calendar-client-picker-list-panel] .sessions-menu-panel__divider {
@@ -460,11 +461,16 @@
   position: relative;
 }
 
+.calendar-booking-summary__service-row + .calendar-booking-summary__service-row {
+  margin-top: 32px;
+}
+
 .calendar-booking-summary__remove {
   position: absolute;
   z-index: 2;
-  top: 0;
+  top: auto;
   right: 0;
+  bottom: calc(100% + var(--spacing-8));
   display: grid;
   place-items: center;
   width: 32px;
@@ -474,7 +480,6 @@
   border: var(--border-width-default) solid var(--color-border-strong);
   border-radius: 50%;
   background: var(--black-800);
-  transform: translate(50%, -50%);
   cursor: pointer;
 }
 
@@ -991,13 +996,13 @@
 }
 
 [data-calendar-booking-summary-panel] .calendar-booking-step:has(.calendar-booking-checkout) .calendar-booking-step__scroll {
-  padding-bottom: var(--spacing-32);
+  padding-bottom: var(--spacing-24);
 }
 
 [data-calendar-booking-summary-panel] .calendar-booking-checkout {
   gap: var(--spacing-16);
   margin-top: 0;
-  padding-top: var(--spacing-32);
+  padding-top: var(--spacing-24);
 }
 
 [data-calendar-booking-time-panel] .calendar-booking-step {
@@ -1284,7 +1289,7 @@
 .calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-staff::before {
   position: sticky;
   left: 0;
-  z-index: 3;
+  z-index: 5;
   background: var(--color-surface-elevated);
 }
 
@@ -1438,7 +1443,7 @@
 }
 
 .calendar-block-edit__page {
-  padding: var(--spacing-24) var(--spacing-24) 0;
+  padding: var(--spacing-24) 42px 0;
 }
 
 .calendar-block-edit__nav {
@@ -1548,6 +1553,10 @@
     max-width: none;
     border-left: 0;
     background: var(--black-900);
+  }
+
+  .calendar-block-edit__page {
+    padding-inline: var(--spacing-24);
   }
 
   .calendar-block-edit__page {
@@ -2114,6 +2123,35 @@
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .calendar-stage:not(.is-view-3day):not(.is-view-week) #staff-header {
+    display: grid;
+  }
+
+  .calendar-stage:not(.is-view-3day):not(.is-view-week) #staff-header > .calendar-staff {
+    grid-area: 1 / 1;
+  }
+
+  .calendar-stage:not(.is-view-3day):not(.is-view-week) #staff-header::before,
+  .calendar-stage:not(.is-view-3day):not(.is-view-week) #staff-header::after {
+    content: "";
+    grid-area: 1 / 1;
+    position: sticky;
+    z-index: 2;
+    width: 40px;
+    pointer-events: none;
+    align-self: stretch;
+  }
+
+  .calendar-stage:not(.is-view-3day):not(.is-view-week) #staff-header::before {
+    left: var(--calendar-time-gutter);
+    background: linear-gradient(to right, var(--color-surface-elevated), transparent);
+  }
+
+  .calendar-stage:not(.is-view-3day):not(.is-view-week) #staff-header::after {
+    left: calc(100cqi - 40px);
+    background: linear-gradient(to left, var(--color-surface-elevated), transparent);
   }
 
   .calendar-stage {

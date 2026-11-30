@@ -159,8 +159,14 @@
 }
 
 .team-shifts__edit {
+  position: relative;
+  z-index: 2;
   display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -221,6 +227,21 @@
     display: flex;
     flex-direction: column;
     grid-column: 1 / -1;
+  }
+
+  .team-shifts-mobile__bar {
+    position: relative;
+  }
+
+  .team-shifts-mobile__edit {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: var(--button-height);
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--button-height);
   }
 
   .team-page .team-shifts-mobile__trigger.sessions-list__row {
@@ -443,31 +464,6 @@
   [data-sessions-client-profile] .sessions-client-edit__nav {
     display: none;
   }
-}
-
-[data-sessions-edit-team] .sessions-team-profile__role-select select {
-  width: 100%;
-  color: var(--joker-white-50);
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-}
-
-[data-sessions-edit-team] .sessions-team-profile__role-select .sessions-input__control {
-  position: relative;
-  padding-right: 36px;
-}
-
-[data-sessions-edit-team] .sessions-team-profile__role-select .sessions-input__control::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: 12px;
-  width: 20px;
-  height: 20px;
-  transform: translateY(-50%);
-  background: url("/assets/IconChevronDown.svg") center / contain no-repeat;
-  pointer-events: none;
 }
 
 @media (max-width: 768px) {
@@ -704,22 +700,54 @@
   position: fixed;
   inset: 0;
   z-index: 40;
+  pointer-events: none;
 }
 
 .team-shifts__menu .sessions-team-sheet__scrim {
   position: absolute;
+  z-index: 0;
   inset: 0;
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: default;
+  pointer-events: auto;
 }
 
 .team-shifts__menu .sessions-menu-panel {
   position: fixed;
-  z-index: 1;
+  z-index: 2;
   width: max-content;
+  pointer-events: auto;
+}
+
+@media (min-width: 769px) {
+  .team-page .team-shifts__menu:not([hidden]) .sessions-team-sheet__scrim {
+    display: block;
+  }
+}
+
+.team-shifts__menu-heading {
+  margin: 0;
+  padding: var(--spacing-8) 20px var(--spacing-4);
+  color: var(--joker-white-50);
+  font-family: var(--font);
+  font-size: var(--text-body-b1);
+  font-weight: var(--text-body-b1-medium-weight);
+  line-height: var(--text-body-b1-line-height);
+  letter-spacing: var(--text-body-b1-letter-spacing);
+}
+
+.team-shifts__option--danger,
+.team-shifts__option--danger:hover,
+.team-shifts__option--danger:active {
+  color: var(--joker-red-300);
+}
+
+.team-shifts__option--danger:hover,
+.team-shifts__option--danger:active {
+  background: var(--color-surface-hover);
 }
 
 @media (min-width: 769px) {
@@ -788,7 +816,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  padding: var(--spacing-24);
+  padding: 42px;
   overflow: hidden;
 }
 
@@ -866,10 +894,6 @@
   gap: var(--input-field-gap);
   width: 100%;
   min-width: 0;
-}
-
-.team-shift-edit__time .sessions-input__label {
-  color: var(--joker-white-50);
 }
 
 .team-shift-edit__time-button {
@@ -964,6 +988,11 @@
 
 .team-shift-edit.is-time-off .team-shift-edit__delete {
   display: none;
+}
+
+.team-shift-edit.is-time-off .team-shift-edit__times {
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-16);
 }
 
 @media (max-width: 768px) {
@@ -1111,5 +1140,259 @@
   .team-toast {
     transition: none;
   }
+}
+
+.team-repeat__days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-32);
+}
+
+.team-repeat__day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+}
+
+.team-repeat__day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-12);
+}
+
+.team-repeat__day-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.team-repeat__day-name {
+  margin: 0;
+  color: var(--joker-white-50);
+  font-weight: var(--text-body-b1-medium-weight);
+}
+
+.team-repeat__off {
+  margin: 0;
+  color: var(--black-50);
+}
+
+.team-repeat__off[hidden],
+.team-repeat__ranges[hidden] {
+  display: none;
+}
+
+.team-repeat__times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-16);
+}
+
+.team-repeat__range .team-shift-edit__duration {
+  margin: var(--spacing-8) 0 0;
+}
+
+.team-repeat-edit.sessions-surface-drawer.is-sessions-inner-page .sessions-modal__actions {
+  margin-top: 0;
+}
+
+@media (min-width: 769px) {
+  .team-repeat-edit .sessions-modal__content,
+  .team-repeat-edit .sessions-modal__copy {
+    gap: 42px;
+  }
+
+  .team-repeat-edit .sessions-modal__body {
+    margin-top: calc(8px - 42px);
+  }
+
+  [data-sessions-edit-team] > .sessions-notifications > .sessions-client-edit__nav {
+    display: none;
+  }
+
+  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-client-profile-body]:has([data-sessions-edit-team]),
+  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-client-profile-body]:has([data-sessions-edit-team]) .sessions-surface-steps,
+  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-client-profile-body]:has([data-sessions-edit-team]) .sessions-surface-step-panel.is-step-active,
+  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team],
+  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] > .sessions-notifications {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-add-client__form {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-client-edit__actions {
+    margin-top: auto;
+    padding-top: 42px;
+    padding-bottom: 42px;
+  }
+}
+
+@media (max-width: 768px) {
+  [data-sessions-edit-team] .sessions-client-edit__nav .sessions-client-profile__close {
+    display: none;
+  }
+}
+
+.sessions-team-profile__role-select .sessions-input__control {
+  position: relative;
+}
+
+.sessions-team-profile__role-select select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0 36px 0 var(--input-control-padding-inline);
+  color: var(--joker-white-50);
+  cursor: pointer;
+  background: transparent url("/assets/IconChevronDown.svg") right 12px center / 20px 20px no-repeat;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-surface {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-surface > .sessions-notifications {
+  flex: 1 0 auto;
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-notifications > .sessions-add-client__form {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-avatar-edit {
+  margin-top: 52px;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-notifications > .sessions-add-client__actions {
+  margin-top: auto;
+  padding: var(--spacing-32) 0 42px;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-add-client__actions .sessions-button {
+  flex: 1 1 0;
+  width: auto;
+}
+
+@media (max-width: 768px) {
+  [data-sessions-add-team].sessions-surface-drawer.is-sessions-inner-page,
+  [data-sessions-add-team].sessions-surface-drawer.is-sessions-inner-page:not([hidden]):not(.is-closing) {
+    top: var(--mobile-menu-height);
+    left: 0;
+    gap: 0;
+    width: 100%;
+    height: calc(100dvh - var(--mobile-menu-height));
+    background: var(--black-900);
+    transform: none;
+  }
+
+  [data-sessions-add-team] > .sessions-surface-close,
+  [data-sessions-add-team-scrim].sessions-surface-scrim {
+    display: none;
+  }
+
+  [data-sessions-add-team] .sessions-surface {
+    width: 100%;
+    max-width: none;
+    border-left: 0;
+    background: var(--black-900);
+  }
+
+  [data-sessions-add-team] .sessions-add-client__nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  [data-sessions-add-team] .sessions-avatar-edit {
+    margin-top: var(--spacing-24);
+  }
+
+  [data-sessions-add-team] .sessions-notifications > .sessions-add-client__actions {
+    padding-bottom: 32px;
+  }
+
+  [data-sessions-add-team] .sessions-add-client__scroll-cue {
+    margin-inline: -24px;
+  }
+}
+
+[data-sessions-add-team] .sessions-input {
+  width: 100%;
+  min-width: 0;
+}
+
+[data-sessions-add-team] .sessions-add-client__code {
+  width: 120px;
+}
+
+[data-sessions-add-team] .sessions-add-client__code select {
+  color: var(--joker-white-50);
+  cursor: pointer;
+  background-color: transparent;
+  background-image: url("/assets/IconChevronDown.svg");
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: 20px 20px;
+}
+
+.sessions-modal-host {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: var(--spacing-24);
+}
+
+.sessions-modal-host[hidden] {
+  display: none;
+}
+
+.sessions-modal-host__scrim {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--black-900) 22%, transparent);
+  cursor: pointer;
+}
+
+.sessions-modal-host .sessions-modal {
+  position: relative;
+  z-index: 1;
+}
+
+.sessions-modal-host[data-modal-kind="delete"] .sessions-button--primary {
+  border-color: color-mix(in srgb, var(--joker-red-600) 88%, var(--joker-red-700));
+  background: var(--joker-red-700);
+}
+
+.sessions-modal-host[data-modal-kind="delete"] .sessions-button--primary:hover:not(:disabled):not(.is-loading) {
+  border-color: color-mix(in srgb, var(--joker-red-600) 62%, white);
+  background: color-mix(in srgb, var(--joker-red-700) 94%, white);
+}
+
+.sessions-modal-host[data-modal-kind="delete"] .sessions-button--primary:active:not(:disabled):not(.is-loading) {
+  border-color: color-mix(in srgb, var(--joker-red-600) 88%, var(--joker-red-700));
+  background: var(--joker-red-800);
 }
 

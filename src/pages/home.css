@@ -35,6 +35,32 @@ body {
   height: var(--icon-size-md);
 }
 
+.sessions-menu-item--hover,
+.sessions-menu-item:hover:not(:disabled):not(.is-selected) {
+  background: var(--black-500);
+}
+
+.sessions-menu-item--pressed,
+.sessions-menu-item:active:not(:disabled):not(.is-selected) {
+  background: var(--black-400);
+}
+
+.sessions-input__label,
+.sessions-client-edit .sessions-input__label,
+[data-sessions-add-client] .sessions-input__label,
+[data-sessions-add-service] .sessions-input__label {
+  color: var(--black-50);
+  font-size: var(--text-body-14);
+}
+
+.sessions-avatar {
+  --avatar-outline-color: var(--member-color, var(--green-400));
+}
+
+.sessions-avatar:hover {
+  border-color: var(--member-color, var(--green-300));
+}
+
 .home-shell__body {
   display: flex;
   flex: 1;
@@ -75,6 +101,10 @@ body {
   .home-shell__body > :not(.home-shell__rail) {
     animation: none;
   }
+}
+
+.sessions-surface-drawer.is-sessions-inner-page:not([hidden]):not(.is-closing) {
+  transform: translateX(0);
 }
 
 .sessions-surface-drawer.is-sessions-inner-page.is-closing {
@@ -135,20 +165,6 @@ body {
   --sessions-inner-gap: var(--spacing-24);
 }
 
-.sessions-notifications,
-.sessions-client-profile__header {
-  padding: var(--spacing-24) var(--spacing-24) 0;
-}
-
-.sessions-client-profile {
-  padding-bottom: var(--spacing-24);
-}
-
-.sessions-client-profile .sessions-client-card,
-.sessions-client-profile__list {
-  margin-inline: var(--spacing-24);
-}
-
 .sessions-client-profile > .sessions-client-profile__list,
 .sessions-client-profile > * + * {
   margin-top: var(--spacing-24);
@@ -175,11 +191,6 @@ body {
 .sessions-surface-step .sessions-add-client__form,
 .sessions-surface-step .sessions-add-client__actions--inline {
   margin-top: var(--spacing-32);
-}
-
-[data-sessions-add-service] .sessions-notifications,
-[data-calendar-client-picker-add-panel][data-sessions-add-client] {
-  padding-bottom: var(--spacing-24);
 }
 
 [data-sessions-add-service] .sessions-add-client__actions {
@@ -275,10 +286,19 @@ body {
     padding-bottom: var(--spacing-24);
   }
 
+  .sessions-notifications,
   .sessions-client-profile__header,
   [data-sessions-client-profile] .sessions-client-edit .sessions-notifications,
-  [data-sessions-add-client] .sessions-notifications {
+  [data-sessions-add-client] .sessions-notifications,
+  [data-sessions-add-team] .sessions-notifications,
+  [data-sessions-add-service] .sessions-notifications,
+  [data-calendar-client-picker-add-panel][data-sessions-add-client] {
     padding: var(--spacing-24) var(--spacing-24) 0;
+  }
+
+  [data-sessions-add-service] .sessions-notifications,
+  [data-calendar-client-picker-add-panel][data-sessions-add-client] {
+    padding-bottom: var(--spacing-24);
   }
 
   .sessions-client-profile .sessions-client-card,
@@ -375,7 +395,6 @@ body {
   }
 
   [data-sessions-team-actions].is-open > .sessions-button,
-  [data-sessions-service-actions].is-open > .sessions-button,
   .sessions-client-card__menu-wrap.is-open > .sessions-button {
     visibility: hidden;
     pointer-events: none;

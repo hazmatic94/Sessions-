@@ -1,8 +1,12 @@
 import { renderSessionsAvatarEdit, setupSessionsAvatarEdits } from "/ds/src/components/avatar/avatar.js";
 import { renderGhostButton, renderSessionsButton } from "/ds/src/components/button/button.js";
 import { renderSessionsClientCard } from "/ds/src/components/cards/clientCard.js";
-import { renderSessionsClientForm } from "/ds/src/components/patterns/addClient.js";
+import { renderSessionsClientForm, syncSessionsAddClientScrollCues } from "/ds/src/components/patterns/addClient.js";
+import { sessionsAsset } from "/ds/src/assetBase.js";
+import { renderSessionsPageHeader } from "/ds/src/components/patterns/pageHeader.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js";
+import { appendTeamMember } from "/src/data/team.js?v=add1";
+import { tintMemberAvatar } from "/src/pages/shiftStore.js";
 import { prefersReducedSurfaceMotion, runSurfaceStepTransition } from "/ds/src/components/patterns/surfaceSteps.js";
 import { renderSessionsSurface } from "/ds/src/components/patterns/surface.js";
 import { escapeHtml } from "/ds/src/utils.js";
@@ -20,23 +24,24 @@ function splitPhone(phone = "") {
 
 const TEAM_PERMISSION_ROLES = ["Workspace Owner", "No Access"];
 
-function renderRoleSelect(selected = "") {
+function renderRoleSelect(selected = "", id = "edit-team-role") {
   const value = TEAM_PERMISSION_ROLES.includes(selected) ? selected : TEAM_PERMISSION_ROLES[0];
   const options = TEAM_PERMISSION_ROLES.map(
     (role) => `<option value="${escapeHtml(role)}"${role === value ? " selected" : ""}>${escapeHtml(role)}</option>`,
   ).join("");
 
-  return `<label class="sessions-input sessions-input--full-width sessions-team-profile__role-select"><span class="sessions-input__label">Permission role</span><span class="sessions-input__control"><select class="sessions-input__field" name="role" id="edit-team-role" aria-label="Permission role">${options}</select></span></label>`;
+  return `<label class="sessions-input sessions-input--full-width sessions-team-profile__role-select"><span class="sessions-input__label">Permission role</span><span class="sessions-input__control"><select class="sessions-input__field" name="role" id="${escapeHtml(id)}" aria-label="Permission role">${options}</select></span></label>`;
 }
 
-function renderTeamMemberForm(member) {
+function renderTeamMemberForm(member, ids = {}) {
   const { firstName, lastName } = splitName(member.name);
   const { countryCode, phone } = splitPhone(member.phone || "");
-  const roleField = renderRoleSelect(member.role);
+  const idPrefix = ids.idPrefix || "edit-team";
+  const roleField = renderRoleSelect(member.role, `${idPrefix}-role`);
   const base = renderSessionsClientForm({
-    idPrefix: "edit-team",
-    formId: "sessions-edit-team-form",
-    formAttribute: "data-sessions-edit-team-form",
+    idPrefix,
+    formId: ids.formId || "sessions-edit-team-form",
+    formAttribute: ids.formAttribute || "data-sessions-edit-team-form",
     firstName,
     lastName,
     email: member.email,
@@ -110,6 +115,55 @@ function renderTeamMemberProfile(member) {
   return `<div class="sessions-client-profile sessions-team-profile"><div class="sessions-client-profile__header">${renderProfileNav()}</div>${card}${meta}</div>`;
 }
 
+function renderAddTeamMemberSurface() {
+  const back = renderGhostButton({
+    label: "Back",
+    icon: "chevron-left",
+    className: "sessions-client-profile__back",
+  }).replace("<button ", '<button type="button" data-sessions-add-team-close ');
+  const navClose = renderGhostButton({
+    icon: "close",
+    ariaLabel: "Close add team member",
+    className: "sessions-client-profile__close",
+  }).replace("<button ", '<button type="button" data-sessions-add-team-close ');
+  const cancel = renderSessionsButton({
+    variant: "secondary",
+    label: "Cancel",
+  }).replace("<button ", '<button type="button" data-sessions-add-team-close ');
+  const save = renderSessionsButton({
+    variant: "primary",
+    label: "Save",
+    type: "submit",
+  }).replace("<button ", '<button form="sessions-add-team-form" ');
+  const form = renderTeamMemberForm(
+    { name: "", email: "", phone: "", role: "No Access" },
+    {
+      idPrefix: "add-team",
+      formId: "sessions-add-team-form",
+      formAttribute: "data-sessions-add-team-form",
+    },
+  );
+  const photo = renderSessionsAvatarEdit({ size: "large", editLabel: "Add photo" });
+  const actions = `<div class="sessions-add-client__actions">${cancel}${save}</div>`;
+  const chevron = sessionsAsset("IconChevronDown.svg");
+  const cue = `<div class="sessions-add-client__scroll-cue is-hidden" data-sessions-add-client-scroll-cue aria-hidden="true"><span class="sessions-add-client__scroll-cue-chevron" style="--sessions-add-client-scroll-chevron: url('${chevron}')"></span></div>`;
+  return `<div class="sessions-notifications sessions-surface-step"><div class="sessions-add-client__nav">${back}${navClose}</div><div class="sessions-notifications__heading">${renderSessionsPageHeader({
+    title: "Add new team member",
+    body: "Add your new team member's information here",
+  })}</div>${photo}${form}${actions}${cue}</div>`;
+}
+
+export function renderAddTeamMemberDrawer() {
+  const close = renderSessionsButton({
+    variant: "secondary",
+    icon: "close",
+    ariaLabel: "Close add team member",
+    className: "sessions-surface-close",
+  }).replace("<button ", '<button data-sessions-add-team-close ');
+
+  return `<div class="sessions-surface-scrim" data-sessions-add-team-scrim hidden></div><div class="sessions-surface-drawer is-sessions-inner-page" data-sessions-add-team role="dialog" aria-label="Add new team member" hidden>${close}${renderSessionsSurface({ children: renderAddTeamMemberSurface() })}</div>`;
+}
+
 export function renderTeamMemberProfileDrawer() {
   const close = renderSessionsButton({
     variant: "secondary",
@@ -163,7 +217,104 @@ function paintTeamRow(row, member) {
   });
 }
 
-export function setupTeamMemberProfiles(root, { members = [], onUpdated } = {}) {
+function setAddTeamOpen(root, open) {
+  const surface = root.querySelector("[data-sessions-add-team]");
+  const scrim = root.querySelector("[data-sessions-add-team-scrim]");
+  return setSessionsSurfaceDrawerOpen({ drawer: surface, scrim, open, hideScrimOnMobile: true });
+}
+
+function resetAddTeamPhoto(root) {
+  const avatar = root.querySelector("[data-sessions-add-team] .sessions-avatar");
+  const input = root.querySelector("[data-sessions-add-team] .sessions-avatar-edit__input");
+  if (input) input.value = "";
+  if (!avatar) return;
+  const image = avatar.querySelector(".sessions-avatar__image");
+  if (image?.dataset.objectUrl) URL.revokeObjectURL(image.dataset.objectUrl);
+  avatar.classList.remove("sessions-avatar--image");
+  avatar.classList.add("sessions-avatar--initials");
+  avatar.querySelector(".sessions-avatar__inner")?.replaceChildren();
+}
+
+function readPhotoFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadPhoto(src) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("photo"));
+    image.src = src;
+  });
+}
+
+function jpegPhoto(image, size, quality) {
+  const scale = Math.min(1, size / Math.max(image.width, image.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", quality);
+}
+
+async function fitTeamPhoto(file) {
+  const image = await loadPhoto(await readPhotoFile(file));
+  let size = 320;
+  let quality = 0.8;
+  let result = "";
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    result = jpegPhoto(image, size, quality);
+    if (result.length <= 180000) return result;
+    size = Math.round(size * 0.75);
+    quality = Math.max(0.5, quality - 0.1);
+  }
+  return result.length <= 180000 ? result : "";
+}
+
+function paintAddTeamInitial(root, value) {
+  const avatar = root.querySelector("[data-sessions-add-team] .sessions-avatar");
+  if (!avatar || avatar.classList.contains("sessions-avatar--image")) return;
+  const letter = String(value || "").trim().charAt(0).toUpperCase();
+  const inner = avatar.querySelector(".sessions-avatar__inner");
+  if (!inner) return;
+  avatar.classList.add("sessions-avatar--initials");
+  if (!letter) {
+    inner.replaceChildren();
+    return;
+  }
+  let mark = inner.querySelector(".sessions-avatar__initial");
+  if (!mark) {
+    mark = document.createElement("span");
+    mark.className = "sessions-avatar__initial";
+    mark.setAttribute("aria-hidden", "true");
+    inner.replaceChildren(mark);
+  }
+  mark.textContent = letter;
+}
+
+function showStoredPhoto(avatar, dataUrl) {
+  let image = avatar.querySelector(".sessions-avatar__image");
+  if (image?.dataset.objectUrl) {
+    URL.revokeObjectURL(image.dataset.objectUrl);
+    delete image.dataset.objectUrl;
+  }
+  if (!image) {
+    avatar.classList.remove("sessions-avatar--initials");
+    avatar.classList.add("sessions-avatar--image");
+    image = document.createElement("img");
+    image.className = "sessions-avatar__image";
+    image.alt = "";
+    avatar.querySelector(".sessions-avatar__inner")?.replaceChildren(image);
+  }
+  image.src = dataUrl;
+}
+
+export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded } = {}) {
   if (root.dataset.teamMemberProfilesBound === "true") return;
   root.dataset.teamMemberProfilesBound = "true";
   setupSessionsAvatarEdits(root);
@@ -171,6 +322,7 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated } = {}) 
   let currentMember = null;
   let currentRow = null;
   let profileStepAnimating = false;
+  let addTeamPhoto = Promise.resolve("");
 
   const mountProfileBody = (html) => {
     const body = root.querySelector("[data-sessions-client-profile-body]");
@@ -178,6 +330,14 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated } = {}) 
     body.classList.remove("is-fading");
     body.innerHTML = `<div class="sessions-surface-steps"><div class="sessions-surface-step-panel is-step-active">${html}</div></div>`;
     setupSessionsAvatarEdits(root);
+    tintProfileAvatars();
+  };
+
+  const tintProfileAvatars = () => {
+    if (!currentMember) return;
+    root.querySelectorAll("[data-sessions-client-profile] .sessions-avatar").forEach((avatar) => {
+      tintMemberAvatar(avatar, currentMember.name);
+    });
   };
 
   const swapProfileView = async (html, direction = "forward") => {
@@ -202,6 +362,7 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated } = {}) 
     from.remove();
     profileStepAnimating = false;
     setupSessionsAvatarEdits(root);
+    tintProfileAvatars();
   };
 
   const showProfile = () => {
@@ -219,6 +380,25 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated } = {}) 
   };
 
   root.addEventListener("click", (event) => {
+    if (event.target.closest("[data-sessions-add-team-open]")) {
+      event.preventDefault();
+      setTeamProfileOpen(root, false);
+      currentMember = null;
+      currentRow = null;
+      root.querySelector("[data-sessions-add-team-form]")?.reset();
+      resetAddTeamPhoto(root);
+      addTeamPhoto = Promise.resolve("");
+      setAddTeamOpen(root, true).then(() => requestAnimationFrame(() => syncSessionsAddClientScrollCues(root)));
+      return;
+    }
+
+    const addDrawer = root.querySelector("[data-sessions-add-team]");
+    if (addDrawer && !addDrawer.hidden && event.target.closest("[data-sessions-add-team-close], [data-sessions-add-team-scrim]")) {
+      event.preventDefault();
+      setAddTeamOpen(root, false);
+      return;
+    }
+
     if (event.target.closest("[data-sessions-team-profile-edit]")) {
       event.preventDefault();
       if (currentMember) swapProfileView(renderTeamMemberEdit(currentMember), "forward");
@@ -269,10 +449,15 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated } = {}) 
       const member = memberFromRow(row, members);
       if (member) openMember(member, row);
     }
-  });
+  }, true);
 
   root.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    const addDrawer = root.querySelector("[data-sessions-add-team]");
+    if (addDrawer && !addDrawer.hidden) {
+      setAddTeamOpen(root, false);
+      return;
+    }
     if (root.querySelector("[data-sessions-team-actions].is-open")) {
       closeTeamActionMenus(root);
       return;
@@ -304,5 +489,43 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated } = {}) 
     if (currentRow) paintTeamRow(currentRow, currentMember);
     onUpdated?.(currentMember);
     showProfile();
+  });
+
+  root.addEventListener("input", (event) => {
+    if (event.target?.id !== "add-team-first-name") return;
+    paintAddTeamInitial(root, event.target.value);
+  });
+
+  root.addEventListener("change", (event) => {
+    const input = event.target.closest?.("[data-sessions-add-team] .sessions-avatar-edit__input");
+    const file = input?.files?.[0];
+    const avatar = input?.closest("[data-sessions-avatar-edit]")?.querySelector(".sessions-avatar");
+    if (!file || !avatar || !file.type.startsWith("image/")) return;
+    addTeamPhoto = fitTeamPhoto(file).then((dataUrl) => {
+      if (dataUrl) showStoredPhoto(avatar, dataUrl);
+      return dataUrl;
+    }).catch(() => "");
+  });
+
+  root.addEventListener("submit", async (event) => {
+    const form = event.target.closest("[data-sessions-add-team-form]");
+    if (!form) return;
+    event.preventDefault();
+    const data = new FormData(form);
+    const name = [data.get("firstName"), data.get("lastName")].map((value) => String(value || "").trim()).filter(Boolean).join(" ");
+    if (!name) return;
+    const countryCode = String(data.get("countryCode") || "").trim();
+    const phoneDigits = String(data.get("phone") || "").trim();
+    const created = await appendTeamMember({
+      name,
+      email: String(data.get("email") || "").trim(),
+      phone: phoneDigits ? `${countryCode} ${phoneDigits}` : "",
+      role: String(data.get("role") || "").trim(),
+      avatarSrc: await addTeamPhoto,
+    });
+    if (!created) return;
+    form.reset();
+    setAddTeamOpen(root, false);
+    onAdded?.(created);
   });
 }
