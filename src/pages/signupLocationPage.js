@@ -36,7 +36,7 @@ function renderLocationPage(draft) {
   return `<main class="shop-screen">${renderSignupProgress(3)}<div class="shop-main"><form class="shop-form" data-location-form novalidate><div class="shop-form__intro"><h1 class="shop-form__title">Set your location</h1><p class="shop-form__lead">Add your business location so your clients can easily find you</p></div><div class="location-field">${address}<ul class="location-suggest" id="location-suggest" role="listbox" hidden></ul></div><label class="location-mobile" for="location-mobile">${checkbox}<span>I don't have a business address (mobile and online services only)</span></label>${continueButton}</form></div>${renderSessionsFooter()}</main>`;
 }
 
-function bindAddressSuggest(field, list) {
+export function bindAddressSuggest(field, list) {
   let timer = 0;
   let requestId = 0;
   let active = -1;
@@ -146,7 +146,7 @@ function bindAddressSuggest(field, list) {
   return { close };
 }
 
-function setAddressDisabled(field, disabled) {
+export function setAddressFieldDisabled(field, disabled) {
   const label = field?.closest(".sessions-input");
   if (!field || !label) return;
   field.disabled = disabled;
@@ -180,7 +180,7 @@ export function mountSignupLocationPage(root) {
     field.dataset.lon = String(draft.lon);
   }
   mobile?.addEventListener("change", () => {
-    setAddressDisabled(field, mobile.checked);
+    setAddressFieldDisabled(field, mobile.checked);
     setAuthInputError("location-address", "");
     if (mobile.checked) {
       field.dataset.lat = "";

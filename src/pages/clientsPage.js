@@ -9,16 +9,24 @@ import {
 import { renderSessionsFilterBar, setupSessionsFilterBars } from "/ds/src/components/patterns/filterBar.js";
 import { renderSessionsFooter } from "/ds/src/components/patterns/footer.js";
 import { renderSessionsClientList } from "/ds/src/components/rows/clientListRow.js";
-import { renderSessionsAddClientDrawer, setupSessionsAddClient } from "/ds/src/components/patterns/addClient.js";
+import { renderSessionsAddClientDrawer, setupSessionsAddClient } from "/ds/src/components/patterns/addClient.js?v=slide1";
 import {
   renderSessionsClientProfileDrawer,
   setupSessionsClientProfiles,
-} from "/ds/src/components/patterns/clientProfile.js";
+} from "/ds/src/components/patterns/clientProfile.js?v=slide1";
 import { renderSessionsModal } from "/ds/src/components/modal/modal.js";
 import { renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
 import { refreshMobileSheetMenus, setupMobileSheetMenus } from "/src/components/mobileSheet.js";
-import { CLIENTS } from "/src/data/clients.js";
+import {
+  appendClient,
+  clientFromForm,
+  CLIENTS,
+  loadShopClients,
+  removeClient,
+} from "/src/data/clients.js";
+import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
+import { acknowledgeSave } from "/src/utils/acknowledgeSave.js";
 
 const navOptions = {
   href: "/",
@@ -49,7 +57,7 @@ export function renderClientsPage() {
       </div>
       ${renderSessionsFooter()}
       ${renderSessionsClientProfileDrawer()}
-      ${renderSessionsAddClientDrawer()}
+      ${renderSessionsAddClientDrawer().replace('placeholder="e.g. James" name="email"', 'placeholder="jamese@gmail.com" name="email"')}
       ${renderDeleteClientModal()}
     </div>
   `;
@@ -70,7 +78,9 @@ export function mountClientsPage(root) {
   setupMobileSheetMenus(root);
   refreshMobileSheetMenus(root);
   setupSessionsAddClient(root);
+  bindAddClient(root);
   bindDeleteClient(root);
+  void loadShopClients().then(() => refreshClients(root));
   const initialClientQuery = new URLSearchParams(location.search).get("q") || "";
   if (initialClientQuery) {
     clientQuery = initialClientQuery;
@@ -101,6 +111,30 @@ function renderDeleteClientModal() {
     .replace('class="sessions-modal__close"', 'class="sessions-modal__close" data-sessions-delete-cancel');
 
   return `<div class="clients-delete" data-sessions-delete-client hidden><button class="clients-delete__scrim" type="button" data-sessions-delete-cancel aria-label="Cancel"></button>${modal}</div>`;
+}
+
+function bindAddClient(root) {
+  root.addEventListener("submit", async (event) => {
+    if (!event.target.matches("[data-sessions-add-client-form]")) return;
+    event.preventDefault();
+    const form = event.target;
+    const client = clientFromForm(form);
+    if (!client.name) return;
+    const drawer = root.querySelector("[data-sessions-add-client]");
+    const saveButton = drawer?.querySelector(
+      ".sessions-add-client__actions .sessions-button--primary",
+    );
+    try {
+      await appendClient(client);
+    } catch {
+      return;
+    }
+    if (saveButton instanceof HTMLButtonElement) await acknowledgeSave(saveButton);
+    form.reset();
+    refreshClients(root);
+    const scrim = root.querySelector("[data-sessions-add-client-scrim]");
+    await setSessionsSurfaceDrawerOpen({ drawer, scrim, open: false, hideScrimOnMobile: true });
+  });
 }
 
 function refreshClients(root) {
@@ -145,9 +179,13 @@ function bindDeleteClient(root) {
     window.setTimeout(finish, 400);
   };
 
-  const confirmDelete = () => {
-    const index = CLIENTS.findIndex((client) => client.name === pendingName);
-    if (index >= 0) CLIENTS.splice(index, 1);
+  const confirmDelete = async () => {
+    if (!pendingName) return;
+    try {
+      await removeClient(pendingName);
+    } catch {
+      return;
+    }
     refreshClients(root);
     const profile = root.querySelector("[data-sessions-client-profile]");
     const scrim = root.querySelector("[data-sessions-client-profile-scrim]");

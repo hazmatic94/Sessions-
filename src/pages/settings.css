@@ -598,7 +598,7 @@
   [data-sessions-settings-edit] .sessions-notifications {
     flex: 0 0 auto;
     overflow: visible;
-    padding: var(--spacing-24) var(--spacing-24) 0;
+    padding: var(--form-pad) var(--form-pad) 0;
   }
 
   [data-sessions-settings-edit] .sessions-add-client__nav {
@@ -608,7 +608,7 @@
   }
 
   [data-sessions-settings-edit] .sessions-add-client__actions {
-    padding: calc(var(--spacing-32) + var(--spacing-24)) var(--spacing-24) var(--spacing-24);
+    padding: var(--form-pad);
   }
 
   .settings-card__row-inner {
@@ -619,29 +619,34 @@
     width: 100%;
   }
 
-  .settings-card--account .settings-card__row-inner {
+  .settings-card--account .settings-card__row-inner,
+  .settings-card--business .settings-card__row-inner {
     flex-wrap: nowrap;
     align-items: center;
     gap: var(--spacing-16);
   }
 
-  .settings-card--account .settings-card__main {
+  .settings-card--account .settings-card__main,
+  .settings-card--business .settings-card__main {
     flex-direction: column;
     align-items: flex-start;
     gap: var(--spacing-4);
     min-width: 0;
   }
 
-  .settings-card--account .settings-card__value {
+  .settings-card--account .settings-card__value,
+  .settings-card--business .settings-card__value {
     width: 100%;
     font-weight: var(--text-body-b1-medium-weight);
   }
 
-  .settings-card--account .settings-card__edit--desktop {
+  .settings-card--account .settings-card__edit--desktop,
+  .settings-card--business .settings-card__edit--desktop {
     display: none;
   }
 
-  .settings-card--account .settings-card__edit--mobile {
+  .settings-card--account .settings-card__edit--mobile,
+  .settings-card--business .settings-card__edit--mobile {
     display: inline-flex;
     flex: none;
     align-self: center;
@@ -657,8 +662,126 @@
     color: var(--joker-white-50);
   }
 
-  .settings-card--account .settings-card__edit--mobile:hover:not(:disabled):not(.is-loading) {
+  .settings-card--account .settings-card__edit--mobile:hover:not(:disabled):not(.is-loading),
+  .settings-card--business .settings-card__edit--mobile:hover:not(:disabled):not(.is-loading) {
     color: var(--joker-white-50);
     opacity: 0.85;
   }
+}
+
+[data-sessions-settings-edit] .settings-edit__team-sizes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-group-gap);
+}
+
+[data-sessions-settings-edit] .team-size {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--input-control-height);
+  padding: var(--spacing-12) var(--spacing-16);
+  border: var(--border-width-default) solid var(--color-border-subtle);
+  border-radius: var(--input-control-radius);
+  background: var(--black-700);
+  color: var(--joker-white-50);
+  font-family: var(--font);
+  font-size: var(--text-body-14);
+  font-weight: var(--text-body-weight);
+  line-height: var(--text-body-line-height);
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-sessions-settings-edit] .team-size:hover {
+  background: var(--black-600);
+}
+
+[data-sessions-settings-edit] .team-size.is-selected {
+  background: var(--black-500);
+}
+
+[data-sessions-settings-edit] .team-size__check {
+  display: none;
+  flex-shrink: 0;
+  color: var(--green-300);
+}
+
+[data-sessions-settings-edit] .team-size.is-selected .team-size__check {
+  display: block;
+}
+
+[data-sessions-settings-edit] .location-field {
+  position: relative;
+}
+
+[data-sessions-settings-edit] .location-field .sessions-input__icon--trailing {
+  order: -1;
+  color: var(--green-300);
+}
+
+[data-sessions-settings-edit] .location-suggest {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + var(--spacing-4));
+  right: 0;
+  left: 0;
+  margin: 0;
+  padding: var(--spacing-4);
+  list-style: none;
+  border: var(--border-width-default) solid var(--color-border-subtle);
+  border-radius: var(--spacing-8);
+  background: var(--black-800);
+}
+
+[data-sessions-settings-edit] .location-suggest__option,
+[data-sessions-settings-edit] .location-suggest__empty {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: var(--spacing-12);
+  border: 0;
+  border-radius: var(--spacing-8);
+  background: transparent;
+  color: var(--joker-white-50);
+  font-family: var(--font);
+  font-size: var(--text-body-14);
+  font-weight: var(--text-body-weight);
+  line-height: var(--text-body-line-height);
+  text-align: left;
+}
+
+[data-sessions-settings-edit] .location-suggest__option {
+  cursor: pointer;
+}
+
+[data-sessions-settings-edit] .location-suggest__option:hover,
+[data-sessions-settings-edit] .location-suggest__option.is-active {
+  background: var(--black-600);
+}
+
+[data-sessions-settings-edit] .location-suggest__empty {
+  color: var(--black-50);
+}
+
+[data-sessions-settings-edit] .location-mobile {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--form-inline-gap);
+  margin-top: var(--form-group-gap);
+  color: var(--black-50);
+  font-family: var(--font);
+  font-size: var(--text-body-14);
+  font-weight: var(--text-body-weight);
+  line-height: var(--text-body-line-height);
+  cursor: pointer;
+}
+
+[data-sessions-settings-edit] .settings-edit__location-error {
+  margin: var(--form-title-gap) 0 0;
+  color: var(--joker-red-400);
+  font-family: var(--font);
+  font-size: var(--text-body-14);
+  line-height: var(--text-body-line-height);
 }

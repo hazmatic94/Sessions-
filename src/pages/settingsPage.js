@@ -1,5 +1,6 @@
 import { renderSessionsChip } from "/ds/src/components/chip/chip.js";
 import { renderGhostButton, renderSecondaryButton, renderSessionsButton } from "/ds/src/components/button/button.js";
+import { renderSessionsCheckbox } from "/ds/src/components/checkbox/checkbox.js";
 import { renderSessionsInput } from "/ds/src/components/input/input.js";
 import { renderSessionsModal } from "/ds/src/components/modal/modal.js";
 import {
@@ -25,8 +26,19 @@ import {
   resendPhoneChange,
   saveAccount,
 } from "/src/data/account.js";
-import { authUser, confirmAuthPassword, updateAuthPassword } from "/src/data/supabaseAuth.js";
-import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js";
+import { authUser, confirmAuthPassword, currentBusiness, loadAuthSession, updateAuthPassword } from "/src/data/supabaseAuth.js";
+import {
+  TEAM_SIZES,
+  accountFromBusinessRow,
+  businessSnapshotFromAccount,
+  saveBusinessLocation,
+  saveBusinessName,
+  saveBusinessTeamSize,
+  saveBusinessWebsite,
+  teamSizeLabel,
+} from "/src/data/signup.js";
+import { bindAddressSuggest, setAddressFieldDisabled } from "/src/pages/signupLocationPage.js";
+import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 
 const navOptions = {
   href: "/",
@@ -68,6 +80,56 @@ const FIELDS = [
   },
 ];
 
+const BUSINESS_FIELDS = [
+  {
+    key: "businessName",
+    label: "Business name",
+    type: "text",
+    body: "The brand name your clients see for your shop.",
+    drawerTitle: "Change your business name",
+    drawerBody: "This is the brand name your clients see. Your billing and legal name can be added later.",
+  },
+  {
+    key: "website",
+    label: "Website",
+    type: "text",
+    body: "Optional link clients can use to find you online.",
+    drawerTitle: "Change your website",
+    drawerBody: "Add your shop website. Leave it blank if you do not have one.",
+  },
+  {
+    key: "teamSize",
+    label: "Team size",
+    type: "teamSize",
+    body: "Helps Sessions set up your calendar. Does not change your price.",
+    drawerTitle: "Change your team size",
+    drawerBody: "Pick the option that best matches your shop today. You can still add unlimited team members.",
+  },
+  {
+    key: "location",
+    label: "Location",
+    type: "location",
+    body: "Where clients find you, or mobile and online only.",
+    drawerTitle: "Change your location",
+    drawerBody: "Add your business location so clients can find you.",
+  },
+];
+
+const TEAM_SIZE_CHECK = `<svg class="team-size__check" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.2 10.2 8.7 12.7 13.8 7.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+const LOCATION_PIN = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5c0 3.2 4.5 8.5 4.5 8.5s4.5-5.3 4.5-8.5A4.5 4.5 0 0 0 8 1.5Zm0 6.1a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Z"/></svg>`;
+
+function allSettingsFields() {
+  return [...FIELDS, ...BUSINESS_FIELDS];
+}
+
+/** @type {ReturnType<typeof businessSnapshotFromAccount>} */
+let businessProfile = businessSnapshotFromAccount();
+
+function refreshBusinessProfile() {
+  businessProfile = businessSnapshotFromAccount(loadAccount());
+}
+
 const EYE_OPEN = `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9.97 12.38a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path fill="currentColor" fill-rule="evenodd" d="M1.07 9.41C2.31 5.69 5.83 3 9.97 3c4.14 0 7.66 2.69 8.9 6.41.1.3.1.63 0 .93-1.24 3.72-4.76 6.41-8.9 6.41-4.14 0-7.65-2.69-8.9-6.41a1.2 1.2 0 0 1 0-.93Zm13.28.46a4.38 4.38 0 1 1-8.76 0 4.38 4.38 0 0 1 8.76 0Z"/></svg>`;
 const EYE_CLOSED = `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M2.91 2.17a.75.75 0 0 0-1.06 1.06l15 15a.75.75 0 0 0 1.06-1.06l-2.58-2.58a11 11 0 0 0 3.56-4.04c.1-.3.1-.63 0-.93C17.63 5.92 14.11 3.23 9.97 3.23c-1.21 0-2.41.23-3.54.69L2.91 2.17Zm11.18 9.41c0 .15-.01.3-.03.44l-3.54-3.54a3.13 3.13 0 0 1 3.57 3.1Zm-2.68 3.1-3.54-3.54a3.13 3.13 0 0 0 3.54 3.54ZM5.6 10.11c0-.52.09-1.01.25-1.47L3.27 6.06A11 11 0 0 0 1.07 9.65c-.1.3-.1.63 0 .93 1.24 3.72 4.75 6.41 8.9 6.41 1.25 0 2.44-.25 3.53-.69l-2.06-2.06a4.4 4.4 0 0 1-5.84-4.13Z"/></svg>`;
 const EYE = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>`;
@@ -84,6 +146,13 @@ function formatOtpPhone(phone) {
 }
 
 function fieldValue(field, revealed) {
+  if (field.key === "businessName") return businessProfile.businessName || "—";
+  if (field.key === "website") return businessProfile.website || "—";
+  if (field.key === "teamSize") return teamSizeLabel(businessProfile.teamSize) || "—";
+  if (field.key === "location") {
+    if (businessProfile.mobileOnly) return "Mobile & online only";
+    return businessProfile.address || "—";
+  }
   if (field.key === "phone") return displayPhone(account.phone);
   if (field.key !== "password" || revealed || !account.password) return account[field.key];
   return "••••••••";
@@ -132,10 +201,11 @@ function renderSettingsCards() {
   }).replace("<button ", '<button data-settings-delete-open ');
 
   const accountCard = `<section class="settings-card settings-card--account"><h3 class="sessions-page-header__title settings-card__title">Account</h3><div class="settings-card__body">${FIELDS.map(renderFieldRow).join("")}</div></section>`;
+  const businessCard = `<section class="settings-card settings-card--business"><h3 class="sessions-page-header__title settings-card__title">Business</h3><div class="settings-card__body">${BUSINESS_FIELDS.map(renderFieldRow).join("")}</div></section>`;
   const billing = `<section class="settings-card settings-card--billing"><h3 class="sessions-page-header__title settings-card__title">Billing</h3><div class="settings-card__body">${renderSettingsRow(`<p class="settings-card__copy">Current plan: <strong>Sessions Pro</strong> • ${formatAud(29.99)}/month</p>${manageBilling}`)}</div></section>`;
   const payments = `<section class="settings-card settings-card--payments"><h3 class="sessions-page-header__title settings-card__title">Payment Integrations</h3><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><span class="settings-card__label">Stripe:</span>${renderSessionsChip({ label: "Connected", className: "sessions-chip--booked" })}</div>${managePayments}`)}</div></section>`;
   const danger = `<section class="settings-card settings-card--danger"><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><div><p class="settings-card__danger-title">Delete your account</p><p class="settings-card__danger-body">This permanently deletes your account. This can't be undone.</p></div></div>${deleteAccount}`)}</div></section>`;
-  return accountCard + billing + payments + danger;
+  return accountCard + businessCard + billing + payments + danger;
 }
 
 function splitName(name = "") {
@@ -151,6 +221,10 @@ function drawerCopy(field) {
     title: `Change your ${field.label.toLowerCase()}`,
     body: field.body,
   };
+}
+
+export function renderSettingsNameFields() {
+  return renderEditFieldMarkup(FIELDS.find((field) => field.key === "name"));
 }
 
 function renderEditFieldMarkup(field) {
@@ -195,6 +269,58 @@ function renderEditFieldMarkup(field) {
       fullWidth: true,
     }).replace("<input ", '<input data-settings-edit-input autocomplete="email" ');
     return `<div class="settings-edit__stack">${current}${next}</div>`;
+  }
+
+  if (field.key === "businessName") {
+    return renderSessionsInput({
+      label: "Business name",
+      placeholder: "Your shop name",
+      type: "text",
+      id: "settings-edit-business-name",
+      name: "businessName",
+      value: businessProfile.businessName,
+      fullWidth: true,
+    }).replace("<input ", '<input data-settings-edit-input ');
+  }
+
+  if (field.key === "website") {
+    return renderSessionsInput({
+      label: "Website (optional)",
+      placeholder: "sessions.com",
+      type: "text",
+      id: "settings-edit-website",
+      name: "website",
+      value: businessProfile.website,
+      fullWidth: true,
+    }).replace("<input ", '<input data-settings-edit-input ');
+  }
+
+  if (field.key === "teamSize") {
+    const options = TEAM_SIZES.map((size) => {
+      const selected = businessProfile.teamSize === size.id;
+      return `<button type="button" class="team-size${selected ? " is-selected" : ""}" role="radio" aria-checked="${selected ? "true" : "false"}" data-settings-team-size="${size.id}"><span>${escapeHtml(size.label)}</span>${TEAM_SIZE_CHECK}</button>`;
+    }).join("");
+    return `<div class="team-sizes settings-edit__team-sizes" role="radiogroup" aria-label="Team size">${options}</div>`;
+  }
+
+  if (field.key === "location") {
+    const address = renderSessionsInput({
+      id: "settings-edit-location-address",
+      name: "address",
+      type: "text",
+      label: "Where are you operating from?",
+      placeholder: "Search for your address",
+      value: businessProfile.mobileOnly ? "" : businessProfile.address,
+      fullWidth: true,
+      disabled: businessProfile.mobileOnly,
+      rightIcon: LOCATION_PIN,
+      ariaLabel: "Business address",
+    });
+    const checkbox = renderSessionsCheckbox({
+      checked: businessProfile.mobileOnly,
+      attributes: { id: "settings-edit-location-mobile", name: "mobileOnly" },
+    });
+    return `<div class="settings-edit__stack"><div class="location-field">${address}<ul class="location-suggest" id="settings-location-suggest" role="listbox" hidden></ul></div><p class="settings-edit__location-error" data-settings-location-error hidden></p><label class="location-mobile" for="settings-edit-location-mobile">${checkbox}<span>I don't have a business address (mobile and online services only)</span></label></div>`;
   }
 
   if (field.key === "phone") {
@@ -330,7 +456,7 @@ function setSettingsEditOpen(root, open) {
 }
 
 function syncAccountPresentation(root) {
-  FIELDS.forEach((field) => {
+  allSettingsFields().forEach((field) => {
     root.querySelectorAll(`[data-settings-field="${field.key}"]`).forEach((row) => paintField(row));
   });
 
@@ -391,6 +517,45 @@ function armEditFieldsForClick(drawer) {
   });
 }
 
+function bindSettingsTeamSize(host) {
+  host.querySelectorAll("[data-settings-team-size]").forEach((button) => {
+    button.addEventListener("click", () => {
+      host.querySelectorAll("[data-settings-team-size]").forEach((option) => {
+        const selected = option === button;
+        option.classList.toggle("is-selected", selected);
+        option.setAttribute("aria-checked", selected ? "true" : "false");
+      });
+    });
+  });
+}
+
+function bindSettingsLocation(host) {
+  const field = host.querySelector("#settings-edit-location-address");
+  const list = host.querySelector("#settings-location-suggest");
+  const mobile = host.querySelector("#settings-edit-location-mobile");
+  const error = host.querySelector("[data-settings-location-error]");
+  if (!field || !list || !mobile) return;
+
+  if (businessProfile.lat != null && businessProfile.lon != null) {
+    field.dataset.lat = String(businessProfile.lat);
+    field.dataset.lon = String(businessProfile.lon);
+  }
+
+  const suggest = bindAddressSuggest(field, list);
+  mobile.addEventListener("change", () => {
+    setAddressFieldDisabled(field, mobile.checked);
+    if (error) {
+      error.hidden = true;
+      error.textContent = "";
+    }
+    if (mobile.checked) {
+      field.dataset.lat = "";
+      field.dataset.lon = "";
+      suggest.close();
+    }
+  });
+}
+
 function openEditDrawer(root, field) {
   const { drawer } = editDrawerNodes(root);
   if (!drawer || !field) return;
@@ -405,7 +570,12 @@ function openEditDrawer(root, field) {
   delete drawer.dataset.mode;
   setEditSaveLabel(drawer, "Save");
   armEditFieldsForClick(drawer);
-  setSettingsEditOpen(root, true).then(() => armEditFieldsForClick(drawer));
+  setSettingsEditOpen(root, true).then(() => {
+    armEditFieldsForClick(drawer);
+    const host = drawer.querySelector("[data-settings-edit-fields]");
+    if (field.key === "teamSize" && host) bindSettingsTeamSize(host);
+    if (field.key === "location" && host) bindSettingsLocation(host);
+  });
 }
 
 function setEditSaveLabel(drawer, label) {
@@ -455,8 +625,116 @@ async function commitEditDrawer(root) {
   }
 
   const key = drawer.dataset.field;
-  const field = FIELDS.find((item) => item.key === key);
+  const field = allSettingsFields().find((item) => item.key === key);
   if (!field) return;
+
+  if (key === "businessName") {
+    const next = drawer.querySelector("[data-settings-edit-input]")?.value.trim();
+    if (!next) return;
+    if (next === businessProfile.businessName) {
+      setSettingsEditOpen(root, false);
+      return;
+    }
+    try {
+      await saveBusinessName(next);
+    } catch (error) {
+      showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't update your business name");
+      return;
+    }
+    account = loadAccount();
+    refreshBusinessProfile();
+    syncAccountPresentation(root);
+    setSettingsEditOpen(root, false);
+    showSettingsBanner(root, "Your business name has been updated.");
+    return;
+  }
+
+  if (key === "website") {
+    const next = drawer.querySelector("[data-settings-edit-input]")?.value.trim();
+    const normalized = next || "";
+    if (normalized === (businessProfile.website || "")) {
+      setSettingsEditOpen(root, false);
+      return;
+    }
+    try {
+      await saveBusinessWebsite(next);
+    } catch (error) {
+      showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't update your website");
+      return;
+    }
+    account = loadAccount();
+    refreshBusinessProfile();
+    syncAccountPresentation(root);
+    setSettingsEditOpen(root, false);
+    showSettingsBanner(root, "Your website has been updated.");
+    return;
+  }
+
+  if (key === "teamSize") {
+    const selected = drawer.querySelector("[data-settings-team-size].is-selected");
+    const next = selected?.dataset.settingsTeamSize;
+    if (!next) {
+      showSettingsBanner(root, "Choose a team size.");
+      return;
+    }
+    if (next === businessProfile.teamSize) {
+      setSettingsEditOpen(root, false);
+      return;
+    }
+    try {
+      await saveBusinessTeamSize(next);
+    } catch (error) {
+      showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't update your team size");
+      return;
+    }
+    account = loadAccount();
+    refreshBusinessProfile();
+    syncAccountPresentation(root);
+    setSettingsEditOpen(root, false);
+    showSettingsBanner(root, "Your team size has been updated.");
+    return;
+  }
+
+  if (key === "location") {
+    const field = drawer.querySelector("#settings-edit-location-address");
+    const mobile = drawer.querySelector("#settings-edit-location-mobile");
+    const error = drawer.querySelector("[data-settings-location-error]");
+    const mobileOnly = Boolean(mobile?.checked);
+    const nextAddress = mobileOnly ? "" : field?.value?.trim() || "";
+    const currentAddress = businessProfile.mobileOnly ? "" : businessProfile.address || "";
+    const same =
+      mobileOnly === businessProfile.mobileOnly
+      && nextAddress === currentAddress
+      && (mobileOnly || (field?.dataset.lat || "") === String(businessProfile.lat ?? ""))
+      && (mobileOnly || (field?.dataset.lon || "") === String(businessProfile.lon ?? ""));
+    if (same) {
+      setSettingsEditOpen(root, false);
+      return;
+    }
+    try {
+      await saveBusinessLocation({
+        address: field?.value,
+        mobileOnly,
+        lat: field?.dataset.lat,
+        lon: field?.dataset.lon,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Enter your address";
+      if (error) {
+        error.textContent = message;
+        error.hidden = false;
+      } else {
+        showSettingsBanner(root, message);
+      }
+      return;
+    }
+    account = loadAccount();
+    refreshBusinessProfile();
+    syncAccountPresentation(root);
+    setSettingsEditOpen(root, false);
+    showSettingsBanner(root, "Your location has been updated.");
+    return;
+  }
 
   if (key === "email") {
     const next = drawer.querySelector("[data-settings-edit-input]")?.value.trim();
@@ -866,6 +1144,7 @@ export function renderSettingsPage() {
 
 export async function mountSettingsPage(root) {
   account = loadAccount();
+  refreshBusinessProfile();
   try {
     const user = await authUser();
     if (user?.email) {
@@ -874,6 +1153,16 @@ export async function mountSettingsPage(root) {
     }
   } catch {
     // The card keeps the last saved address when the session can't be read.
+  }
+  if (loadAuthSession()) {
+    try {
+      const business = await currentBusiness();
+      account = accountFromBusinessRow(account, business);
+      saveAccount(account);
+      refreshBusinessProfile();
+    } catch {
+      // ponytail: offline or schema gap; local account fields still show
+    }
   }
   root.innerHTML = renderSettingsPage();
   root.querySelector("#top-nav").innerHTML = renderTopNav({
@@ -911,7 +1200,7 @@ function showSettingsBanner(root, message) {
 }
 
 function paintField(row) {
-  const field = FIELDS.find((item) => item.key === row.dataset.settingsField);
+  const field = allSettingsFields().find((item) => item.key === row.dataset.settingsField);
   const text = row.querySelector("[data-settings-text]");
   if (text) text.textContent = fieldValue(field, row.classList.contains("is-revealed"));
 }
@@ -974,7 +1263,7 @@ function bindAccount(root) {
     const edit = event.target.closest("[data-settings-edit]");
     if (edit) {
       const row = edit.closest("[data-settings-row]");
-      const field = FIELDS.find((item) => item.key === row?.dataset.settingsField);
+      const field = allSettingsFields().find((item) => item.key === row?.dataset.settingsField);
       if (field) openEditDrawer(root, field);
       return;
     }

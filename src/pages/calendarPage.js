@@ -41,13 +41,13 @@ import { loadShopBlockedTimes } from "/src/data/blockedTimes.js";
 import { listTeam, loadShopTeam } from "/src/data/team.js";
 import { loadShopClients } from "/src/data/clients.js";
 import { loadShopServices } from "/src/data/services.js";
-import { bindCalendarClientPicker, renderCalendarClientPicker } from "/src/pages/calendarClientPicker.js";
+import { bindCalendarClientPicker, renderCalendarClientPicker } from "/src/pages/calendarClientPicker.js?v=slide1";
 import {
   renderCalendarAppointmentHoverHost,
   renderCalendarAppointmentsLayer,
   setupCalendarAppointmentHovers,
 } from "/src/pages/calendarAppointments.js";
-import { bindCalendarBlockedTime, renderBlockedTimesLayer, renderCalendarBlockEditor } from "/src/pages/calendarBlockedTime.js";
+import { bindCalendarBlockedTime, renderBlockedTimesLayer, renderCalendarBlockEditor } from "/src/pages/calendarBlockedTime.js?v=slide1";
 import { memberColor, outsideQuarters, SHIFT_TEAM, shiftLabel, shiftOn, tintMemberAvatar } from "/src/pages/shiftStore.js";
 
 function calendarStaff() {

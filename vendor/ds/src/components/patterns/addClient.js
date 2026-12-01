@@ -3,7 +3,7 @@ import { renderGhostButton, renderSessionsButton } from "../button/button.js";
 import { renderSessionsInput } from "../input/input.js";
 import { renderSessionsPageHeader } from "./pageHeader.js";
 import { renderSessionsSurface } from "./surface.js";
-import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js";
+import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 
 const COUNTRY_CODES = ["+61", "+64", "+44", "+1"];
 

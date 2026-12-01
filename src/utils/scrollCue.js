@@ -1,5 +1,5 @@
 const CUE_SELECTOR = ":scope > [data-sessions-scroll-cue]";
-const CUE_HEIGHT = 72;
+const CUE_HEIGHT = 32;
 
 let started = false;
 let frame = 0;
@@ -8,8 +8,7 @@ function isScroller(el) {
   if (!(el instanceof HTMLElement) || el.closest("[hidden]")) return false;
   if (el.closest("[role='menu'], [role='listbox'], .sessions-menu-panel")) return false;
   if (el.matches("textarea, select, [data-sessions-scroll-cue]")) return false;
-  if (el.querySelector("[data-sessions-add-client-scroll-cue]")) return false;
-  if (el.closest("[data-sessions-metric-card-scroll], [data-sessions-add-client]")) return false;
+  if (el.closest("[data-sessions-metric-card-scroll]")) return false;
   const overflow = getComputedStyle(el).overflowY;
   return (overflow === "auto" || overflow === "scroll") && el.clientHeight >= 48;
 }
@@ -26,11 +25,27 @@ function contentMetrics(scroller) {
 
 function drawerScrollers(drawer) {
   const candidates = [...drawer.querySelectorAll("*")].filter(isScroller);
-  const overflowing = candidates.filter((el) => contentMetrics(el).overflow > 24);
+  const overflowing = candidates.filter((el) => contentMetrics(el).overflow > 32);
   return overflowing.filter((el) => !overflowing.some((other) => other !== el && el.contains(other)));
 }
 
+function retireAddClientCue(scroller) {
+  for (const cue of scroller.querySelectorAll("[data-sessions-add-client-scroll-cue]")) {
+    cue.hidden = true;
+    cue.classList.add("is-hidden");
+  }
+}
+
+function fadeColor(scroller) {
+  for (let el = scroller; el; el = el.parentElement) {
+    const bg = getComputedStyle(el).backgroundColor;
+    if (bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") return bg;
+  }
+  return "var(--color-surface-base)";
+}
+
 function placeCue(scroller) {
+  retireAddClientCue(scroller);
   let cue = scroller.querySelector(CUE_SELECTOR);
   if (!cue) {
     cue = document.createElement("div");
@@ -40,21 +55,27 @@ function placeCue(scroller) {
     cue.innerHTML = `<span class="sessions-scroll-cue__chevron"></span>`;
     scroller.append(cue);
   }
-  const styles = getComputedStyle(scroller);
-  const pad = parseFloat(styles.paddingLeft) || 0;
-  const padBottom = parseFloat(styles.paddingBottom) || 0;
-  const gap = Number.parseFloat(styles.rowGap);
-  cue.style.marginLeft = `${-pad}px`;
-  cue.style.marginRight = `${-pad}px`;
-  cue.style.marginTop = `${-(CUE_HEIGHT + (Number.isFinite(gap) ? gap : 0))}px`;
-  cue.style.bottom = `${-padBottom}px`;
-  cue.style.width = pad ? `calc(100% + ${pad * 2}px)` : "100%";
+  cue.style.position = "sticky";
+  cue.style.top = "auto";
+  cue.style.right = "auto";
+  cue.style.bottom = "0";
+  cue.style.left = "0";
+  cue.style.width = "100%";
+  cue.style.height = `${CUE_HEIGHT}px`;
+  cue.style.margin = `-${CUE_HEIGHT}px 0 0`;
+  cue.style.background = `linear-gradient(to bottom, transparent, ${fadeColor(scroller)} 70%)`;
   return cue;
 }
 
 function updateCue(scroller, metrics = contentMetrics(scroller)) {
   const cue = placeCue(scroller);
-  cue.classList.toggle("is-hidden", metrics.overflow <= 24 || metrics.atEnd);
+  const hidden = metrics.overflow <= 32 || metrics.atEnd;
+  cue.classList.toggle("is-hidden", hidden);
+  cue.style.height = hidden ? "0" : `${CUE_HEIGHT}px`;
+  cue.style.minHeight = hidden ? "0" : `${CUE_HEIGHT}px`;
+  cue.style.flexBasis = hidden ? "0" : `${CUE_HEIGHT}px`;
+  cue.style.marginTop = hidden ? "0" : `-${CUE_HEIGHT}px`;
+  cue.style.overflow = hidden ? "hidden" : "visible";
 }
 
 function syncScrollCues() {

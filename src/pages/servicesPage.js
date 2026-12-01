@@ -6,7 +6,7 @@ import {
   renderTopNav,
   setupSessionsProfileMenu,
 } from "/ds/src/components/navigation/index.js";
-import { renderSessionsAddServiceDrawer, setupSessionsAddService } from "/ds/src/components/patterns/addService.js";
+import { renderSessionsAddServiceDrawer, setupSessionsAddService } from "/ds/src/components/patterns/addService.js?v=slide1";
 import { renderSessionsFilterBar, setupSessionsFilterBars } from "/ds/src/components/patterns/filterBar.js";
 import { renderSessionsFooter } from "/ds/src/components/patterns/footer.js";
 import { renderSessionsServiceList } from "/ds/src/components/rows/serviceListRow.js";

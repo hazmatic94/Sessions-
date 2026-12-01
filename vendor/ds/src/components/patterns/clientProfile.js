@@ -5,7 +5,7 @@ import { renderSessionsNotificationCard } from "../cards/notificationCard.js";
 import { renderSessionsClientForm } from "./addClient.js";
 import { prefersReducedSurfaceMotion, runSurfaceStepTransition } from "./surfaceSteps.js";
 import { renderSessionsSurface } from "./surface.js";
-import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js";
+import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 
 const UPCOMING = [
   {

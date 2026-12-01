@@ -1,16 +1,16 @@
 import { renderSessionsButton, renderSessionsCloseButton } from "/ds/src/components/button/button.js";
-import * as addClientPatterns from "/ds/src/components/patterns/addClient.js";
-import { renderSessionsAddServiceSurfaceContent } from "/ds/src/components/patterns/addService.js";
+import * as addClientPatterns from "/ds/src/components/patterns/addClient.js?v=slide1";
+import { renderSessionsAddServiceSurfaceContent } from "/ds/src/components/patterns/addService.js?v=slide1";
 import { renderSessionsMenuDivider, renderSessionsMenuPanel } from "/ds/src/components/menu/index.js";
 import { renderSessionsClientCard } from "/ds/src/components/cards/clientCard.js";
 import { renderSessionsClientRow } from "/ds/src/components/rows/clientRow.js";
 import { renderSessionsSearch } from "/ds/src/components/search/search.js";
 import { renderSessionsSelector } from "/ds/src/components/selector/selector.js";
-import { closeClientActions, setClientActionsOpen } from "/ds/src/components/patterns/clientProfile.js";
+import { closeClientActions, setClientActionsOpen } from "/ds/src/components/patterns/clientProfile.js?v=slide1";
 import { runSurfaceStepTransition } from "/ds/src/components/patterns/surfaceSteps.js";
 import { acknowledgeSave } from "/src/utils/acknowledgeSave.js";
 import { formatAud } from "/src/utils/format.js";
-import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js";
+import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 import { renderSessionsModal } from "/ds/src/components/modal/modal.js";
 import { renderSessionsSurface } from "/ds/src/components/patterns/surface.js";
 import { escapeHtml } from "/ds/src/utils.js";
@@ -174,7 +174,7 @@ function renderAddClientPanel() {
     navClassName: "sessions-client-edit__nav",
     backClassName: "sessions-client-edit__back",
     inlineActions: true,
-  })}</div>`;
+  })}</div>`.replace('placeholder="e.g. James" name="email"', 'placeholder="jamese@gmail.com" name="email"');
 }
 
 function formatBookingDate(value) {

@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="view-transition" content="same-origin" />
     <title>Services · Sessions</title>
     <meta name="theme-color" content="#0f0f0f" />
     <link rel="icon" href="/assets/sessions-favicon.svg" type="image/svg+xml" />
@@ -21,13 +22,13 @@
     <link rel="stylesheet" href="/ds/src/styles/modal.css" />
     <link rel="stylesheet" href="/ds/src/styles/patterns.css" />
     <link rel="stylesheet" href="/src/components/pageWrapper.css" />
-    <link rel="stylesheet" href="/src/pages/home.css" />
+    <link rel="stylesheet" href="/src/pages/home.css?v=page1" />
     <link rel="stylesheet" href="/src/pages/services.css" />
   </head>
   <body>
     <div id="app"></div>
     <script type="module">
-      import { mountServicesPage } from "/src/pages/servicesPage.js";
+      import { mountServicesPage } from "/src/pages/servicesPage.js?v=slide1";
 
       mountServicesPage(document.querySelector("#app"));
     </script>

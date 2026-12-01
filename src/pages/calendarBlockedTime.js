@@ -5,7 +5,7 @@ import { addNavigatorDays, formatNavigatorDate } from "/ds/src/components/patter
 import { renderSessionsSurface } from "/ds/src/components/patterns/surface.js";
 import { escapeHtml } from "/ds/src/utils.js";
 import { appointmentsForStaffDay } from "/src/data/appointments.js";
-import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js";
+import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 
 const STORAGE_KEY = "sessions.blockedTimes";
 

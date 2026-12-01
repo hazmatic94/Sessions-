@@ -1,10 +1,10 @@
 import { renderSessionsAvatarEdit, setupSessionsAvatarEdits } from "/ds/src/components/avatar/avatar.js";
 import { renderGhostButton, renderSessionsButton } from "/ds/src/components/button/button.js";
 import { renderSessionsClientCard } from "/ds/src/components/cards/clientCard.js";
-import { renderSessionsClientForm, syncSessionsAddClientScrollCues } from "/ds/src/components/patterns/addClient.js";
+import { renderSessionsClientForm, syncSessionsAddClientScrollCues } from "/ds/src/components/patterns/addClient.js?v=slide1";
 import { sessionsAsset } from "/ds/src/assetBase.js";
 import { renderSessionsPageHeader } from "/ds/src/components/patterns/pageHeader.js";
-import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js";
+import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 import { appendTeamMember } from "/src/data/team.js?v=add1";
 import { tintMemberAvatar } from "/src/pages/shiftStore.js";
 import { prefersReducedSurfaceMotion, runSurfaceStepTransition } from "/ds/src/components/patterns/surfaceSteps.js";
@@ -53,7 +53,7 @@ function renderTeamMemberForm(member, ids = {}) {
   return base.replace(/<label class="sessions-input sessions-input--multiline[\s\S]*?<\/label>\s*/, roleField);
 }
 
-function renderTeamMemberEdit(member) {
+export function renderTeamMemberEdit(member) {
   const back = renderGhostButton({
     label: "Back",
     icon: "chevron-left",
@@ -97,7 +97,7 @@ function renderProfileNav() {
   return `<div class="sessions-client-profile__nav">${back}${close}</div>`;
 }
 
-function renderTeamMemberProfile(member) {
+export function renderTeamMemberProfile(member) {
   const meta = `<div class="sessions-client-profile__list sessions-team-profile__meta"><p>${escapeHtml(member.phone)}</p><p>${escapeHtml(member.role)}</p></div>`;
 
   const card = renderSessionsClientCard({
@@ -142,7 +142,7 @@ function renderAddTeamMemberSurface() {
       formId: "sessions-add-team-form",
       formAttribute: "data-sessions-add-team-form",
     },
-  );
+  ).replace('placeholder="e.g. James" name="email"', 'placeholder="jamese@gmail.com" name="email"');
   const photo = renderSessionsAvatarEdit({ size: "large", editLabel: "Add photo" });
   const actions = `<div class="sessions-add-client__actions">${cancel}${save}</div>`;
   const chevron = sessionsAsset("IconChevronDown.svg");

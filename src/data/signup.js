@@ -5,7 +5,7 @@
  * An email that already owns a shop goes straight into that shop.
  */
 import { loadAccount, saveAccount } from "./account.js";
-import { createShop, currentBusiness, loadAuthSession } from "./supabaseAuth.js";
+import { createShop, currentBusiness, loadAuthSession, shopRequest } from "./supabaseAuth.js";
 
 const SIGNUP_KEY = "sessions.signup";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -175,10 +175,102 @@ export async function continueWithEmail(email) {
   return { next };
 }
 
-/**
- * Later → supabase.from("businesses").upsert({ owner_email, name, website })
- * @returns {Promise<{ email: string, businessName: string, website: string | null }>}
- */
+function businessRowPatch(patch) {
+  const body = {};
+  if (patch.businessName !== undefined) body.name = patch.businessName;
+  if (patch.website !== undefined) body.website = patch.website;
+  if (patch.teamSize !== undefined) body.team_size = patch.teamSize;
+  if (patch.address !== undefined) body.address = patch.address;
+  if (patch.mobileOnly !== undefined) body.mobile_only = patch.mobileOnly;
+  if (patch.lat !== undefined) body.lat = patch.lat;
+  if (patch.lon !== undefined) body.lon = patch.lon;
+  return body;
+}
+
+async function persistBusinessProfile(patch) {
+  const account = loadAccount();
+  const next = { ...account, ...patch };
+  if (loadAuthSession()) {
+    const business = await currentBusiness();
+    if (business?.id) {
+      const body = businessRowPatch(patch);
+      if (Object.keys(body).length) {
+        await shopRequest(`businesses?id=eq.${business.id}`, { method: "PATCH", body });
+      }
+    }
+  }
+  saveAccount(next);
+  return next;
+}
+
+export function businessSnapshotFromAccount(account = loadAccount()) {
+  return {
+    businessName: String(account.businessName || "").trim(),
+    website: account.website ? String(account.website) : "",
+    teamSize: account.teamSize || "",
+    address: account.address ? String(account.address) : "",
+    mobileOnly: Boolean(account.mobileOnly),
+    lat: account.lat ?? null,
+    lon: account.lon ?? null,
+  };
+}
+
+export function accountFromBusinessRow(account, business) {
+  if (!business) return account;
+  return {
+    ...account,
+    businessName: business.name || account.businessName || "",
+    website: business.website ?? account.website ?? null,
+    teamSize: business.team_size || account.teamSize || "",
+    address: business.address || account.address || null,
+    mobileOnly: Boolean(business.mobile_only),
+    lat: business.lat ?? account.lat ?? null,
+    lon: business.lon ?? account.lon ?? null,
+  };
+}
+
+export function teamSizeLabel(id) {
+  return TEAM_SIZES.find((size) => size.id === id)?.label || "";
+}
+
+/** @returns {Promise<string>} */
+export async function saveBusinessName(businessName) {
+  const name = String(businessName || "").trim();
+  if (!name) throw new Error("Enter your business name");
+  await persistBusinessProfile({ businessName: name });
+  return name;
+}
+
+/** @returns {Promise<string | null>} */
+export async function saveBusinessWebsite(website) {
+  const site = String(website || "").trim() || null;
+  await persistBusinessProfile({ website: site });
+  return site;
+}
+
+/** @returns {Promise<string>} */
+export async function saveBusinessTeamSize(teamSize) {
+  const size = normalizeTeamSize(teamSize);
+  if (!size) throw new Error("Choose a team size");
+  await persistBusinessProfile({ teamSize: size });
+  return size;
+}
+
+/** @returns {Promise<{ address: string | null, mobileOnly: boolean, lat: number | null, lon: number | null }>} */
+export async function saveBusinessLocation({ address, mobileOnly, lat, lon }) {
+  const location = normalizeLocation({ address, mobileOnly });
+  const point = location.mobileOnly || coordinate(lat) == null || coordinate(lon) == null
+    ? { lat: null, lon: null }
+    : { lat: coordinate(lat), lon: coordinate(lon) };
+  await persistBusinessProfile({
+    address: location.address,
+    mobileOnly: location.mobileOnly,
+    lat: point.lat,
+    lon: point.lon,
+  });
+  return { ...location, ...point };
+}
+
 export async function saveShopProfile({ website, businessName }) {
   const current = readDraft();
   if (!current?.email) throw new Error("Enter your email first");

@@ -31,6 +31,7 @@ export function setSessionsSurfaceDrawerOpen({
   if (open) {
     bumpCloseToken(drawer);
     drawer.classList.remove("is-closing");
+    drawer.classList.add("is-offscreen");
     if (scrim) {
       scrim.classList.remove("is-closing");
       if (mobile && hideScrimOnMobile) scrim.hidden = true;
@@ -38,6 +39,16 @@ export function setSessionsSurfaceDrawerOpen({
     }
     drawer.hidden = false;
     document.body.classList.toggle("is-sessions-inner-page-open", mobile);
+    if (prefersReducedSurfaceMotion()) {
+      drawer.classList.remove("is-offscreen");
+    } else {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (drawer.hidden || drawer.classList.contains("is-closing")) return;
+          drawer.classList.remove("is-offscreen");
+        });
+      });
+    }
     return Promise.resolve();
   }
 

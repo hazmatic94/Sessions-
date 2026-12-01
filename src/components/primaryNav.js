@@ -1,7 +1,7 @@
 import { setupGlobalSearch } from "/src/components/globalSearch.js";
 import { loadAccount } from "/src/data/account.js";
 import { setupNameCapitalization } from "/src/utils/nameCase.js";
-import { setupScrollCues } from "/src/utils/scrollCue.js";
+import { setupScrollCues } from "/src/utils/scrollCue.js?v=cue1";
 
 const PRIMARY_NAV_HREFS = {
   Home: "/",
@@ -13,13 +13,50 @@ const PRIMARY_NAV_HREFS = {
 };
 
 const SCREENS = [
-  ["/", "/src/pages/homePage.js", "/src/pages/home.css"],
+  ["/", "/src/pages/homePage.js", "/src/pages/home.css?v=page1"],
   ["/calendar", "/src/pages/calendarPage.js", "/src/pages/calendar.css"],
   ["/services", "/src/pages/servicesPage.js", "/src/pages/services.css"],
   ["/clients", "/src/pages/clientsPage.js", "/src/pages/clients.css"],
-  ["/team", "/src/pages/teamPage.js?v=add6", "/src/pages/team.css?v=add7"],
-  ["/settings", "/src/pages/settingsPage.js", "/src/pages/settings.css"],
+  ["/team", "/src/pages/teamPage.js?v=email1", "/src/pages/team.css?v=stack1"],
+  ["/settings", "/src/pages/settingsPage.js?v=biz2", "/src/pages/settings.css"],
 ];
+
+const prefetchedRoutes = new Set();
+
+function prefetchRoute(href) {
+  try {
+    const path = new URL(href, location.origin).pathname;
+    if (prefetchedRoutes.has(path)) return;
+    prefetchedRoutes.add(path);
+    const row = SCREENS.find(([route]) => route === path);
+    if (!row) return;
+    const [, script, style] = row;
+    const doc = document.createElement("link");
+    doc.rel = "prefetch";
+    doc.as = "document";
+    doc.href = path;
+    doc.fetchPriority = "high";
+    const css = document.createElement("link");
+    css.rel = "prefetch";
+    css.as = "style";
+    css.href = style;
+    const js = document.createElement("link");
+    js.rel = "modulepreload";
+    js.href = script;
+    document.head.append(doc, css, js);
+  } catch {
+    // ponytail: bad href; full navigation still works
+  }
+}
+
+function bindNavPrefetch(root) {
+  root.querySelectorAll(".sessions-left-rail a[href], .mobile-menu-panel a[href]").forEach((link) => {
+    const href = link.getAttribute("href");
+    if (!href || !href.startsWith("/")) return;
+    link.addEventListener("pointerenter", () => prefetchRoute(href), { passive: true });
+    link.addEventListener("focus", () => prefetchRoute(href), { passive: true });
+  });
+}
 
 function warmScreens() {
   if (document.documentElement.dataset.sessionsWarm === "true") return;
@@ -92,6 +129,7 @@ function paintSignedInAccount(root) {
 
 export function linkPrimaryNav(root, { selected } = {}) {
   warmScreens();
+  bindNavPrefetch(root);
   setupGlobalSearch(root);
   setupScrollCues();
   setupNameCapitalization();

@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="view-transition" content="same-origin" />
     <meta name="format-detection" content="telephone=no, date=no, email=no, address=no" />
     <title>Team · Sessions</title>
     <meta name="theme-color" content="#0f0f0f" />
@@ -23,13 +24,13 @@
     <link rel="stylesheet" href="/ds/src/styles/card.css" />
     <link rel="stylesheet" href="/ds/src/styles/notification.css" />
     <link rel="stylesheet" href="/src/components/pageWrapper.css" />
-    <link rel="stylesheet" href="/src/pages/home.css" />
-    <link rel="stylesheet" href="/src/pages/team.css?v=add7" />
+    <link rel="stylesheet" href="/src/pages/home.css?v=page1" />
+    <link rel="stylesheet" href="/src/pages/team.css?v=stack1" />
   </head>
   <body>
     <div id="app"></div>
     <script type="module">
-      import { mountTeamPage } from "/src/pages/teamPage.js?v=add6";
+      import { mountTeamPage } from "/src/pages/teamPage.js?v=email1";
 
       mountTeamPage(document.querySelector("#app"));
     </script>
