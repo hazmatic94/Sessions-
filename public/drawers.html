@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Slide outs · Sessions</title>
+    <link rel="icon" href="/assets/sessions-favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/ds/src/styles/fonts.css" />
+    <link rel="stylesheet" href="/src/pages/drawerBoard.css" />
+  </head>
+  <body>
+    <div class="drawer-board">
+      <div class="drawer-board__bar">
+        <div>
+          <h1>Slide outs</h1>
+          <p>The same drawers as the app. Edit the shared styles, then refresh.</p>
+        </div>
+        <div class="drawer-board__sizes">
+          <button type="button" data-drawer-mode="desktop">Desktop</button>
+          <button type="button" data-drawer-mode="phone">Phone</button>
+        </div>
+      </div>
+      <div class="drawer-board__row" data-drawer-board></div>
+    </div>
+    <script type="module">
+      import { mountDrawerBoard } from "/src/pages/drawerBoard.js?v=fill2";
+
+      mountDrawerBoard(document.body);
+    </script>
+  </body>
+</html>

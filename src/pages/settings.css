@@ -598,7 +598,7 @@
   [data-sessions-settings-edit] .sessions-notifications {
     flex: 0 0 auto;
     overflow: visible;
-    padding: var(--spacing-24) var(--spacing-24) 0;
+    padding: var(--form-pad) var(--form-pad) 0;
   }
 
   [data-sessions-settings-edit] .sessions-add-client__nav {
@@ -608,7 +608,7 @@
   }
 
   [data-sessions-settings-edit] .sessions-add-client__actions {
-    padding: calc(var(--spacing-32) + var(--spacing-24)) var(--spacing-24) var(--spacing-24);
+    padding: var(--form-pad);
   }
 
   .settings-card__row-inner {

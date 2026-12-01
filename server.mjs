@@ -64,6 +64,8 @@ const server = createServer((req, res) => {
   if (pathname === "/services") pathname = "/services.html";
   if (pathname === "/clients") pathname = "/clients.html";
   if (pathname === "/team") pathname = "/team.html";
+  if (pathname === "/drawers") pathname = "/drawers.html";
+  if (pathname === "/drawer-frame") pathname = "/drawer-frame.html";
   if (pathname === "/settings") pathname = "/settings.html";
   if (pathname === "/verify-email") pathname = "/verify-email.html";
   if (pathname === "/login") pathname = "/login.html";
