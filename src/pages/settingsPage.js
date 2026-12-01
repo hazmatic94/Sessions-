@@ -153,10 +153,6 @@ function drawerCopy(field) {
   };
 }
 
-export function renderSettingsNameFields() {
-  return renderEditFieldMarkup(FIELDS.find((field) => field.key === "name"));
-}
-
 function renderEditFieldMarkup(field) {
   if (field.key === "name") {
     const { firstName, lastName } = splitName(account.name);

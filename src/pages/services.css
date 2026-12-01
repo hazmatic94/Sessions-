@@ -150,30 +150,3 @@
   border-color: color-mix(in srgb, var(--joker-red-600) 88%, var(--joker-red-700));
   background: var(--joker-red-800);
 }
-
-@media (max-width: 768px) {
-  [data-sessions-add-service].sessions-surface-drawer.is-sessions-inner-page,
-  [data-sessions-add-service].sessions-surface-drawer.is-sessions-inner-page:not([hidden]):not(.is-closing) {
-    top: var(--mobile-menu-height);
-    right: 0;
-    left: 0;
-    gap: 0;
-    width: 100%;
-    height: calc(100dvh - var(--mobile-menu-height));
-    background: var(--black-900);
-    transform: none;
-  }
-
-  [data-sessions-add-service-scrim].sessions-surface-scrim,
-  [data-sessions-add-service] > .sessions-surface-close {
-    display: none;
-  }
-
-  [data-sessions-add-service] .sessions-surface {
-    width: 100%;
-    max-width: none;
-    flex: 1 1 auto;
-    border-left: 0;
-    background: var(--black-900);
-  }
-}

@@ -402,7 +402,7 @@ function paintRepeat(host) {
   });
 }
 
-export function fillRepeatEdit(host, name) {
+function fillRepeatEdit(host, name) {
   const saved = readRepeatStore()[name] || {};
   const week = loadShiftWeek()[name] || [];
   host.dataset.repeatMember = name;
@@ -419,12 +419,6 @@ export function fillRepeatEdit(host, name) {
     setShiftTime(host, `repeat-${day}-end`, Number(range.dataset.end));
   });
   paintRepeat(host);
-  if (!host.dataset.repeatToggleBound) {
-    host.dataset.repeatToggleBound = "";
-    host.addEventListener("change", (event) => {
-      if (event.target.matches("[data-repeat-on]")) paintRepeat(host);
-    });
-  }
 }
 
 function openRepeatEdit(name) {
@@ -1134,37 +1128,6 @@ function applyShiftEdit(kind) {
     shiftEditCell = null;
   }
   closeShiftEdit();
-}
-
-export function bindShiftTimeMenus(host) {
-  if (!host || host.dataset.shiftTimesBound) return;
-  host.dataset.shiftTimesBound = "";
-  host.addEventListener("click", (event) => {
-    const option = event.target.closest(".team-shift-edit__time-option");
-    if (option) {
-      const field = option.closest(".team-shift-edit__time");
-      setShiftTime(host, field.dataset.shiftTime, Number(option.dataset.minutes));
-      closeTimeLists(host);
-      if (host.hasAttribute("data-team-repeat-edit")) paintRepeat(host);
-      else paintShiftDuration(host);
-      return;
-    }
-    const button = event.target.closest(".team-shift-edit__time-button");
-    if (button) {
-      const list = button.parentElement.querySelector(".team-shift-edit__time-list");
-      const opening = list.hidden;
-      closeTimeLists(host);
-      if (opening) {
-        list.hidden = false;
-        button.setAttribute("aria-expanded", "true");
-        const selected = list.querySelector('[aria-selected="true"]');
-        if (selected) list.scrollTop = Math.max(0, selected.offsetTop - (list.clientHeight - selected.offsetHeight) / 2);
-      }
-      return;
-    }
-    if (event.target.closest(".team-shift-edit__time")) return;
-    closeTimeLists(host);
-  });
 }
 
 function bindShiftEdit(root) {

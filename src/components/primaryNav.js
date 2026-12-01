@@ -1,7 +1,7 @@
 import { setupGlobalSearch } from "/src/components/globalSearch.js";
 import { loadAccount } from "/src/data/account.js";
 import { setupNameCapitalization } from "/src/utils/nameCase.js";
-import { setupScrollCues } from "/src/utils/scrollCue.js?v=cue1";
+import { setupScrollCues } from "/src/utils/scrollCue.js";
 
 const PRIMARY_NAV_HREFS = {
   Home: "/",
@@ -17,7 +17,7 @@ const SCREENS = [
   ["/calendar", "/src/pages/calendarPage.js", "/src/pages/calendar.css"],
   ["/services", "/src/pages/servicesPage.js", "/src/pages/services.css"],
   ["/clients", "/src/pages/clientsPage.js", "/src/pages/clients.css"],
-  ["/team", "/src/pages/teamPage.js?v=add6", "/src/pages/team.css?v=add9"],
+  ["/team", "/src/pages/teamPage.js?v=add6", "/src/pages/team.css?v=add7"],
   ["/settings", "/src/pages/settingsPage.js", "/src/pages/settings.css"],
 ];
 

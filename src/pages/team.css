@@ -468,23 +468,30 @@
 
 @media (max-width: 768px) {
   [data-sessions-client-profile]:has([data-sessions-edit-team]) [data-sessions-client-profile-body] {
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: hidden;
   }
 
-  [data-sessions-edit-team] .sessions-notifications,
-  [data-sessions-edit-team] .sessions-surface-step,
+  [data-sessions-edit-team] .sessions-notifications {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  [data-sessions-edit-team] .sessions-surface-step {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
   [data-sessions-edit-team] .sessions-add-client__form {
     flex: 0 0 auto;
-    height: auto;
-    min-height: 0;
     overflow: visible;
   }
 
   [data-sessions-client-profile] [data-sessions-edit-team] .sessions-client-edit__actions {
     margin-top: 0;
     flex-shrink: 0;
-    padding: var(--form-section-gap) 0 var(--form-pad);
+    padding-top: calc(var(--spacing-32) + var(--spacing-24));
+    padding-bottom: var(--spacing-24);
   }
 }
 
@@ -809,7 +816,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  padding: var(--form-pad);
+  padding: 42px;
   overflow: hidden;
 }
 
@@ -858,25 +865,25 @@
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  gap: var(--form-section-gap);
+  gap: var(--spacing-24);
   min-height: 100%;
 }
 
 .team-shift-edit .sessions-modal__copy {
   flex: 0 0 auto;
   padding-right: 0;
-  gap: var(--form-section-gap);
+  gap: var(--spacing-24);
   overflow: visible;
 }
 
 .team-shift-edit .sessions-modal__body {
-  margin-top: calc(var(--form-title-gap) - var(--form-section-gap));
+  margin-top: calc(var(--spacing-8) - var(--spacing-24));
 }
 
 .team-shift-edit__times {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--form-inline-gap);
+  grid-template-columns: 1fr;
+  gap: var(--spacing-24);
   width: 100%;
 }
 
@@ -953,7 +960,7 @@
 }
 
 .team-shift-edit__duration {
-  margin: calc(var(--form-title-gap) - var(--form-section-gap)) 0 0;
+  margin: calc(var(--spacing-8) - var(--spacing-24)) 0 0;
   color: var(--black-50);
   font-family: var(--font);
   font-size: var(--text-body-b1);
@@ -964,7 +971,7 @@
 
 .team-shift-edit.sessions-surface-drawer.is-sessions-inner-page .sessions-modal__actions {
   flex-shrink: 0;
-  gap: var(--form-inline-gap);
+  gap: var(--spacing-24);
   align-items: center;
   margin-top: auto;
   padding-top: 0;
@@ -1026,7 +1033,7 @@
   }
 
   .team-shift-edit__page {
-    padding: var(--form-pad);
+    padding: var(--spacing-24);
   }
 
   .team-shift-edit__nav {
@@ -1068,11 +1075,6 @@
     margin-top: auto;
     padding-top: 0;
     padding-bottom: 0;
-  }
-
-  .team-shift-edit__times {
-    grid-template-columns: 1fr;
-    gap: var(--form-group-gap);
   }
 }
 
@@ -1143,7 +1145,7 @@
 .team-repeat__days {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-48);
+  gap: var(--spacing-32);
 }
 
 .team-repeat__day {
@@ -1193,47 +1195,45 @@
   margin: var(--spacing-8) 0 0;
 }
 
+.team-repeat-edit.sessions-surface-drawer.is-sessions-inner-page .sessions-modal__actions {
+  margin-top: 0;
+}
+
 @media (min-width: 769px) {
   .team-repeat-edit .sessions-modal__content,
   .team-repeat-edit .sessions-modal__copy {
-    gap: var(--form-section-gap);
+    gap: 42px;
   }
 
   .team-repeat-edit .sessions-modal__body {
-    margin-top: calc(var(--form-title-gap) - var(--form-section-gap));
+    margin-top: calc(8px - 42px);
   }
 
   [data-sessions-edit-team] > .sessions-notifications > .sessions-client-edit__nav {
     display: none;
   }
 
-  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-client-profile-body]:has([data-sessions-edit-team]) {
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-
+  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-client-profile-body]:has([data-sessions-edit-team]),
   .sessions-surface-drawer.is-sessions-inner-page [data-sessions-client-profile-body]:has([data-sessions-edit-team]) .sessions-surface-steps,
   .sessions-surface-drawer.is-sessions-inner-page [data-sessions-client-profile-body]:has([data-sessions-edit-team]) .sessions-surface-step-panel.is-step-active,
   .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team],
-  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] > .sessions-notifications.sessions-surface-step,
-  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-add-client__form {
-    flex: 0 0 auto;
-    height: auto;
+  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] > .sessions-notifications {
+    flex: 1 1 auto;
+    height: 100%;
     min-height: 0;
-    overflow: visible;
-  }
-
-  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-avatar-edit {
-    margin-top: 0;
+    overflow: hidden;
   }
 
   .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-add-client__form {
-    margin-top: var(--form-section-gap);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
   }
 
   .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-client-edit__actions {
-    margin-top: 0;
-    padding: var(--form-section-gap) 0 var(--form-pad);
+    margin-top: auto;
+    padding-top: 42px;
+    padding-bottom: 42px;
   }
 }
 
@@ -1270,7 +1270,7 @@
   overflow: visible;
 }
 
-.sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-notifications:has(> .sessions-add-client__actions) > .sessions-add-client__form {
+.sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-notifications > .sessions-add-client__form {
   flex: 0 0 auto;
   height: auto;
   min-height: 0;
@@ -1278,13 +1278,12 @@
 }
 
 .sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-avatar-edit {
-  margin-top: var(--form-section-gap);
+  margin-top: 52px;
 }
 
 .sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-notifications > .sessions-add-client__actions {
   margin-top: auto;
-  padding: var(--form-section-gap) 0 var(--form-pad);
-  background: transparent;
+  padding: var(--spacing-32) 0 42px;
 }
 
 .sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-add-client__actions .sessions-button {
@@ -1323,15 +1322,15 @@
   }
 
   [data-sessions-add-team] .sessions-avatar-edit {
-    margin-top: var(--form-section-gap);
+    margin-top: var(--spacing-24);
   }
 
   [data-sessions-add-team] .sessions-notifications > .sessions-add-client__actions {
-    padding-bottom: var(--form-pad);
+    padding-bottom: 32px;
   }
 
   [data-sessions-add-team] .sessions-add-client__scroll-cue {
-    margin-inline: calc(var(--form-pad) * -1);
+    margin-inline: -24px;
   }
 }
 
@@ -1390,41 +1389,6 @@
 .sessions-modal-host[data-modal-kind="delete"] .sessions-button--primary:hover:not(:disabled):not(.is-loading) {
   border-color: color-mix(in srgb, var(--joker-red-600) 62%, white);
   background: color-mix(in srgb, var(--joker-red-700) 94%, white);
-}
-
-.sessions-surface-drawer.is-sessions-inner-page [data-sessions-client-profile-body]:has([data-sessions-edit-team]) {
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-
-.sessions-surface-drawer.is-sessions-inner-page [data-sessions-client-profile-body]:has([data-sessions-edit-team]) .sessions-surface-steps,
-.sessions-surface-drawer.is-sessions-inner-page [data-sessions-client-profile-body]:has([data-sessions-edit-team]) .sessions-surface-step-panel.is-step-active,
-.sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team],
-.sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] > .sessions-notifications.sessions-surface-step {
-  flex: 1 0 auto;
-  height: auto;
-  min-height: 100%;
-  overflow: visible;
-}
-
-.sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-add-client__form {
-  flex: 0 0 auto;
-  height: auto;
-  min-height: 0;
-  overflow: visible;
-}
-
-.sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-avatar-edit {
-  margin-top: 0;
-}
-
-.sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-add-client__form {
-  margin-top: var(--form-section-gap);
-}
-
-.sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-client-edit__actions {
-  margin-top: auto;
-  padding: var(--form-section-gap) 0 var(--form-pad);
 }
 
 .sessions-modal-host[data-modal-kind="delete"] .sessions-button--primary:active:not(:disabled):not(.is-loading) {

@@ -53,7 +53,7 @@ function renderTeamMemberForm(member, ids = {}) {
   return base.replace(/<label class="sessions-input sessions-input--multiline[\s\S]*?<\/label>\s*/, roleField);
 }
 
-export function renderTeamMemberEdit(member) {
+function renderTeamMemberEdit(member) {
   const back = renderGhostButton({
     label: "Back",
     icon: "chevron-left",
@@ -97,7 +97,7 @@ function renderProfileNav() {
   return `<div class="sessions-client-profile__nav">${back}${close}</div>`;
 }
 
-export function renderTeamMemberProfile(member) {
+function renderTeamMemberProfile(member) {
   const meta = `<div class="sessions-client-profile__list sessions-team-profile__meta"><p>${escapeHtml(member.phone)}</p><p>${escapeHtml(member.role)}</p></div>`;
 
   const card = renderSessionsClientCard({
