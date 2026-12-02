@@ -3,8 +3,8 @@ import {
   renderSessionsRecentSalesCard,
   renderSessionsTopServicesCard,
   renderSessionsUpcomingAppointmentsCard,
-  setupSessionsMetricCardScrollHints,
 } from "/ds/src/components/cards/index.js";
+import { setupHomeScroll } from "/src/utils/homeScroll.js";
 import { SESSIONS_CHART_COLORS } from "/ds/src/components/patterns/chartColors.js";
 import {
   renderMobileMenu,
@@ -192,7 +192,7 @@ export async function mountHomePage(root) {
   });
   root.querySelector("#mobile-nav").innerHTML = renderMobileMenu(navOptions);
   bindMobileMenu(root);
-  setupSessionsMetricCardScrollHints(root);
+  setupHomeScroll(root);
   linkPrimaryNav(root);
 }
 

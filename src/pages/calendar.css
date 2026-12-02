@@ -27,6 +27,7 @@
 }
 
 .calendar-booking-step {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -58,6 +59,34 @@
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+/* Booking slide-outs: one scrollport (the step body), cue pinned to its floor. */
+.sessions-surface-drawer.is-sessions-inner-page:has(.calendar-booking-step) .sessions-surface > .sessions-surface-steps {
+  overflow: hidden;
+}
+
+.sessions-surface-drawer.is-sessions-inner-page .calendar-booking-step > .sessions-scroll-cue--docked {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--black-900) 92%);
+}
+
+.sessions-surface-drawer.is-sessions-inner-page .calendar-booking-step > .sessions-scroll-cue--docked.is-hidden {
+  height: 0;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 
 .calendar-booking-step:has(.calendar-booking-checkout) .calendar-booking-step__scroll {
@@ -350,6 +379,11 @@
 .calendar-client-picker__list-wrap {
   width: 100%;
   min-width: 0;
+}
+
+[data-calendar-client-picker-list-panel] .calendar-booking-step {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 [data-calendar-client-picker-list-panel] .calendar-booking-step__scroll {
@@ -1281,12 +1315,40 @@
 }
 
 .calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-board {
+  position: relative;
   overflow: auto;
   min-height: 0;
   overscroll-behavior: contain;
   container-type: inline-size;
   container-name: calendar-board;
   -webkit-overflow-scrolling: touch;
+}
+
+.calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-board > .sessions-scroll-cue {
+  display: flex;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  margin-top: -32px;
+  padding: 0;
+  overflow: visible;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--black-900) 92%);
+}
+
+.calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-board > .sessions-scroll-cue.is-hidden {
+  height: 0;
+  min-height: 0;
+  flex-basis: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-board > * {
@@ -1422,39 +1484,60 @@
 .calendar-block {
   position: absolute;
   box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  padding: 0 var(--spacing-8);
-  border: 1px solid transparent;
-  border-radius: var(--spacing-8);
-  background: var(--black-50);
-  color: var(--black-900);
-  font-family: var(--font);
-  font-size: var(--text-body-12);
-  font-weight: var(--text-heading-weight);
-  line-height: var(--text-body-line-height);
-  white-space: nowrap;
-  pointer-events: auto;
+  padding: var(--spacing-4);
   top: calc(var(--appt-start) / 60 * var(--sessions-hour-column-height));
   height: calc(var(--appt-duration) / 60 * var(--sessions-hour-column-height));
   left: calc(
     var(--calendar-appointment-gutter) +
       var(--appt-staff-index) * ((100% - var(--calendar-appointment-gutter)) / var(--sessions-staff-count, 1))
   );
-  width: calc((100% - var(--calendar-appointment-gutter)) / var(--sessions-staff-count, 1) - var(--spacing-8));
+  width: calc((100% - var(--calendar-appointment-gutter)) / var(--sessions-staff-count, 1));
+  cursor: pointer;
+  pointer-events: auto;
 }
 
-.calendar-block-selected {
-  border-color: color-mix(in srgb, var(--joker-white-50) 28%, transparent);
-  background: var(--black-900);
+.calendar-block .sessions-hour-booking {
+  height: 100%;
+  justify-content: center;
+  padding-block: var(--spacing-4);
+  border-color: color-mix(in srgb, var(--black-100) 48%, var(--black-900));
+  background: color-mix(in srgb, var(--black-100) 34%, var(--black-900));
   color: var(--joker-white-50);
 }
 
+.calendar-block .sessions-hour-booking__summary {
+  align-items: center;
+}
+
+.calendar-block .sessions-hour-booking__summary,
+.calendar-block .sessions-hour-booking__time,
+.calendar-block .sessions-hour-booking__customer,
+.calendar-block .sessions-hour-booking__service-type {
+  color: var(--joker-white-50);
+}
+
+.calendar-block .sessions-hour-booking__customer {
+  font-weight: var(--text-body-b1-medium-weight);
+}
+
+.calendar-block-selected .sessions-hour-booking,
+.calendar-block-preview .sessions-hour-booking {
+  border-color: color-mix(in srgb, var(--black-200) 62%, var(--black-900));
+  background: color-mix(in srgb, var(--black-200) 48%, var(--black-900));
+  color: #fff;
+}
+
+.calendar-block-selected .sessions-hour-booking__summary,
+.calendar-block-selected .sessions-hour-booking__time,
+.calendar-block-selected .sessions-hour-booking__customer,
+.calendar-block-preview .sessions-hour-booking__summary,
+.calendar-block-preview .sessions-hour-booking__time,
+.calendar-block-preview .sessions-hour-booking__customer {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+}
+
 .calendar-block-preview {
-  border-color: transparent;
-  background: var(--black-400);
-  color: var(--black-50);
   pointer-events: none;
   z-index: 5;
 }
@@ -1731,6 +1814,35 @@
   border-radius: 6px;
   background: color-mix(in srgb, var(--member-color) 55%, transparent);
   color: var(--joker-white-50);
+}
+
+.calendar-stage.is-blocking
+  .calendar-hour
+  > .sessions-hour-column[data-calendar-staff]
+  .sessions-hour-column__slot.is-block-target:hover,
+.calendar-stage.is-blocking
+  .calendar-hour
+  > .sessions-hour-column[data-calendar-staff]
+  .sessions-hour-column__slot.is-block-target.is-selected {
+  position: relative;
+  z-index: 4;
+}
+
+.calendar-stage.is-blocking
+  .calendar-hour
+  > .sessions-hour-column[data-calendar-staff]
+  .sessions-hour-column__slot.is-block-target:hover
+  .sessions-hour-column__hover,
+.calendar-stage.is-blocking
+  .calendar-hour
+  > .sessions-hour-column[data-calendar-staff]
+  .sessions-hour-column__slot.is-block-target.is-selected
+  .sessions-hour-column__hover {
+  border: 1px solid var(--black-300);
+  background: var(--black-200);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  font-weight: var(--text-heading-weight);
 }
 
 .calendar-staff .sessions-staff-header + .sessions-staff-header {

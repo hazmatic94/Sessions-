@@ -47,7 +47,7 @@ import {
   renderCalendarAppointmentsLayer,
   setupCalendarAppointmentHovers,
 } from "/src/pages/calendarAppointments.js";
-import { bindCalendarBlockedTime, renderBlockedTimesLayer, renderCalendarBlockEditor } from "/src/pages/calendarBlockedTime.js?v=slide1";
+import { bindCalendarBlockedTime, renderBlockedTimesLayer, renderCalendarBlockEditor } from "/src/pages/calendarBlockedTime.js?v=booking1";
 import { memberColor, outsideQuarters, SHIFT_TEAM, shiftLabel, shiftOn, tintMemberAvatar } from "/src/pages/shiftStore.js";
 
 function calendarStaff() {

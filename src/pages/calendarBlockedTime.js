@@ -1,5 +1,6 @@
 import { renderGhostButton, renderSessionsButton } from "/ds/src/components/button/button.js";
 import { renderSessionsInput } from "/ds/src/components/input/input.js";
+import { renderSessionsHourBooking } from "/ds/src/components/patterns/hourBooking.js";
 import { formatHourBookingTimeRange, resolveHourTime } from "/ds/src/components/patterns/hourTime.js";
 import { addNavigatorDays, formatNavigatorDate } from "/ds/src/components/patterns/navigator.js";
 import { renderSessionsSurface } from "/ds/src/components/patterns/surface.js";
@@ -50,21 +51,23 @@ function removeBlockedTime(id) {
   saveBlockedTimes(listBlockedTimes().filter((row) => row.id !== id));
 }
 
-export function clampBlockEnd(start, end, unavailable) {
-  const dir = end >= start ? 15 : -15;
-  let last = start;
-  for (let t = start; dir > 0 ? t <= end : t >= end; t += dir) {
+/** Blocked-time drag: anchor is pointerdown; only extend forward through open 15-min slots. */
+export function blockRangeFromAnchor(anchor, end, unavailable) {
+  if (end < anchor) return { from: anchor, to: anchor + 15 };
+  let last = anchor;
+  for (let t = anchor; t <= end; t += 15) {
     if (unavailable(t)) break;
     last = t;
   }
-  const from = Math.min(start, last);
-  return { from, to: Math.max(start, last) + 15 };
+  return { from: anchor, to: last + 15 };
 }
 
 {
   const unavailable = (minute) => minute >= 45;
-  const range = clampBlockEnd(0, 60, unavailable);
-  if (range.from !== 0 || range.to !== 45) throw new Error("clampBlockEnd");
+  const range = blockRangeFromAnchor(0, 60, unavailable);
+  if (range.from !== 0 || range.to !== 45) throw new Error("blockRangeFromAnchor");
+  const up = blockRangeFromAnchor(645, 630, () => false);
+  if (up.from !== 645 || up.to !== 660) throw new Error("blockRangeFromAnchor up");
 }
 
 function calendarDate(root) {
@@ -121,8 +124,12 @@ export function renderBlockedTimesLayer(staff, date) {
     .flatMap((person, index) =>
       blockedTimesForStaffDay(date, person.name).map((block) => {
         const start = block.hour * 60 + block.minute;
-        const label = savedBlockLabel(block.hour, block.minute, block.durationMinutes);
-        return `<div class="calendar-block" data-calendar-block="${block.id}" style="--appt-start: ${start}; --appt-duration: ${block.durationMinutes}; --appt-staff-index: ${index}">${label}</div>`;
+        const booking = renderSessionsHourBooking({
+          time: formatHourBookingTimeRange(block.hour, block.minute, block.durationMinutes),
+          customerName: "Blocked time",
+          serviceType: block.title?.trim() ?? "",
+        });
+        return `<div class="calendar-block" data-calendar-block="${block.id}" style="--appt-start: ${start}; --appt-duration: ${block.durationMinutes}; --appt-staff-index: ${index}">${booking}</div>`;
       }),
     )
     .join("");
@@ -225,7 +232,11 @@ export function bindCalendarBlockedTime(root) {
     node.style.setProperty("--appt-start", String(from));
     node.style.setProperty("--appt-duration", String(to - from));
     node.style.setProperty("--appt-staff-index", String(Math.max(0, staffIndex(root, staffName))));
-    node.textContent = formatHourBookingTimeRange(Math.floor(from / 60), from % 60, to - from);
+    node.innerHTML = renderSessionsHourBooking({
+      time: formatHourBookingTimeRange(Math.floor(from / 60), from % 60, to - from),
+      customerName: "Blocked time",
+      serviceType: "",
+    });
   }
 
   function closeEditor() {
@@ -376,7 +387,9 @@ export function bindCalendarBlockedTime(root) {
       const column = slot?.closest("[data-sessions-hour-column]");
       if (!slot || column?.dataset.calendarStaff !== drag.staffName) return;
       drag.end = slotMinutes(slot);
-      const range = clampBlockEnd(drag.start, drag.end, (minute) => unavailableAt(drag.staffName, minute));
+      const range = blockRangeFromAnchor(drag.start, drag.end, (minute) =>
+        unavailableAt(drag.staffName, minute),
+      );
       showChip("selected", drag.staffName, range.from, range.to);
       drag.range = range;
       return;
@@ -394,7 +407,9 @@ export function bindCalendarBlockedTime(root) {
 
   root.addEventListener("pointerup", (event) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
-    const range = drag.range ?? clampBlockEnd(drag.start, drag.end, (minute) => unavailableAt(drag.staffName, minute));
+    const range =
+      drag.range ??
+      blockRangeFromAnchor(drag.start, drag.end, (minute) => unavailableAt(drag.staffName, minute));
     const staffName = drag.staffName;
     drag = null;
     setTimeout(() => {

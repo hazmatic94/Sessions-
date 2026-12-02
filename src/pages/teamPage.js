@@ -237,6 +237,42 @@ function renderMemberShiftMenu() {
 const SHIFT_STEP = 15;
 const SHIFT_OPEN = 10 * 60;
 const SHIFT_CLOSE = 19 * 60;
+const SHIFT_DEFAULT_DURATION = 60;
+
+function snapShiftMinutes(minutes) {
+  const capped = Math.min(24 * 60 - SHIFT_STEP, Math.max(0, minutes));
+  return Math.round(capped / SHIFT_STEP) * SHIFT_STEP;
+}
+
+function isSameCalendarDay(a, b) {
+  return a.toDateString() === b.toDateString();
+}
+
+function shiftDefaultTimes(date) {
+  const now = new Date();
+  const start = isSameCalendarDay(date, now)
+    ? snapShiftMinutes(now.getHours() * 60 + now.getMinutes())
+    : SHIFT_OPEN;
+  let end = snapShiftMinutes(start + SHIFT_DEFAULT_DURATION);
+  if (end <= start) end = snapShiftMinutes(start + SHIFT_STEP);
+  return { start, end };
+}
+
+function unlockShiftTimeOptions(host) {
+  host?.querySelectorAll(".team-shift-edit__time-option").forEach((option) => {
+    option.disabled = false;
+    option.removeAttribute("aria-disabled");
+    option.hidden = false;
+  });
+}
+
+// ponytail: upgrade path — min start/end rules when booking constraints land
+(() => {
+  const fixed = shiftDefaultTimes(new Date(2030, 3, 15, 12, 7));
+  if (fixed.end - fixed.start !== SHIFT_DEFAULT_DURATION) {
+    throw new Error("shiftDefaultTimes should default to 1hr");
+  }
+})();
 
 function clockLabel(minutes) {
   const hour = Math.floor(minutes / 60);
@@ -263,15 +299,30 @@ function parseClock(text) {
   return hour * 60 + Number(match[2] || 0);
 }
 
-function readShiftTimes(cell) {
-  if (cell.dataset.shiftStart && cell.dataset.shiftEnd) {
+function shiftBlockKind(cell) {
+  const button = cell.querySelector(".team-shifts__shift");
+  if (!button || button.classList.contains("team-shifts__shift--readonly")) return "closed";
+  if (!button.classList.contains("team-shifts__shift--idle")) return "shift";
+  return button.textContent.trim() === SHIFT_COPY["time-off"] ? "time-off" : "closed";
+}
+
+function readShiftTimes(cell, date, forKind = "shift") {
+  const hasRange = cell.dataset.shiftStart != null && cell.dataset.shiftEnd != null;
+  const savedKind = shiftBlockKind(cell);
+  if (forKind === "time-off") {
+    if (savedKind === "time-off" && hasRange) {
+      return { start: Number(cell.dataset.shiftStart), end: Number(cell.dataset.shiftEnd) };
+    }
+    return shiftDefaultTimes(date);
+  }
+  if (forKind === "shift" && savedKind === "shift" && hasRange) {
     return { start: Number(cell.dataset.shiftStart), end: Number(cell.dataset.shiftEnd) };
   }
   const [rawStart, rawEnd] = (cell.querySelector(".team-shifts__shift")?.textContent || "").split(" - ");
   const start = parseClock(rawStart);
   const end = parseClock(rawEnd);
-  if (start == null || end == null) return { start: SHIFT_OPEN, end: SHIFT_CLOSE };
-  return { start, end };
+  if (start != null && end != null) return { start, end };
+  return shiftDefaultTimes(date);
 }
 
 function renderTimeSelect(name, label) {
@@ -283,7 +334,7 @@ function renderTimeSelect(name, label) {
 }
 
 function renderShiftEdit() {
-  const fields = `<h3 class="sessions-modal__title" id="sessions-modal-title-shift" data-shift-edit-title></h3><p class="sessions-modal__body" data-shift-edit-body>You are editing this day’s shifts only.</p><div class="team-shift-edit__times">${renderTimeSelect("start", "Start time")}${renderTimeSelect("end", "End time")}</div><p class="team-shift-edit__duration"><span data-shift-edit-duration-label>Total shift duration:</span> <span data-shift-edit-duration>9hr</span></p>`;
+  const fields = `<h3 class="sessions-modal__title" id="sessions-modal-title-shift" data-shift-edit-title></h3><p class="sessions-modal__body" data-shift-edit-body>You are editing this day’s shifts only.</p><div class="team-shift-edit__times">${renderTimeSelect("start", "Start time")}${renderTimeSelect("end", "End time")}</div><p class="team-shift-edit__duration"><span data-shift-edit-duration-label>Total shift duration:</span> <span data-shift-edit-duration>1hr</span></p>`;
   const modal = renderSessionsModal({
     title: "Shift",
     bodyMarkup: fields,
@@ -545,6 +596,8 @@ export function mountTeamPage(root) {
   bindShiftMenu(root);
   bindShiftAccordion(root);
   bindShiftToast(root);
+  bindShiftTimeMenus(root.querySelector("[data-team-shift-edit]"));
+  bindShiftTimeMenus(root.querySelector("[data-team-repeat-edit]"));
   paintTeamAvatars(root);
 }
 
@@ -1089,7 +1142,8 @@ function openShiftEdit(cell, mode = "shift") {
     ? "You are adding time off for this day only."
     : "You are editing this day’s shifts only.";
   host.querySelector("[data-shift-edit-duration-label]").textContent = timeOff ? "Total time off:" : "Total shift duration:";
-  const { start, end } = readShiftTimes(cell);
+  const { start, end } = readShiftTimes(cell, date, timeOff ? "time-off" : "shift");
+  unlockShiftTimeOptions(host);
   closeTimeLists(host);
   setShiftTime(host, "start", start);
   setShiftTime(host, "end", end);
@@ -1155,6 +1209,7 @@ export function bindShiftTimeMenus(host) {
       const opening = list.hidden;
       closeTimeLists(host);
       if (opening) {
+        unlockShiftTimeOptions(host);
         list.hidden = false;
         button.setAttribute("aria-expanded", "true");
         const selected = list.querySelector('[aria-selected="true"]');
@@ -1185,6 +1240,7 @@ function bindShiftEdit(root) {
       const opening = list.hidden;
       closeTimeLists(host);
       if (opening) {
+        unlockShiftTimeOptions(host);
         list.hidden = false;
         button.setAttribute("aria-expanded", "true");
         const selected = list.querySelector('[aria-selected="true"]');
@@ -1231,6 +1287,7 @@ function bindRepeatEdit(root) {
       const opening = list.hidden;
       closeTimeLists(host);
       if (opening) {
+        unlockShiftTimeOptions(host);
         list.hidden = false;
         button.setAttribute("aria-expanded", "true");
         const selected = list.querySelector('[aria-selected="true"]');

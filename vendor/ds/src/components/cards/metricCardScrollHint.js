@@ -24,8 +24,9 @@ function updateScrollCue(region) {
   if (!body || !cue) return;
 
   const { scrollTop, scrollHeight, clientHeight } = body;
-  const canScroll = scrollHeight > clientHeight + 1;
-  const atBottom = scrollTop + clientHeight >= scrollHeight - 1;
+  const overflow = scrollHeight - clientHeight;
+  const canScroll = overflow > 32;
+  const atBottom = scrollTop + clientHeight >= scrollHeight - 8;
   const shouldHide = !canScroll || atBottom;
 
   cue.classList.toggle("is-hidden", shouldHide);
