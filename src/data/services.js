@@ -1,5 +1,6 @@
 import { capitalizeLeading } from "/src/utils/nameCase.js";
 import { currentBusiness, loadAuthSession, shopRequest } from "./supabaseAuth.js";
+import { tenantLocalKey } from "./tenantScope.js";
 
 const SERVICES_KEY = "sessions.services";
 
@@ -56,7 +57,7 @@ function namedService(service) {
 
 function readLocalServices() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(SERVICES_KEY) || "[]");
+    const parsed = JSON.parse(localStorage.getItem(tenantLocalKey(SERVICES_KEY)) || "[]");
     if (!Array.isArray(parsed)) return [];
     return parsed.filter((item) => item && String(item.name || "").trim()).map(namedService);
   } catch {
@@ -66,7 +67,7 @@ function readLocalServices() {
 
 function writeLocalServices(services) {
   try {
-    localStorage.setItem(SERVICES_KEY, JSON.stringify(services));
+    localStorage.setItem(tenantLocalKey(SERVICES_KEY), JSON.stringify(services));
   } catch {
     // ponytail: storage can be blocked
   }
@@ -178,6 +179,12 @@ export async function saveServices(services) {
 export async function appendService(service) {
   return saveServices([...listStoredServices(), service]);
 }
+
+globalThis.addEventListener?.("sessions:tenant-changed", () => {
+  usingRemote = false;
+  businessId = "";
+  cache = null;
+});
 
 export function servicesSelfCheck() {
   const assert = (ok, message) => {

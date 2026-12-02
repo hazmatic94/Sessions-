@@ -1,6 +1,7 @@
 import { toNavigatorDateValue } from "/ds/src/components/patterns/navigator.js";
 import { staffIdForName, startsAtIso } from "/src/data/appointments.js";
 import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
+import { tenantLocalKey } from "/src/data/tenantScope.js";
 
 const STORAGE_KEY = "sessions.blockedTimes";
 
@@ -10,7 +11,7 @@ let businessId = "";
 
 function readLocalBlocks() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const parsed = JSON.parse(localStorage.getItem(tenantLocalKey(STORAGE_KEY)) || "[]");
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -19,7 +20,7 @@ function readLocalBlocks() {
 
 function writeLocalBlocks(rows) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+    localStorage.setItem(tenantLocalKey(STORAGE_KEY), JSON.stringify(rows));
   } catch {
     // ponytail: storage can be blocked
   }
@@ -110,6 +111,12 @@ export async function removeBlockedTime(id) {
   if (!usingRemote) writeLocalBlocks(rows);
   cache = rows;
 }
+
+globalThis.addEventListener?.("sessions:tenant-changed", () => {
+  usingRemote = false;
+  businessId = "";
+  cache = null;
+});
 
 export function blockedTimesSelfCheck() {
   const assert = (ok, message) => {

@@ -4,6 +4,10 @@
  * The key in supabasePublic.js is the public publishable key.
  */
 import { SUPABASE_KEY, SUPABASE_URL } from "./supabasePublic.js";
+import { activeTenantId, clearActiveTenant, ensureActiveTenant } from "./tenantScope.js";
+
+const BUSINESS_SELECT =
+  "id,name,slug,website,team_size,address,mobile_only,lat,lon,booking_enabled,stripe_account_id,stripe_charges_enabled,stripe_details_submitted";
 
 const SESSION_KEY = "sessions.auth";
 const PENDING_KEY = "sessions.auth.pending";
@@ -48,6 +52,16 @@ export function loadAuthSession() {
 export function saveAuthSession(session) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   return session;
+}
+
+export function clearAuthSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(PENDING_KEY);
+  } catch {
+    // storage blocked
+  }
+  clearActiveTenant();
 }
 
 export function loadPendingEmail() {
@@ -178,9 +192,29 @@ async function rest(path, { method = "GET", body, prefer } = {}) {
   return response.json();
 }
 
+export async function listMyBusinesses() {
+  if (!loadAuthSession()) return [];
+  const rows = await rest(`businesses?select=${BUSINESS_SELECT}&order=created_at.asc`);
+  return Array.isArray(rows) ? rows : [];
+}
+
+export async function setActiveBusiness(id) {
+  const businessId = String(id || "").trim();
+  if (!businessId || !loadAuthSession()) return null;
+  const business = (await listMyBusinesses()).find((row) => row.id === businessId);
+  if (!business) throw new Error("Shop not found");
+  ensureActiveTenant(business.id);
+  return business;
+}
+
 export async function currentBusiness() {
-  const rows = await rest("businesses?select=id,name,website,team_size,address,mobile_only,lat,lon&limit=1");
-  return Array.isArray(rows) ? rows[0] || null : null;
+  if (!loadAuthSession()) return null;
+  const rows = await listMyBusinesses();
+  if (!rows.length) return null;
+  const active = activeTenantId();
+  const business = (active && rows.find((row) => row.id === active)) || rows[0];
+  if (business?.id) ensureActiveTenant(business.id);
+  return business;
 }
 
 export async function createShop(account) {

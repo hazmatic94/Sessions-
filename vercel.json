@@ -28,6 +28,7 @@
     { "source": "/signup/shop", "destination": "/signup-shop.html" },
     { "source": "/signup/team", "destination": "/signup-team.html" },
     { "source": "/signup/location", "destination": "/signup-location.html" },
-    { "source": "/signup/done", "destination": "/signup-done.html" }
+    { "source": "/signup/done", "destination": "/signup-done.html" },
+    { "source": "/book/:slug", "destination": "/book.html" }
   ]
 }

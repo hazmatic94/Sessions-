@@ -45,6 +45,9 @@ function renderShopPage(draft) {
 
 export function mountSignupShopPage(root) {
   if (!requireSignedIn()) return;
+  if (new URLSearchParams(location.search).get("additional") === "1") {
+    sessionStorage.setItem("sessions.signup.additional", "1");
+  }
   const draft = loadSignup();
   if (!draft) {
     location.replace("/signup");

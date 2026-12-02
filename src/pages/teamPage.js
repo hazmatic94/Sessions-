@@ -22,6 +22,7 @@ import { refreshMobileSheetMenus, setupMobileSheetMenus } from "/src/components/
 import { renderAddTeamMemberDrawer, renderTeamMemberProfileDrawer, setupTeamMemberProfiles } from "/src/components/teamMemberProfile.js?v=email1";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 import { TEAM } from "/src/data/team.js?v=add1";
+import { tenantLocalKey } from "/src/data/tenantScope.js";
 import { loadShiftWeek, shiftLabel, tintMemberAvatar, writeShiftDay } from "/src/pages/shiftStore.js";
 
 const navOptions = {
@@ -377,7 +378,7 @@ const REPEAT_KEY = "sessions.shiftRepeats";
 
 function readRepeatStore() {
   try {
-    const saved = JSON.parse(localStorage.getItem(REPEAT_KEY) || "");
+    const saved = JSON.parse(localStorage.getItem(tenantLocalKey(REPEAT_KEY)) || "");
     if (saved && typeof saved === "object") return saved;
   } catch {
     // ponytail: storage can be blocked; the drawer still opens from this week's shifts
@@ -387,7 +388,7 @@ function readRepeatStore() {
 
 function writeRepeatStore(store) {
   try {
-    localStorage.setItem(REPEAT_KEY, JSON.stringify(store));
+    localStorage.setItem(tenantLocalKey(REPEAT_KEY), JSON.stringify(store));
   } catch {
     // ponytail: storage can be blocked; the visible week still updates
   }

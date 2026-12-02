@@ -6,6 +6,7 @@
  */
 import { loadAccount, saveAccount } from "./account.js";
 import { createShop, currentBusiness, loadAuthSession, shopRequest } from "./supabaseAuth.js";
+import { ensureActiveTenant } from "./tenantScope.js";
 
 const SIGNUP_KEY = "sessions.signup";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -149,6 +150,7 @@ export function rememberBusiness(business, email) {
     pendingPasswordReset: null,
   };
   saveAccount(account);
+  if (business?.id) ensureActiveTenant(business.id);
   return account;
 }
 
@@ -157,8 +159,20 @@ export async function activateShop() {
   if (!account) return null;
   saveAccount(account);
   if (!loadAuthSession()) return account;
-  const existing = await currentBusiness();
-  if (!existing) await createShop(account);
+  const additional = sessionStorage.getItem("sessions.signup.additional") === "1";
+  if (!additional) {
+    const existing = await currentBusiness();
+    if (existing) {
+      ensureActiveTenant(existing.id);
+      return account;
+    }
+  }
+  const created = await createShop(account);
+  sessionStorage.removeItem("sessions.signup.additional");
+  if (created?.id) {
+    ensureActiveTenant(created.id);
+    rememberBusiness(created, account.email);
+  }
   return account;
 }
 
@@ -219,6 +233,8 @@ export function accountFromBusinessRow(account, business) {
   if (!business) return account;
   return {
     ...account,
+    businessId: business.id || account.businessId || "",
+    shopSlug: business.slug || account.shopSlug || "",
     businessName: business.name || account.businessName || "",
     website: business.website ?? account.website ?? null,
     teamSize: business.team_size || account.teamSize || "",
@@ -226,6 +242,7 @@ export function accountFromBusinessRow(account, business) {
     mobileOnly: Boolean(business.mobile_only),
     lat: business.lat ?? account.lat ?? null,
     lon: business.lon ?? account.lon ?? null,
+    stripeChargesEnabled: Boolean(business.stripe_charges_enabled),
   };
 }
 

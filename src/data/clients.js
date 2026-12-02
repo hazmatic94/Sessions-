@@ -1,5 +1,6 @@
 import { capitalizeWords } from "/src/utils/nameCase.js";
 import { currentBusiness, loadAuthSession, shopRequest } from "./supabaseAuth.js";
+import { tenantLocalKey } from "./tenantScope.js";
 
 const CLIENTS_KEY = "sessions.clients";
 
@@ -68,7 +69,7 @@ function replaceCache(rows) {
 
 function readLocalClients() {
   try {
-    const raw = localStorage.getItem(CLIENTS_KEY);
+    const raw = localStorage.getItem(tenantLocalKey(CLIENTS_KEY));
     if (raw == null) return null;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -80,7 +81,7 @@ function readLocalClients() {
 
 function writeLocalClients(clients) {
   try {
-    localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
+    localStorage.setItem(tenantLocalKey(CLIENTS_KEY), JSON.stringify(clients));
   } catch {
     // ponytail: storage can be blocked
   }
@@ -242,6 +243,12 @@ export async function removeClient(idOrName) {
   cache.splice(index, 1);
   if (!usingRemote) writeLocalClients(cache);
 }
+
+globalThis.addEventListener?.("sessions:tenant-changed", () => {
+  usingRemote = false;
+  businessId = "";
+  replaceCache(readLocalClients() ?? DEMO_CLIENTS.map((client) => ({ ...client })));
+});
 
 export function clientsSelfCheck() {
   const assert = (ok, message) => {

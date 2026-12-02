@@ -6,50 +6,8 @@ import { addNavigatorDays, formatNavigatorDate } from "/ds/src/components/patter
 import { renderSessionsSurface } from "/ds/src/components/patterns/surface.js";
 import { escapeHtml } from "/ds/src/utils.js";
 import { appointmentsForStaffDay } from "/src/data/appointments.js";
+import { addBlockedTime, blockedTimesForStaffDay, removeBlockedTime } from "/src/data/blockedTimes.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
-
-const STORAGE_KEY = "sessions.blockedTimes";
-
-function listBlockedTimes() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveBlockedTimes(rows) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
-  } catch {
-    // ponytail: storage can be blocked; the grid still updates for this view
-  }
-}
-
-export function blockedTimesForStaffDay(date, staffName) {
-  return listBlockedTimes().filter((row) => row.date === date && row.staffName === staffName);
-}
-
-function addBlockedTime({ date, staffName, start, duration, title }) {
-  const hour = Math.floor(start / 60);
-  const minute = start % 60;
-  const rows = listBlockedTimes();
-  rows.push({
-    id: globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
-    date,
-    staffName,
-    hour,
-    minute,
-    durationMinutes: duration,
-    title: title || "",
-  });
-  saveBlockedTimes(rows);
-}
-
-function removeBlockedTime(id) {
-  saveBlockedTimes(listBlockedTimes().filter((row) => row.id !== id));
-}
 
 /** Blocked-time drag: anchor is pointerdown; only extend forward through open 15-min slots. */
 export function blockRangeFromAnchor(anchor, end, unavailable) {
@@ -351,8 +309,9 @@ export function bindCalendarBlockedTime(root) {
     if (ignoreBlockClick) return;
     event.preventDefault();
     event.stopPropagation();
-    removeBlockedTime(block.dataset.calendarBlock);
-    root.dispatchEvent(new CustomEvent("sessions:appointments-changed", { bubbles: true }));
+    void removeBlockedTime(block.dataset.calendarBlock).then(() => {
+      root.dispatchEvent(new CustomEvent("sessions:appointments-changed", { bubbles: true }));
+    });
   });
 
   root.addEventListener(
@@ -441,15 +400,16 @@ export function bindCalendarBlockedTime(root) {
     event.preventDefault();
     const duration = Number(form.elements.end.value) - Number(form.elements.start.value);
     if (duration <= 0) return;
-    addBlockedTime({
+    void addBlockedTime({
       date: form.elements.date.value,
       staffName: form.elements.staff.value,
       start: Number(form.elements.start.value),
       duration,
       title: form.elements.title.value.trim(),
+    }).then(() => {
+      setBlocking(false);
+      root.dispatchEvent(new CustomEvent("sessions:appointments-changed", { bubbles: true }));
     });
-    setBlocking(false);
-    root.dispatchEvent(new CustomEvent("sessions:appointments-changed", { bubbles: true }));
   });
 
   root.addEventListener("click", (event) => {

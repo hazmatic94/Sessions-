@@ -1,5 +1,7 @@
 import { setupGlobalSearch } from "/src/components/globalSearch.js";
 import { loadAccount } from "/src/data/account.js";
+import { clearAuthSession } from "/src/data/supabaseAuth.js";
+import { mountShopSwitcher } from "/src/components/shopSwitcher.js";
 import { setupNameCapitalization } from "/src/utils/nameCase.js";
 import { setupScrollCues } from "/src/utils/scrollCue.js?v=cue4";
 
@@ -106,6 +108,22 @@ function paintAvatarInitial(avatar, name, initial) {
   inner.append(mark);
 }
 
+function bindLogout(root) {
+  const signOut = (event) => {
+    event.preventDefault();
+    clearAuthSession();
+    location.assign("/login");
+  };
+  root.querySelectorAll(".sessions-menu-item").forEach((item) => {
+    if (item.querySelector(".sessions-menu-item__label")?.textContent !== "Log out") return;
+    item.addEventListener("click", signOut);
+  });
+  root.querySelectorAll(".mobile-menu-panel__footer .sessions-nav-item, .mobile-menu-panel__footer .sessions-rail-item").forEach((item) => {
+    if (item.getAttribute("aria-label") !== "Log out") return;
+    item.addEventListener("click", signOut);
+  });
+}
+
 function paintSignedInAccount(root) {
   const account = loadAccount();
   if (!account?.businessName) return;
@@ -130,10 +148,12 @@ function paintSignedInAccount(root) {
 export function linkPrimaryNav(root, { selected } = {}) {
   warmScreens();
   bindNavPrefetch(root);
+  bindLogout(root);
   setupGlobalSearch(root);
   setupScrollCues();
   setupNameCapitalization();
   paintSignedInAccount(root);
+  void mountShopSwitcher(root);
   root.querySelectorAll(".sessions-left-rail .sessions-rail-item, .mobile-menu-panel .sessions-nav-item").forEach((node) => {
     const label = node.getAttribute("aria-label");
     if (!label || node.classList.contains("mobile-menu__toggle")) return;

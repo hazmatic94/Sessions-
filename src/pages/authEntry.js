@@ -119,6 +119,11 @@ async function enterApp(email) {
 export function bindAuthEntry(root) {
   const form = root.querySelector("[data-auth-form]");
   if (!form) return;
+  root.querySelector(".auth-customer__link")?.addEventListener("click", () => {
+    const slug = window.prompt("Enter your barber’s booking link slug (example: june-cuts)");
+    if (!slug) return;
+    location.assign(`/book/${encodeURIComponent(String(slug).trim().toLowerCase())}`);
+  });
   let pendingEmail = loadPendingEmail();
 
   const redirect = sessionFromRedirectHash(location.hash);

@@ -3,6 +3,7 @@ import { toNavigatorDateValue } from "/ds/src/components/patterns/navigator.js";
 import { listClients } from "/src/data/clients.js";
 import { durationLabel, durationMinutes, listServicesForBooking, priceCents, totalServicePrice } from "/src/data/services.js";
 import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
+import { tenantLocalKey } from "/src/data/tenantScope.js";
 import { listTeam } from "/src/data/team.js";
 import { SHIFT_TEAM } from "/src/pages/shiftStore.js";
 
@@ -15,7 +16,7 @@ let staffByName = new Map();
 
 function readLocalAppointments() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const parsed = JSON.parse(localStorage.getItem(tenantLocalKey(STORAGE_KEY)) || "[]");
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -24,7 +25,7 @@ function readLocalAppointments() {
 
 function writeLocalAppointments(rows) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+    localStorage.setItem(tenantLocalKey(STORAGE_KEY), JSON.stringify(rows));
   } catch {
     // ponytail: storage can be blocked
   }
@@ -314,6 +315,12 @@ export async function addAppointmentFromBooking(booking) {
   cache = [...(cache || []), saved];
   return saved;
 }
+
+globalThis.addEventListener?.("sessions:tenant-changed", () => {
+  usingRemote = false;
+  businessId = "";
+  cache = null;
+});
 
 export function appointmentsSelfCheck() {
   const assert = (ok, message) => {

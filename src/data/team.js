@@ -1,5 +1,6 @@
 import { addShiftMember, memberColor, moveShiftMember, nextMemberColor, rememberMemberColors, setRemoteShiftWeek, SHIFT_TEAM, writeShiftDay } from "/src/pages/shiftStore.js";
 import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
+import { tenantLocalKey } from "/src/data/tenantScope.js";
 
 const SHIFT_START = 10 * 60;
 const SHIFT_END = 19 * 60;
@@ -38,7 +39,7 @@ let businessId = "";
 
 function readLocalTeam() {
   try {
-    const raw = localStorage.getItem(TEAM_KEY);
+    const raw = localStorage.getItem(tenantLocalKey(TEAM_KEY));
     if (raw == null) return null;
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((member) => member?.name) : [];
@@ -49,7 +50,7 @@ function readLocalTeam() {
 
 function writeLocalTeam(rows) {
   try {
-    localStorage.setItem(TEAM_KEY, JSON.stringify(rows));
+    localStorage.setItem(tenantLocalKey(TEAM_KEY), JSON.stringify(rows));
   } catch {
     // ponytail: storage can be blocked
   }
@@ -286,6 +287,12 @@ export async function appendTeamMember(input) {
   publishMemberColors();
   return row;
 }
+
+globalThis.addEventListener?.("sessions:tenant-changed", () => {
+  usingRemote = false;
+  businessId = "";
+  members = null;
+});
 
 export function teamSelfCheck() {
   const assert = (ok, message) => {

@@ -72,6 +72,7 @@ const server = createServer((req, res) => {
   if (pathname === "/signup/team") pathname = "/signup-team.html";
   if (pathname === "/signup/location") pathname = "/signup-location.html";
   if (pathname === "/signup/done") pathname = "/signup-done.html";
+  if (/^\/book\/[^/]+$/.test(pathname)) pathname = "/book.html";
 
   const fromDesignSystem = pathname === "/ds" || pathname.startsWith("/ds/");
   const fromPages = pathname === "/src" || pathname.startsWith("/src/");

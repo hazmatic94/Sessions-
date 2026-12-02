@@ -1,4 +1,5 @@
 import { parseNavigatorDate } from "/ds/src/components/patterns/navigator.js";
+import { tenantLocalKey } from "/src/data/tenantScope.js";
 
 const STORAGE_KEY = "sessions.shifts";
 const SHIFT_START = 10 * 60;
@@ -18,7 +19,7 @@ export function moveShiftMember(from, to) {
   delete week[from];
   if (remoteWeek) return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(week));
+    localStorage.setItem(tenantLocalKey(STORAGE_KEY), JSON.stringify(week));
   } catch {
     // ponytail: storage can be blocked
   }
@@ -79,7 +80,7 @@ function seedWeek() {
 export function loadShiftWeek() {
   if (remoteWeek) return remoteWeek;
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "");
+    const saved = JSON.parse(localStorage.getItem(tenantLocalKey(STORAGE_KEY)) || "");
     if (saved && typeof saved === "object") return saved;
   } catch {
     // ponytail: storage can be blocked; the roster still shows for this page view
@@ -107,7 +108,7 @@ export function addShiftMember(name, days) {
   week[name] = days;
   if (remoteWeek) return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(week));
+    localStorage.setItem(tenantLocalKey(STORAGE_KEY), JSON.stringify(week));
   } catch {
     // ponytail: storage can be blocked
   }
@@ -120,7 +121,7 @@ export function writeShiftDay(name, dayIndex, block) {
   week[name] = days;
   if (remoteWeek) return week;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(week));
+    localStorage.setItem(tenantLocalKey(STORAGE_KEY), JSON.stringify(week));
   } catch {
     // ponytail: storage can be blocked; the cell still updates for this page view
   }

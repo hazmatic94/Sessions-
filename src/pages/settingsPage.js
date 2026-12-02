@@ -26,6 +26,8 @@ import {
   resendPhoneChange,
   saveAccount,
 } from "/src/data/account.js";
+import { publicBookingUrl } from "/src/data/publicBooking.js";
+import { refreshStripeConnect, startStripeConnect } from "/src/data/stripeConnect.js";
 import { authUser, confirmAuthPassword, currentBusiness, loadAuthSession, updateAuthPassword } from "/src/data/supabaseAuth.js";
 import {
   TEAM_SIZES,
@@ -201,9 +203,20 @@ function renderSettingsCards() {
   }).replace("<button ", '<button data-settings-delete-open ');
 
   const accountCard = `<section class="settings-card settings-card--account"><h3 class="sessions-page-header__title settings-card__title">Account</h3><div class="settings-card__body">${FIELDS.map(renderFieldRow).join("")}</div></section>`;
-  const businessCard = `<section class="settings-card settings-card--business"><h3 class="sessions-page-header__title settings-card__title">Business</h3><div class="settings-card__body">${BUSINESS_FIELDS.map(renderFieldRow).join("")}</div></section>`;
+  const bookingLink = account.shopSlug ? publicBookingUrl(account.shopSlug) : "";
+  const bookingRow = bookingLink
+    ? renderSettingsRow(
+        `<div class="settings-card__main"><span class="settings-card__label">Customer booking:</span><span class="settings-card__value settings-card__value--link"><a href="${escapeHtml(bookingLink)}" target="_blank" rel="noopener noreferrer">${escapeHtml(bookingLink)}</a></span></div>${renderSecondaryButton({ label: "Copy link" }).replace("<button ", '<button type="button" data-settings-copy-booking-link ')}`,
+      )
+    : "";
+  const businessCard = `<section class="settings-card settings-card--business"><h3 class="sessions-page-header__title settings-card__title">Business</h3><div class="settings-card__body">${BUSINESS_FIELDS.map(renderFieldRow).join("")}${bookingRow}</div></section>`;
   const billing = `<section class="settings-card settings-card--billing"><h3 class="sessions-page-header__title settings-card__title">Billing</h3><div class="settings-card__body">${renderSettingsRow(`<p class="settings-card__copy">Current plan: <strong>Sessions Pro</strong> • ${formatAud(29.99)}/month</p>${manageBilling}`)}</div></section>`;
-  const payments = `<section class="settings-card settings-card--payments"><h3 class="sessions-page-header__title settings-card__title">Payment Integrations</h3><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><span class="settings-card__label">Stripe:</span>${renderSessionsChip({ label: "Connected", className: "sessions-chip--booked" })}</div>${managePayments}`)}</div></section>`;
+  const stripeOn = Boolean(account.stripeChargesEnabled);
+  const stripeChip = renderSessionsChip({
+    label: stripeOn ? "Connected" : "Not connected",
+    className: stripeOn ? "sessions-chip--booked" : "",
+  });
+  const payments = `<section class="settings-card settings-card--payments"><h3 class="sessions-page-header__title settings-card__title">Payment Integrations</h3><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><span class="settings-card__label">Stripe:</span>${stripeChip}</div>${managePayments}`)}<p class="settings-card__copy" data-settings-stripe-note${stripeOn ? " hidden" : ""}>Connect Stripe so customers can pay at checkout.</p></div></section>`;
   const danger = `<section class="settings-card settings-card--danger"><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><div><p class="settings-card__danger-title">Delete your account</p><p class="settings-card__danger-body">This permanently deletes your account. This can't be undone.</p></div></div>${deleteAccount}`)}</div></section>`;
   return accountCard + businessCard + billing + payments + danger;
 }
@@ -1160,9 +1173,22 @@ export async function mountSettingsPage(root) {
       account = accountFromBusinessRow(account, business);
       saveAccount(account);
       refreshBusinessProfile();
+      if (business?.id) {
+        try {
+          const stripe = await refreshStripeConnect(business.id);
+          account.stripeChargesEnabled = Boolean(stripe.chargesEnabled);
+          saveAccount(account);
+        } catch {
+          // Stripe env may be unset in local dev
+        }
+      }
     } catch {
       // ponytail: offline or schema gap; local account fields still show
     }
+  }
+  const stripeReturn = new URLSearchParams(location.search).get("stripe");
+  if (stripeReturn === "return" || stripeReturn === "refresh") {
+    history.replaceState({}, "", "/settings");
   }
   root.innerHTML = renderSettingsPage();
   root.querySelector("#top-nav").innerHTML = renderTopNav({
@@ -1319,6 +1345,26 @@ function bindAccount(root) {
         return;
       }
       closeResetInboxModal(root);
+      return;
+    }
+
+    if (event.target.closest("[data-settings-copy-booking-link]")) {
+      const url = account.shopSlug ? publicBookingUrl(account.shopSlug) : "";
+      if (url) void navigator.clipboard?.writeText(url).then(() => showSettingsBanner(root, "Booking link copied."));
+      return;
+    }
+
+    if (event.target.closest("[data-settings-manage-payments]")) {
+      void (async () => {
+        try {
+          const business = await currentBusiness();
+          if (!business?.id) throw new Error("Shop not found");
+          const url = await startStripeConnect(business.id);
+          location.assign(url);
+        } catch (error) {
+          showSettingsBanner(root, error instanceof Error ? error.message : "Could not open Stripe");
+        }
+      })();
       return;
     }
 
