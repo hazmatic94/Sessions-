@@ -173,6 +173,32 @@ export async function updateAuthPassword(password) {
   if (!response.ok) throw new Error(await errorMessage(response));
 }
 
+function authRedirect(path) {
+  const origin = typeof location !== "undefined" ? location.origin : "https://www.sessionshq.app";
+  return `${origin}${path}`;
+}
+
+export async function updateAuthEmail(email) {
+  const session = await freshSession();
+  const redirectTo = authRedirect("/settings");
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/user?redirect_to=${encodeURIComponent(redirectTo)}`, {
+    method: "PUT",
+    headers: authHeaders(session.accessToken),
+    body: JSON.stringify({ email }),
+  });
+  if (!response.ok) throw new Error(await errorMessage(response));
+}
+
+export async function sendPasswordReset(email) {
+  const redirectTo = authRedirect("/settings");
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/recover`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({ email, redirect_to: redirectTo }),
+  });
+  if (!response.ok) throw new Error(await errorMessage(response));
+}
+
 export async function shopRequest(path, options) {
   return rest(path, options);
 }

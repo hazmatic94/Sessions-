@@ -82,10 +82,6 @@ const BOOKING_STEP_COPY = {
     title: "Select tip",
     subtitle: "Add an optional tip before checkout.",
   },
-  summary: {
-    title: "Review booking",
-    subtitle: "Confirm the details below.",
-  },
 };
 
 function filterClients(query) {
@@ -450,8 +446,6 @@ function renderSummaryPanel() {
 
   return `<div class="calendar-client-picker__panel sessions-surface-step-panel" data-calendar-booking-summary-panel hidden>${renderBookingStep({
     backTo: "summary-prev",
-    title: BOOKING_STEP_COPY.summary.title,
-    subtitle: BOOKING_STEP_COPY.summary.subtitle,
     body: '<div class="calendar-booking-summary__body" data-calendar-booking-summary-host></div>',
     footer,
   })}</div>`;

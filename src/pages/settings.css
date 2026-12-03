@@ -347,6 +347,17 @@
   width: 100%;
 }
 
+.settings-inbox-icon {
+  display: block;
+  width: var(--spacing-32);
+  height: var(--spacing-32);
+  margin-bottom: var(--spacing-8);
+}
+
+.settings-reset-inbox .settings-inbox-icon {
+  align-self: center;
+}
+
 .settings-email-inbox__title {
   margin: 0;
   text-align: center;

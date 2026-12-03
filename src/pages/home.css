@@ -25,6 +25,8 @@ body {
 }
 
 .home-shell__desktop {
+  position: relative;
+  z-index: 30;
   flex-shrink: 0;
   width: 100%;
 }

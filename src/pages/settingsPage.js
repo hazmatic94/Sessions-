@@ -28,7 +28,7 @@ import {
 } from "/src/data/account.js";
 import { publicBookingUrl } from "/src/data/publicBooking.js";
 import { refreshStripeConnect, startStripeConnect } from "/src/data/stripeConnect.js";
-import { authUser, confirmAuthPassword, currentBusiness, loadAuthSession, updateAuthPassword } from "/src/data/supabaseAuth.js";
+import { authUser, confirmAuthPassword, currentBusiness, loadAuthSession, saveAuthSession, sessionFromRedirectHash, updateAuthPassword } from "/src/data/supabaseAuth.js";
 import {
   TEAM_SIZES,
   accountFromBusinessRow,
@@ -813,8 +813,12 @@ async function commitEditDrawer(root) {
       error.textContent = message;
       error.hidden = false;
     };
-    if (!current || !next || !confirmValue) {
-      fail("Fill in all three password fields.", drawer.querySelector("#settings-edit-password-current"));
+    const recovery = drawer.dataset.mode === "recovery";
+    if (recovery ? !next || !confirmValue : !current || !next || !confirmValue) {
+      fail(
+        recovery ? "Fill in both password fields." : "Fill in all three password fields.",
+        drawer.querySelector(recovery ? "#settings-edit-password-new" : "#settings-edit-password-current"),
+      );
       return;
     }
     if (next !== confirmValue) {
@@ -822,8 +826,9 @@ async function commitEditDrawer(root) {
       return;
     }
     try {
-      await confirmAuthPassword(account.email, current);
+      if (!recovery) await confirmAuthPassword(account.email, current);
       await updateAuthPassword(next);
+      delete drawer.dataset.mode;
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       fail(
@@ -850,10 +855,11 @@ async function commitEditDrawer(root) {
 function renderEmailInboxModal() {
   const bodyMarkup = `<div class="settings-email-inbox">
     <div class="settings-email-inbox__copy">
+      <img class="settings-inbox-icon" src="/assets/IconMail.svg" width="32" height="32" alt="">
       <h3 class="sessions-modal__title settings-email-inbox__title" id="settings-email-inbox-title">Check your inbox</h3>
       <p class="sessions-modal__body settings-email-inbox__lead">We&rsquo;ve sent a verification link to</p>
       <p class="settings-email-inbox__address" data-settings-email-inbox-address></p>
-      <p class="sessions-modal__body settings-email-inbox__follow">Follow the link in the email to confirm your new email address.</p>
+      <p class="sessions-modal__body settings-email-inbox__follow">Follow the link in that email. If a second email arrives at your current address, confirm that one too.</p>
     </div>
   </div>`;
 
@@ -973,6 +979,7 @@ function renderResetInboxModal() {
     fullWidth: true,
   }).replace("<input ", '<input readonly tabindex="-1" data-settings-reset-inbox-email ');
   const bodyMarkup = `<div class="settings-reset-inbox">
+    <img class="settings-inbox-icon" src="/assets/IconMail.svg" width="32" height="32" alt="">
     <h3 class="sessions-modal__title settings-reset-inbox__title" id="settings-reset-inbox-title">Check your inbox</h3>
     <p class="sessions-modal__body settings-reset-inbox__lead">If an account exists for that email address, we&rsquo;ll send a password reset link.</p>
     <div class="settings-reset-inbox__email">${email}</div>
@@ -1155,9 +1162,35 @@ export function renderSettingsPage() {
   `;
 }
 
+function openRecoveryPassword(root) {
+  const field = FIELDS.find((item) => item.key === "password");
+  if (!field) return;
+  openEditDrawer(root, field);
+  const { drawer } = editDrawerNodes(root);
+  if (!drawer) return;
+  drawer.dataset.mode = "recovery";
+  const title = drawer.querySelector("[data-settings-edit-title]");
+  const body = drawer.querySelector("[data-settings-edit-body]");
+  if (title) title.textContent = "Choose a new password";
+  if (body) body.textContent = "This link signed you in. Set a new password to finish the reset.";
+  drawer.querySelector("#settings-edit-password-current")?.closest(".settings-password__field")?.setAttribute("hidden", "");
+}
+
 export async function mountSettingsPage(root) {
   account = loadAccount();
   refreshBusinessProfile();
+  const hashParams = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
+  const redirected = sessionFromRedirectHash(location.hash);
+  let emailJustVerified = new URLSearchParams(location.search).get("emailVerified") === "1"
+    || sessionStorage.getItem("sessions.emailVerified") === "1";
+  let recoveryPassword = false;
+  if (redirected) {
+    saveAuthSession(redirected);
+    const type = hashParams.get("type");
+    recoveryPassword = type === "recovery";
+    emailJustVerified = emailJustVerified || type === "email_change";
+    history.replaceState({}, "", "/settings");
+  }
   try {
     const user = await authUser();
     if (user?.email) {
@@ -1209,13 +1242,18 @@ export async function mountSettingsPage(root) {
   bindAccount(root);
   syncAccountPresentation(root);
 
-  const emailJustVerified = new URLSearchParams(location.search).get("emailVerified") === "1"
-    || sessionStorage.getItem("sessions.emailVerified") === "1";
   if (emailJustVerified) {
     sessionStorage.removeItem("sessions.emailVerified");
-    history.replaceState({}, "", "/settings");
-    showSettingsBanner(root, "Your email address has been updated.");
+    const pending = account.pendingEmailChange?.email || "";
+    if (pending && pending.toLowerCase() !== account.email.toLowerCase()) {
+      showSettingsBanner(root, "Confirm the link sent to your current email as well.");
+    } else {
+      account.pendingEmailChange = null;
+      saveAccount(account);
+      showSettingsBanner(root, "Your email address has been updated.");
+    }
   }
+  if (recoveryPassword) openRecoveryPassword(root);
 }
 
 function showSettingsBanner(root, message) {
@@ -1304,7 +1342,9 @@ function bindAccount(root) {
     }
 
     if (event.target.closest("[data-settings-email-inbox-resend]")) {
-      void resendEmailChange().catch((error) => console.warn(error));
+      void resendEmailChange().catch((error) => {
+        showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't resend the email");
+      });
       return;
     }
 

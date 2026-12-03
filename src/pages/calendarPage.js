@@ -28,6 +28,8 @@ import {
   setupSessionsCurrentTimeIndicators,
 } from "/ds/src/components/patterns/currentTimeIndicator.js";
 import { renderSessionsHourColumn } from "/ds/src/components/patterns/hourColumn.js";
+import { renderSessionsHourBooking } from "/ds/src/components/patterns/hourBooking.js";
+import { formatHourBookingTimeRange } from "/ds/src/components/patterns/hourTime.js";
 import { setupSessionsSlotMenus } from "/ds/src/components/patterns/slotMenu.js";
 import { renderSessionsHourLabel } from "/ds/src/components/patterns/hourLabel.js";
 import { HOUR_COUNT } from "/ds/src/components/patterns/hourTime.js";
@@ -48,6 +50,7 @@ import {
   setupCalendarAppointmentHovers,
 } from "/src/pages/calendarAppointments.js";
 import { bindCalendarBlockedTime, renderBlockedTimesLayer, renderCalendarBlockEditor } from "/src/pages/calendarBlockedTime.js?v=booking1";
+import { tenantLocalKey } from "/src/data/tenantScope.js";
 import { memberColor, outsideQuarters, SHIFT_TEAM, shiftLabel, shiftOn, tintMemberAvatar } from "/src/pages/shiftStore.js";
 
 function calendarStaff() {
@@ -66,8 +69,27 @@ const CLOSED_QUARTERS = [0, 15, 30, 45];
 function outsideMinutesForHour(name, date, hour) {
   const block = shiftOn(name, date);
   const shopOpen = hour >= OPEN_FROM_HOUR && hour < OPEN_UNTIL_HOUR;
-  if (!block || (block.kind === "time-off" && block.start == null)) return shopOpen ? [] : CLOSED_QUARTERS;
+  if (!block || block.kind === "empty") return shopOpen ? [] : CLOSED_QUARTERS;
+  if (block.kind === "time-off" && block.start != null && block.end != null) {
+    return shopOpen ? outsideQuarters(block, hour) : CLOSED_QUARTERS;
+  }
+  if (block.kind === "time-off" || block.kind === "closed") return CLOSED_QUARTERS;
   return outsideQuarters(block, hour);
+}
+
+function renderTimeOffLayer(staff, date) {
+  const chips = staff.flatMap((person, index) => {
+    const block = shiftOn(person.name, date);
+    if (!block || block.kind !== "time-off" || block.start == null || block.end == null) return [];
+    const duration = block.end - block.start;
+    if (duration <= 0) return [];
+    const booking = renderSessionsHourBooking({
+      time: formatHourBookingTimeRange(Math.floor(block.start / 60), block.start % 60, duration),
+      customerName: "Time off",
+    });
+    return `<div class="calendar-block calendar-time-off" style="--appt-start: ${block.start}; --appt-duration: ${duration}; --appt-staff-index: ${index}">${booking}</div>`;
+  }).join("");
+  return chips ? `<div class="calendar-blocks">${chips}</div>` : "";
 }
 
 function isDayView(root) {
@@ -93,7 +115,7 @@ function renderDaySpan(staff, date) {
     return `<div class="calendar-hour">${renderSessionsHourLabel({ hour, minute: 0 })}${columns}</div>`;
   }).join("");
   const now = date === today ? renderSessionsCurrentTimeIndicator() : "";
-  return `<section class="calendar-day-span" data-calendar-span="${date}">${hours}${renderCalendarAppointmentsLayer(staff, date)}${renderBlockedTimesLayer(staff, date)}${now}</section>`;
+  return `<section class="calendar-day-span" data-calendar-span="${date}">${hours}${renderCalendarAppointmentsLayer(staff, date)}${renderBlockedTimesLayer(staff, date)}${renderTimeOffLayer(staff, date)}${now}</section>`;
 }
 
 function gridTop(root) {
@@ -220,7 +242,7 @@ function paintCalendarHours(root, { preserveScroll = false } = {}) {
         hour,
         minute: 0,
       })}${columns}</div>`;
-    }).join("")}${renderCalendarAppointmentsLayer(staff, date)}${renderBlockedTimesLayer(staff, date)}${renderSessionsCurrentTimeIndicator()}`;
+    }).join("")}${renderCalendarAppointmentsLayer(staff, date)}${renderBlockedTimesLayer(staff, date)}${renderTimeOffLayer(staff, date)}${renderSessionsCurrentTimeIndicator()}`;
     if (scroller) {
       scroller.scrollTop = scrollTop;
       scroller.scrollLeft = scrollLeft;
@@ -460,6 +482,7 @@ export async function mountCalendarPage(root) {
   bindCalendarClientPicker(root);
   setupCalendarAppointmentHovers(root);
   bindMobileMenu(root);
+  restoreCalendarStaff(root);
   applySelectedStaff(root);
   paintTeamMenuAvatars(root);
 }
@@ -503,6 +526,41 @@ function calendarDayScroller(root) {
   if (!dayView) return main;
   const doc = document.scrollingElement;
   return [board, main, doc].find((el) => el && el.scrollHeight > el.clientHeight + 8) || board;
+}
+
+const CALENDAR_STAFF_KEY = "sessions.calendarStaff";
+
+function readCalendarStaff() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(tenantLocalKey(CALENDAR_STAFF_KEY)) || "");
+    return Array.isArray(saved) ? saved.filter((name) => typeof name === "string") : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCalendarStaff(names) {
+  try {
+    localStorage.setItem(tenantLocalKey(CALENDAR_STAFF_KEY), JSON.stringify(names));
+  } catch {
+    // ponytail: storage can be blocked; the open columns still apply for this visit
+  }
+}
+
+function restoreCalendarStaff(root) {
+  const saved = readCalendarStaff();
+  if (!saved?.length) return;
+  const known = new Set(calendarStaff().map((person) => person.name));
+  const selected = saved.filter((name) => known.has(name));
+  if (!selected.length) return;
+  root.querySelectorAll("[data-sessions-team-menu]").forEach((menu) => {
+    menu.querySelectorAll("[data-sessions-team-member]").forEach((input) => {
+      input.checked = selected.includes(input.dataset.sessionsTeamMember);
+    });
+    const members = [...menu.querySelectorAll("[data-sessions-team-member]")];
+    const all = menu.querySelector("[data-sessions-team-all]");
+    if (all) all.checked = members.length > 0 && members.every((input) => input.checked);
+  });
 }
 
 function visibleStaff(root) {
@@ -871,7 +929,9 @@ function bindCalendarLayout(root) {
   root.addEventListener("sessions:calendar-view", (event) => {
     applyCalendarLayout(root, event.detail.view);
   });
-  root.addEventListener("sessions:team-selection", () => {
+  root.addEventListener("sessions:team-selection", (event) => {
+    const names = event.detail?.names;
+    if (Array.isArray(names) && names.length) writeCalendarStaff(names);
     applySelectedStaff(root);
   });
   root.addEventListener("sessions:appointments-changed", (event) => {

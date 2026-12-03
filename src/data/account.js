@@ -45,21 +45,6 @@ export function saveAccount(account) {
   }
 }
 
-function newToken() {
-  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
-export function buildEmailVerifyUrl(token) {
-  const origin = typeof location !== "undefined" ? location.origin : "http://127.0.0.1:43123";
-  return `${origin}/verify-email?token=${encodeURIComponent(token)}`;
-}
-
-function logDevVerifyLink(token) {
-  if (typeof console === "undefined") return;
-  console.info("[sessions] Email verification link (mock):", buildEmailVerifyUrl(token));
-}
-
 function pendingIsExpired(pending, ttl = PENDING_TTL_MS) {
   const at = Date.parse(pending?.requestedAt || "");
   if (!Number.isFinite(at)) return true;
@@ -76,8 +61,7 @@ function logDevPhoneCode(code) {
 }
 
 /**
- * Mock today → localStorage + console link.
- * Later → POST /account/email-change { newEmail }
+ * Supabase Auth emails the confirmation. The pending row only remembers which address is waiting.
  * @returns {Promise<{ pendingEmail: string }>}
  */
 export async function requestEmailChange(newEmail) {
@@ -89,19 +73,18 @@ export async function requestEmailChange(newEmail) {
     throw new Error("That is already your email address");
   }
 
-  const token = newToken();
+  const { updateAuthEmail } = await import("./supabaseAuth.js");
+  await updateAuthEmail(trimmed);
   account.pendingEmailChange = {
     email: trimmed,
-    token,
     requestedAt: new Date().toISOString(),
   };
   saveAccount(account);
-  logDevVerifyLink(token);
   return { pendingEmail: trimmed };
 }
 
 /**
- * Later → POST /account/email-change/resend
+ * Asks Supabase Auth to send the confirmation again.
  * @returns {Promise<{ pendingEmail: string }>}
  */
 export async function resendEmailChange() {
@@ -109,20 +92,13 @@ export async function resendEmailChange() {
   const pending = account.pendingEmailChange;
   if (!pending?.email) throw new Error("No pending email change");
 
-  if (pendingIsExpired(pending)) {
-    account.pendingEmailChange = null;
-    saveAccount(account);
-    throw new Error("This verification link expired. Change your email again.");
-  }
-
-  const token = newToken();
+  const { updateAuthEmail } = await import("./supabaseAuth.js");
+  await updateAuthEmail(pending.email);
   account.pendingEmailChange = {
     email: pending.email,
-    token,
     requestedAt: new Date().toISOString(),
   };
   saveAccount(account);
-  logDevVerifyLink(token);
   return { pendingEmail: pending.email };
 }
 
@@ -223,26 +199,14 @@ export async function confirmPhoneChange(code) {
 }
 
 /**
- * Mock today → localStorage + console link.
- * Later → POST /account/password-reset { email }
+ * Supabase Auth emails the reset link.
  * @returns {Promise<{ pendingEmail: string }>}
  */
 export async function requestPasswordReset(email) {
   const trimmed = String(email || "").trim();
   if (!trimmed) throw new Error("Email is required");
-
-  const account = loadAccount();
-  const token = newToken();
-  account.pendingPasswordReset = {
-    email: trimmed,
-    token,
-    requestedAt: new Date().toISOString(),
-  };
-  saveAccount(account);
-  if (typeof console !== "undefined") {
-    const origin = typeof location !== "undefined" ? location.origin : "http://127.0.0.1:43123";
-    console.info("[sessions] Password reset link (mock):", `${origin}/reset-password?token=${encodeURIComponent(token)}`);
-  }
+  const { sendPasswordReset } = await import("./supabaseAuth.js");
+  await sendPasswordReset(trimmed);
   return { pendingEmail: trimmed };
 }
 

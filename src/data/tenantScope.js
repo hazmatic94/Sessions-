@@ -10,6 +10,7 @@ export const TENANT_LOCAL_PREFIXES = [
   "sessions.appointments",
   "sessions.blockedTimes",
   "sessions.shiftRepeats",
+  "sessions.calendarStaff",
 ];
 
 export function activeTenantId() {

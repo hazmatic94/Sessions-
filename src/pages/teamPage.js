@@ -23,7 +23,8 @@ import { renderAddTeamMemberDrawer, renderTeamMemberProfileDrawer, setupTeamMemb
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 import { TEAM } from "/src/data/team.js?v=add1";
 import { tenantLocalKey } from "/src/data/tenantScope.js";
-import { loadShiftWeek, shiftLabel, tintMemberAvatar, writeShiftDay } from "/src/pages/shiftStore.js";
+import { loadShiftWeek, shiftLabel, tintMemberAvatar } from "/src/pages/shiftStore.js";
+import { saveShiftDay } from "/src/data/team.js";
 
 const navOptions = {
   href: "/",
@@ -510,7 +511,7 @@ function closeRepeatEdit() {
   setRepeatOpen(false);
 }
 
-function saveRepeatEdit() {
+async function saveRepeatEdit() {
   const { host } = repeatNodes();
   const name = host?.dataset.repeatMember || "";
   if (!host || !canEditMemberShifts(name)) return;
@@ -522,17 +523,21 @@ function saveRepeatEdit() {
   store[name] = { days };
   writeRepeatStore(store);
   const dates = weekDates();
-  days.forEach((day, index) => {
-    const range = day.ranges[0];
+  for (let index = 0; index < days.length; index += 1) {
+    const range = days[index].ranges[0];
     const block = range ? { kind: "shift", start: range[0], end: range[1] } : { kind: "closed" };
-    writeShiftDay(name, index, block);
+    try {
+      await saveShiftDay(name, index, block);
+    } catch {
+      return;
+    }
     const html = renderShiftCell(block, index, true, dates[index]);
     document.querySelectorAll(`[data-shift-member="${CSS.escape(name)}"] [data-shift-day="${CSS.escape(String(index))}"]`).forEach((target) => {
       const fresh = document.createElement("div");
       fresh.innerHTML = html;
       target.replaceWith(fresh.firstElementChild);
     });
-  });
+  }
   showShiftToast();
   closeRepeatEdit();
 }
@@ -990,12 +995,16 @@ function openMemberShiftMenu(button) {
   syncShiftSheetClass();
 }
 
-function clearMemberShifts(name) {
+async function clearMemberShifts(name) {
   if (!canEditMemberShifts(name)) return;
   const dates = weekDates();
   for (let index = 0; index < dates.length; index += 1) {
     const block = { kind: "closed" };
-    writeShiftDay(name, index, block);
+    try {
+      await saveShiftDay(name, index, block);
+    } catch {
+      return;
+    }
     const html = renderShiftCell(block, index, true, dates[index]);
     document.querySelectorAll(`[data-shift-member="${CSS.escape(name)}"] [data-shift-day="${CSS.escape(String(index))}"]`).forEach((target) => {
       const fresh = document.createElement("div");
@@ -1176,11 +1185,15 @@ function closeShiftEdit() {
   shiftEditCell = null;
 }
 
-function commitShift(cell, block) {
+async function commitShift(cell, block) {
   const name = cell.closest("[data-shift-member]")?.dataset.shiftMember;
-  if (!name || !canEditMemberShifts(name)) return;
+  if (!name || !canEditMemberShifts(name)) return false;
   const dayIndex = Number(cell.dataset.shiftDay);
-  writeShiftDay(name, dayIndex, block);
+  try {
+    await saveShiftDay(name, dayIndex, block);
+  } catch {
+    return false;
+  }
   const html = renderShiftCell(block, dayIndex, canEditMemberShifts(name), weekDates()[dayIndex]);
   document.querySelectorAll(`[data-shift-member="${CSS.escape(name)}"] [data-shift-day="${CSS.escape(String(dayIndex))}"]`).forEach((target) => {
     const fresh = document.createElement("div");
@@ -1188,6 +1201,7 @@ function commitShift(cell, block) {
     target.replaceWith(fresh.firstElementChild);
   });
   showShiftToast();
+  return true;
 }
 
 function applyShiftEdit(kind) {

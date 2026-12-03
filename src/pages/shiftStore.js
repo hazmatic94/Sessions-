@@ -180,7 +180,13 @@ export function shiftOn(name, dateValue) {
 export function outsideQuarters(block, hour) {
   const quarters = [0, 15, 30, 45];
   if (!block || block.kind === "closed" || block.kind === "empty") return quarters;
-  if (block.kind === "time-off") return [];
+  if (block.kind === "time-off") {
+    if (block.start == null || block.end == null) return quarters;
+    return quarters.filter((minute) => {
+      const at = hour * 60 + minute;
+      return at >= block.start && at < block.end;
+    });
+  }
   if (block.kind !== "shift") return quarters;
   return quarters.filter((minute) => {
     const at = hour * 60 + minute;
