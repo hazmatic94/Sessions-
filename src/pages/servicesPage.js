@@ -97,7 +97,7 @@ export function renderServicesPage() {
         <div class="home-shell__rail" id="rail"></div>
         <main class="home-shell__main">
           ${renderPageWrapper({
-            content: `<div class="services-page">${renderServicesHeader(services.length)}${renderSessionsFilterBar({
+            content: `<div class="services-page list-page">${renderServicesHeader(services.length)}${renderSessionsFilterBar({
               placeholder: "Search services",
               name: "service-search",
               sortLabel: "Name (A-Z)",

@@ -81,7 +81,12 @@ export function renderSessionsSelector({
     .filter(Boolean)
     .join(" ");
 
-  return `<div ${attrs}><h3 class="sessions-selector__title">${escapeHtml(resolved.name)}</h3>${resolved.duration ? `<p class="sessions-selector__duration">${escapeHtml(resolved.duration)}</p>` : ""}<div class="sessions-selector__trailing"><span class="sessions-selector__price">${escapeHtml(resolved.priceLabel)}</span></div></div>`;
+  const durationHtml = resolved.duration
+    ? `<p class="sessions-selector__duration"><img class="sessions-selector__duration-icon" src="/assets/IconTime.svg" width="16" height="16" alt="" aria-hidden="true" /><span>${escapeHtml(resolved.duration)}</span></p>`
+    : "";
+  const trailing = `<div class="sessions-selector__trailing"><span class="sessions-selector__price">${escapeHtml(resolved.priceLabel)}</span><img class="sessions-selector__chevron" src="/assets/IconCehvronRight.svg" width="20" height="20" alt="" aria-hidden="true" /></div>`;
+
+  return `<div ${attrs}><h3 class="sessions-selector__title">${escapeHtml(resolved.name)}</h3>${durationHtml}${trailing}</div>`;
 }
 
 export function renderSessionsSelectorList(selectors = [], { className = "" } = {}) {

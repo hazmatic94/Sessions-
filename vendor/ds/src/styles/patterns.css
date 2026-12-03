@@ -484,6 +484,11 @@
   transform: translateX(100%);
 }
 
+.sessions-surface-scrim[data-sessions-notifications-scrim],
+.sessions-surface-drawer[data-sessions-notifications-surface] {
+  z-index: 80;
+}
+
 .sessions-surface-drawer [data-sessions-client-profile-body] {
   flex: 1 1 auto;
   min-height: 0;
@@ -883,7 +888,7 @@
   }
 
   [data-sessions-add-client] .sessions-add-client__actions {
-    padding: var(--spacing-32) 24px 32px;
+    padding: var(--form-section-gap, 42px) var(--spacing-24) var(--form-pad, var(--spacing-32));
   }
 }
 
@@ -1595,7 +1600,7 @@
 
 .sessions-page-header__text {
   display: grid;
-  gap: var(--spacing-4);
+  gap: var(--spacing-8);
 }
 
 .sessions-page-header__title {
@@ -2855,6 +2860,10 @@
   width: 100%;
 }
 
+.sessions-client-row__surface {
+  display: contents;
+}
+
 .sessions-client-row {
   display: flex;
   align-items: center;
@@ -2904,6 +2913,17 @@
   letter-spacing: var(--text-body-b1-letter-spacing);
 }
 
+.sessions-client-row__hint {
+  margin: 0;
+  min-width: 0;
+  color: var(--black-50);
+  font-family: var(--font);
+  font-size: var(--text-body-14);
+  font-weight: var(--text-body-weight);
+  line-height: var(--text-body-line-height);
+  letter-spacing: var(--text-body-letter-spacing);
+}
+
 .sessions-client-row__email {
   margin: 0;
   min-width: 0;
@@ -2942,7 +2962,9 @@
 .sessions-list {
   display: grid;
   column-gap: var(--spacing-12);
+  row-gap: var(--spacing-8);
   width: 100%;
+  overflow: visible;
 }
 
 .sessions-list__row {
@@ -2952,13 +2974,62 @@
   column-gap: var(--spacing-12);
   align-items: center;
   box-sizing: border-box;
-  padding: var(--spacing-24);
-  border-bottom: var(--border-width-default) solid var(--color-border-subtle);
+  margin: 0;
+  padding: 14px 20px;
+  border: var(--border-width-default) solid transparent;
+  border-radius: var(--spacing-8);
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  transform: scale(1);
+  transform-origin: center center;
+  transition:
+    background-color var(--motion-base) var(--ease-emphasized),
+    border-color var(--motion-base) var(--ease-emphasized),
+    transform var(--motion-base) var(--ease-emphasized),
+    box-shadow var(--motion-base) var(--ease-emphasized);
 }
 
-.sessions-list__row:not(.sessions-list__head):hover,
-.sessions-list__row.is-selected {
-  background: var(--color-surface-hover);
+.sessions-list__row:not(.sessions-list__head) {
+  position: relative;
+  z-index: 0;
+  min-height: calc(var(--avatar-size-sm) + 28px);
+}
+
+.sessions-list__row:not(.sessions-list__head):hover {
+  z-index: 1;
+  background: var(--black-500);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--black-900) 40%, transparent);
+  transform: scale(1.012);
+}
+
+.sessions-list__row:not(.sessions-list__head):active {
+  z-index: 1;
+  background: var(--black-400);
+  transform: scale(1.006);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sessions-list__row {
+    transition:
+      background-color var(--motion-fast) var(--ease-out),
+      border-color var(--motion-fast) var(--ease-out);
+  }
+
+  .sessions-list__row:not(.sessions-list__head):hover,
+  .sessions-list__row:not(.sessions-list__head):active {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+.sessions-list__row.is-selected,
+.sessions-list__row:not(.sessions-list__head).is-selected {
+  background: var(--black-500);
+}
+
+.sessions-list__row.is-selected:hover {
+  background: var(--black-400);
 }
 
 .sessions-list__person {
@@ -2969,12 +3040,24 @@
 }
 
 .sessions-list__head {
-  color: var(--joker-white-50);
+  min-height: 0;
+  margin-bottom: var(--spacing-8);
+  padding: var(--spacing-12) 20px;
+  border: 0;
+  border-bottom: var(--border-width-default) solid var(--color-border-subtle);
+  border-radius: 0;
+  color: var(--black-50);
   font-family: var(--font);
   font-size: var(--text-body-14);
   font-weight: var(--text-body-weight);
   line-height: var(--text-body-line-height);
   letter-spacing: var(--text-body-letter-spacing);
+  background: transparent;
+}
+
+.sessions-list__head:hover,
+.sessions-list__head:active {
+  background: transparent;
 }
 
 .sessions-client-list {

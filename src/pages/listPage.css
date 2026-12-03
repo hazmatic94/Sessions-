@@ -1,0 +1,59 @@
+/* Clients / Services / Team list layout spacing (title → filter → table). */
+.home-shell__main:has(.list-page) {
+  display: flex;
+  flex-direction: column;
+}
+
+.page-wrapper:has(.list-page) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding-top: var(--spacing-32);
+}
+
+.clients-page.list-page,
+.services-page.list-page,
+.team-page.list-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+}
+
+.list-page > .page-title {
+  margin-bottom: var(--spacing-32);
+}
+
+.list-page > .sessions-filter-bar {
+  margin-bottom: var(--spacing-24);
+}
+
+.list-page > .sessions-filter-bar[hidden],
+.list-page [data-team-panel][hidden] {
+  display: none !important;
+}
+
+.list-page [data-team-panel="members"]:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.list-page [data-team-panel="shifts"]:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.list-page .clients-results,
+.list-page .services-results,
+.list-page .team-results {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding-bottom: var(--spacing-24);
+}

@@ -444,8 +444,9 @@
   overflow: visible;
 }
 
-[data-sessions-settings-edit] .sessions-add-client__actions {
+.sessions-surface-drawer.is-sessions-inner-page[data-sessions-settings-edit] .sessions-add-client__actions {
   margin-top: 0;
+  background: transparent;
 }
 
 [data-sessions-settings-edit] .settings-edit__names {
@@ -586,19 +587,24 @@
   }
 
   [data-sessions-settings-edit] .sessions-surface {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
     width: 100%;
     max-width: none;
     min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: hidden;
     border-left: 0;
     background: var(--black-900);
   }
 
-  [data-sessions-settings-edit] .sessions-notifications {
-    flex: 0 0 auto;
-    overflow: visible;
-    padding: var(--form-pad) var(--form-pad) 0;
+  [data-sessions-settings-edit] .sessions-surface > .sessions-notifications {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: var(--spacing-24) var(--spacing-24) 0;
+    -webkit-overflow-scrolling: touch;
   }
 
   [data-sessions-settings-edit] .sessions-add-client__nav {
@@ -607,8 +613,11 @@
     justify-content: space-between;
   }
 
-  [data-sessions-settings-edit] .sessions-add-client__actions {
-    padding: var(--form-pad);
+  .sessions-surface-drawer.is-sessions-inner-page[data-sessions-settings-edit] .sessions-surface > .sessions-add-client__actions {
+    flex: 0 0 auto;
+    margin-top: 0;
+    padding: var(--form-section-gap) var(--spacing-24) var(--form-pad);
+    background: transparent;
   }
 
   .settings-card__row-inner {

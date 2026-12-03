@@ -19,7 +19,7 @@ import { renderSessionsTeamList, setupSessionsTeamLists } from "/ds/src/componen
 import { renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
 import { refreshMobileSheetMenus, setupMobileSheetMenus } from "/src/components/mobileSheet.js";
-import { renderAddTeamMemberDrawer, renderTeamMemberProfileDrawer, setupTeamMemberProfiles } from "/src/components/teamMemberProfile.js?v=email1";
+import { renderAddTeamMemberDrawer, renderTeamMemberProfileDrawer, setupTeamMemberProfiles } from "/src/components/teamMemberProfile.js?v=profile1";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 import { TEAM } from "/src/data/team.js?v=add1";
 import { tenantLocalKey } from "/src/data/tenantScope.js";
@@ -96,6 +96,18 @@ function renderTeamHeader() {
     titleExtra: renderSessionsChip({ label: String(TEAM.length), className: "sessions-chip--count" }),
     actions: `${renderSecondaryButton({ label: "Shifts" }).replace("<button ", '<button data-team-view-toggle ')}${renderPrimaryButton({ label: "Add", icon: "plus" }).replace("<button ", '<button data-sessions-add-team-open ')}`,
   });
+}
+
+function renderTeamResults(shown, total) {
+  const text = shown ? `Viewing 1 – ${shown} of ${total} team members` : "Viewing 0 team members";
+  return `<p class="team-results">${text}</p>`;
+}
+
+function refreshTeamResults(root) {
+  const results = root.querySelector(".team-results");
+  if (!results) return;
+  const shown = root.querySelectorAll(".sessions-team-list__row:not(.sessions-team-list__head):not([hidden])").length;
+  results.textContent = shown ? `Viewing 1 – ${shown} of ${TEAM.length} team members` : "Viewing 0 team members";
 }
 
 function weekDates(from = new Date()) {
@@ -547,12 +559,12 @@ export function renderTeamPage() {
         <div class="home-shell__rail" id="rail"></div>
         <main class="home-shell__main">
           ${renderPageWrapper({
-            content: `<div class="team-page" data-team-view="members">${renderTeamHeader()}<div data-team-panel="members">${renderSessionsFilterBar({
+            content: `<div class="team-page list-page" data-team-view="members">${renderTeamHeader()}${renderSessionsFilterBar({
               placeholder: "Search team members",
               name: "team-search",
               sortLabel: "Custom order",
               sortOptions: TEAM_SORTS,
-            })}${renderSessionsTeamList({ rows: TEAM })}</div>${renderShifts()}</div>`,
+            })}<div data-team-panel="members">${renderSessionsTeamList({ rows: TEAM })}${renderTeamResults(TEAM.length, TEAM.length)}</div>${renderShifts()}</div>`,
           })}
         </main>
       </div>
@@ -628,6 +640,7 @@ function applyTeamQuery(root, query) {
   root.querySelectorAll(".sessions-team-list__row:not(.sessions-team-list__head)").forEach((row) => {
     row.hidden = !teamRowMatches(row, query);
   });
+  refreshTeamResults(root);
 }
 
 function bindTeamSearch(root) {
@@ -689,6 +702,8 @@ function showTeamView(page, view) {
   page.querySelectorAll("[data-team-panel]").forEach((panel) => {
     panel.hidden = panel.dataset.teamPanel !== page.dataset.teamView;
   });
+  const filter = page.querySelector(":scope > .sessions-filter-bar");
+  if (filter) filter.hidden = page.dataset.teamView !== "members";
   page.querySelector(".sessions-page-header__title").textContent = copy.title;
   page.querySelector(".sessions-page-header__body").textContent = copy.body;
   const toggle = page.querySelector("[data-team-view-toggle] .sessions-button__label");

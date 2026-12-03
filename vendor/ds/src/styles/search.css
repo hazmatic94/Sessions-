@@ -52,15 +52,19 @@
   background: transparent;
   color: inherit;
   font-family: var(--font);
-  font-size: var(--text-body-14);
-  font-weight: var(--text-body-weight);
-  line-height: var(--text-body-line-height);
-  letter-spacing: var(--text-body-letter-spacing);
+  font-size: var(--text-body-b1);
+  font-weight: var(--text-body-b1-weight);
+  line-height: var(--text-body-b1-line-height);
+  letter-spacing: var(--text-body-b1-letter-spacing);
   outline: none;
 }
 
 .sessions-search__field::placeholder {
   color: var(--input-placeholder-text);
+  font-size: var(--text-body-14);
+  font-weight: var(--text-body-weight);
+  line-height: var(--text-body-line-height);
+  letter-spacing: var(--text-body-letter-spacing);
 }
 
 .sessions-search__field::-webkit-search-decoration,

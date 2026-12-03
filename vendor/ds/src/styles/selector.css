@@ -10,7 +10,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--spacing-24);
-  row-gap: var(--spacing-4);
+  row-gap: var(--spacing-8);
   align-items: center;
   width: 100%;
   margin: 0;
@@ -58,8 +58,11 @@
 }
 
 .sessions-selector__duration {
+  display: inline-flex;
   grid-column: 1;
   grid-row: 2;
+  align-items: center;
+  gap: var(--spacing-4);
   margin: 0;
   min-width: 0;
   color: var(--black-50);
@@ -70,14 +73,56 @@
   letter-spacing: var(--text-body-b1-letter-spacing);
 }
 
+.sessions-selector__duration > span {
+  display: block;
+  line-height: var(--text-body-b1-line-height);
+}
+
+.sessions-selector__duration-icon {
+  flex-shrink: 0;
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  opacity: 0.45;
+  object-fit: contain;
+  transform: translateY(1px);
+}
+
 .sessions-selector__trailing {
-  display: grid;
+  position: relative;
+  display: flex;
   grid-column: 2;
   grid-row: 1 / span 2;
-  align-self: start;
+  align-self: center;
   align-items: center;
-  justify-items: end;
   justify-self: end;
+}
+
+.sessions-selector__chevron {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+.sessions-selector:hover .sessions-selector__chevron,
+.sessions-selector--hover .sessions-selector__chevron,
+.sessions-selector:focus-visible .sessions-selector__chevron {
+  opacity: 0.55;
+}
+
+.sessions-selector:hover .sessions-selector__price,
+.sessions-selector--hover .sessions-selector__price,
+.sessions-selector:focus-visible .sessions-selector__price {
+  transform: translateX(calc((20px + var(--spacing-4)) * -1));
 }
 
 .sessions-selector:not(:has(.sessions-selector__duration)) .sessions-selector__trailing {
@@ -92,4 +137,6 @@
   line-height: var(--text-body-b1-line-height);
   letter-spacing: var(--text-body-b1-letter-spacing);
   white-space: nowrap;
+  transform: translateX(0);
+  transition: transform var(--motion-fast) var(--ease-out);
 }

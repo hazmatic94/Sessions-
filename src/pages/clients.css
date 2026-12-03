@@ -1,7 +1,6 @@
 .clients-page {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-24);
 }
 
 .clients-page .sessions-chip--count {
@@ -12,9 +11,6 @@
   color: var(--joker-white-50);
 }
 
-.clients-page > .sessions-filter-bar {
-  margin-bottom: calc(var(--spacing-24) * -1);
-}
 
 
 @media (max-width: 1200px) {
@@ -48,7 +44,7 @@
   }
 
   .clients-page .sessions-client-list__row {
-    padding-inline: 0;
+    padding-inline: var(--spacing-12);
   }
 
   .clients-page .sessions-client-list__row > :nth-child(n + 2) {

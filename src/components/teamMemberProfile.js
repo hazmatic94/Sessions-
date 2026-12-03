@@ -1,12 +1,18 @@
 import { renderSessionsAvatarEdit, setupSessionsAvatarEdits } from "/ds/src/components/avatar/avatar.js";
-import { renderGhostButton, renderSessionsButton } from "/ds/src/components/button/button.js";
+import { renderGhostButton, renderSecondaryButton, renderSessionsButton } from "/ds/src/components/button/button.js";
 import { renderSessionsClientCard } from "/ds/src/components/cards/clientCard.js";
 import { renderSessionsClientForm, syncSessionsAddClientScrollCues } from "/ds/src/components/patterns/addClient.js?v=slide1";
 import { sessionsAsset } from "/ds/src/assetBase.js";
 import { renderSessionsPageHeader } from "/ds/src/components/patterns/pageHeader.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 import { appendTeamMember } from "/src/data/team.js?v=add1";
-import { tintMemberAvatar } from "/src/pages/shiftStore.js";
+import {
+  formatShiftWeekTotal,
+  memberColor,
+  memberWeekDays,
+  memberWeekMinutes,
+  tintMemberAvatar,
+} from "/src/pages/shiftStore.js";
 import { prefersReducedSurfaceMotion, runSurfaceStepTransition } from "/ds/src/components/patterns/surfaceSteps.js";
 import { renderSessionsSurface } from "/ds/src/components/patterns/surface.js";
 import { escapeHtml } from "/ds/src/utils.js";
@@ -23,6 +29,69 @@ function splitPhone(phone = "") {
 }
 
 const TEAM_PERMISSION_ROLES = ["Workspace Owner", "No Access"];
+
+const ROLE_HINTS = {
+  "Workspace Owner": "Full access to workspace settings and team.",
+  "No Access": "Cannot manage bookings or team settings.",
+};
+
+function teamRoleLabel(role = "") {
+  return role === "Workspace Owner" ? "Workspace Owner" : "No Access";
+}
+
+function renderTeamProfileMeta(member) {
+  const role = teamRoleLabel(member.role);
+  const hint = ROLE_HINTS[role];
+  const colour = member.color || memberColor(member.name);
+
+  return `<dl class="sessions-client-profile__list sessions-team-profile__meta"><div class="sessions-team-profile__fact"><dt>Phone</dt><dd>${escapeHtml(member.phone || "—")}</dd></div><div class="sessions-team-profile__fact"><dt>Permission</dt><dd><span class="sessions-team-profile__role">${escapeHtml(role)}</span>${hint ? `<span class="sessions-team-profile__hint">${escapeHtml(hint)}</span>` : ""}</dd></div><div class="sessions-team-profile__fact sessions-team-profile__fact--colour"><dt>Calendar colour</dt><dd><span class="sessions-team-profile__colour" style="--sessions-team-colour: ${escapeHtml(colour)}" role="img" aria-label="Calendar colour"></span></dd></div></dl>`;
+}
+
+function renderTeamProfileSchedule(member) {
+  const days = memberWeekDays(member.name);
+  const total = formatShiftWeekTotal(memberWeekMinutes(member.name));
+  const rows = days
+    .map(
+      (row) =>
+        `<li class="sessions-team-profile__day"><span class="sessions-team-profile__day-name">${escapeHtml(row.day)}</span><span class="sessions-team-profile__day-hours">${escapeHtml(row.label)}</span></li>`,
+    )
+    .join("");
+  const viewShifts = renderSecondaryButton({ label: "View shifts", fullWidth: true }).replace(
+    "<button ",
+    '<button type="button" data-sessions-team-profile-shifts ',
+  );
+
+  return `<section class="sessions-client-profile__list sessions-team-profile__schedule" aria-labelledby="sessions-team-profile-schedule-title"><div class="sessions-team-profile__schedule-head"><h2 class="sessions-team-profile__schedule-title" id="sessions-team-profile-schedule-title">This week</h2><p class="sessions-team-profile__schedule-total">${escapeHtml(total)} scheduled</p></div><ul class="sessions-team-profile__days">${rows}</ul><div class="sessions-team-profile__schedule-action">${viewShifts}</div></section>`;
+}
+
+function switchToTeamShifts(root, memberName = "") {
+  const page = root.querySelector(".team-page");
+  if (!page) return;
+  page.dataset.teamView = "shifts";
+  page.querySelectorAll("[data-team-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.teamPanel !== "shifts";
+  });
+  page.querySelector(":scope > .sessions-filter-bar")?.setAttribute("hidden", "");
+  page.querySelector(".sessions-page-header__title").textContent = "Scheduled shifts";
+  page.querySelector(".sessions-page-header__body").textContent = "Set when your team can be booked.";
+  const toggle = page.querySelector("[data-team-view-toggle] .sessions-button__label");
+  if (toggle) toggle.textContent = "Team";
+  if (!memberName) return;
+  const item = root.querySelector(`.team-shifts-mobile__item[data-shift-member="${CSS.escape(memberName)}"]`);
+  if (!item) return;
+  root.querySelectorAll(".team-shifts-mobile__item.is-open").forEach((other) => {
+    other.classList.remove("is-open");
+    const panel = other.querySelector(".team-shifts-mobile__panel");
+    if (panel) panel.hidden = true;
+    other.querySelector(".team-shifts-mobile__trigger")?.setAttribute("aria-expanded", "false");
+  });
+  const panel = item.querySelector(".team-shifts-mobile__panel");
+  if (!panel) return;
+  panel.hidden = false;
+  item.classList.add("is-open");
+  item.querySelector(".team-shifts-mobile__trigger")?.setAttribute("aria-expanded", "true");
+  item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
 
 function renderRoleSelect(selected = "", id = "edit-team-role") {
   const value = TEAM_PERMISSION_ROLES.includes(selected) ? selected : TEAM_PERMISSION_ROLES[0];
@@ -98,8 +167,6 @@ function renderProfileNav() {
 }
 
 export function renderTeamMemberProfile(member) {
-  const meta = `<div class="sessions-client-profile__list sessions-team-profile__meta"><p>${escapeHtml(member.phone)}</p><p>${escapeHtml(member.role)}</p></div>`;
-
   const card = renderSessionsClientCard({
     name: member.name,
     email: member.email,
@@ -112,7 +179,7 @@ export function renderTeamMemberProfile(member) {
     'sessions-client-card__edit" data-sessions-team-profile-edit',
   );
 
-  return `<div class="sessions-client-profile sessions-team-profile"><div class="sessions-client-profile__header">${renderProfileNav()}</div>${card}${meta}</div>`;
+  return `<div class="sessions-client-profile sessions-team-profile"><div class="sessions-client-profile__header">${renderProfileNav()}</div>${card}${renderTeamProfileMeta(member)}${renderTeamProfileSchedule(member)}</div>`;
 }
 
 function renderAddTeamMemberSurface() {
@@ -402,6 +469,16 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
     if (event.target.closest("[data-sessions-team-profile-edit]")) {
       event.preventDefault();
       if (currentMember) swapProfileView(renderTeamMemberEdit(currentMember), "forward");
+      return;
+    }
+
+    if (event.target.closest("[data-sessions-team-profile-shifts]")) {
+      event.preventDefault();
+      const name = currentMember?.name || "";
+      setTeamProfileOpen(root, false);
+      currentMember = null;
+      currentRow = null;
+      switchToTeamShifts(root, name);
       return;
     }
 

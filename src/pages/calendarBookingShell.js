@@ -58,12 +58,13 @@ export function renderBookingStepActionsFooter({
 }
 
 /**
- * @param {{ backTo?: string | false, title?: string, body: string, footer?: string }} options
+ * @param {{ backTo?: string | false, title?: string, subtitle?: string, body: string, footer?: string }} options
  */
-export function renderBookingStep({ backTo, title = "", body, footer = "" }) {
+export function renderBookingStep({ backTo, title = "", subtitle = "", body, footer = "" }) {
   const nav = backTo !== false ? renderBookingStepNav({ backTo }) : "";
-  const titleHtml = title
-    ? `<h2 class="calendar-booking-step__title">${escapeHtml(title)}</h2>`
-    : "";
-  return `<div class="calendar-booking-step"><div class="calendar-booking-step__scroll">${nav}${titleHtml}${body}</div>${footer}</div>`;
+  const intro =
+    title || subtitle
+      ? `<div class="calendar-booking-step__intro">${title ? `<h2 class="calendar-booking-step__title">${escapeHtml(title)}</h2>` : ""}${subtitle ? `<p class="calendar-booking-step__subtitle">${escapeHtml(subtitle)}</p>` : ""}</div>`
+      : "";
+  return `<div class="calendar-booking-step"><div class="calendar-booking-step__scroll">${nav}${intro}<div class="calendar-booking-step__body">${body}</div></div>${footer}</div>`;
 }

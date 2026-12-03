@@ -65,11 +65,13 @@ export function renderSessionsClientRow({
     avatarInitial,
   });
 
+  const body = `<span class="sessions-client-row__surface">${content}</span>`;
+
   if (href) {
-    return `<a class="${classes}" href="${escapeHtml(href)}">${content}</a>`;
+    return `<a class="${classes}" href="${escapeHtml(href)}">${body}</a>`;
   }
 
-  return `<button class="${classes}" type="button">${content}</button>`;
+  return `<button class="${classes}" type="button">${body}</button>`;
 }
 
 export function renderSessionsClientRowList(rows = [], { className = "" } = {}) {

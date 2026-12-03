@@ -69,7 +69,10 @@
 
 .sessions-input__field::placeholder {
   color: var(--input-placeholder-text);
+  font-size: var(--text-body-14);
   font-weight: var(--input-placeholder-font-weight);
+  line-height: var(--text-body-line-height);
+  letter-spacing: var(--text-body-letter-spacing);
 }
 
 .sessions-input__icon {

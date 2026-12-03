@@ -65,6 +65,29 @@ const PANEL_LABELS = {
   tip: "Select tip",
 };
 
+const BOOKING_STEP_COPY = {
+  client: {
+    title: "Select a client",
+    subtitle: "Choose who this appointment is for.",
+  },
+  service: {
+    title: "Select a service",
+    subtitle: "Pick one or more services for this booking.",
+  },
+  time: {
+    title: "Select a time",
+    subtitle: "Choose a date and time that works.",
+  },
+  tip: {
+    title: "Select tip",
+    subtitle: "Add an optional tip before checkout.",
+  },
+  summary: {
+    title: "Review booking",
+    subtitle: "Confirm the details below.",
+  },
+};
+
 function filterClients(query) {
   const needle = query.trim().toLowerCase();
   const clients = listClientsForBooking();
@@ -103,27 +126,18 @@ function compactDuration(duration) {
     .replace(/(\d+)\s*min/gi, "$1min");
 }
 
-function serviceCardCatalog(index) {
-  return `<div class="calendar-service-card__actions"><button type="button" data-calendar-service-edit="${index}" aria-label="Edit"><img src="/assets/IconEdit.svg" width="20" height="20" alt="" /></button><span class="calendar-service-card__divider" aria-hidden="true"></span><button type="button" data-calendar-service-remove="${index}" aria-label="Delete"><img src="/assets/IconTrash.svg" width="20" height="20" alt="" /></button></div>`;
-}
-
 function serviceCardRemove(removeAttribute) {
   return `<button type="button" class="calendar-booking-summary__remove" ${removeAttribute} aria-label="Remove"><img src="/assets/IconClose.svg" width="16" height="16" alt="" /></button>`;
 }
 
-function selectorWithActions(card, actions) {
-  return card.replace('<div class="sessions-selector__trailing">', `<div class="sessions-selector__trailing">${actions}`);
-}
-
 function renderServiceCard(service, index, selected = false) {
-  const card = renderSessionsSelector({
+  return renderSessionsSelector({
     id: String(index),
     name: service.name,
     duration: compactDuration(service.duration),
     priceLabel: formatServicePrice(service.priceType, service.price),
     selected,
   }).replace("data-sessions-selector", `data-sessions-selector data-calendar-service-pick="${index}"`);
-  return selectorWithActions(card, serviceCardCatalog(index));
 }
 
 function renderServiceList(selected = new Set()) {
@@ -135,7 +149,7 @@ function renderServiceList(selected = new Set()) {
 function renderServicePanel() {
   const add = renderSessionsButton({
     variant: "secondary",
-    label: "Create new",
+    label: "Add new service",
     icon: "plus",
   }).replace("<button ", '<button data-calendar-booking-service-add ');
   const next = renderSessionsButton({
@@ -147,7 +161,8 @@ function renderServicePanel() {
 
   return `<div class="calendar-client-picker__panel sessions-surface-step-panel" data-calendar-booking-service-panel hidden>${renderBookingStep({
     backTo: "client",
-    title: "Select a service",
+    title: BOOKING_STEP_COPY.service.title,
+    subtitle: BOOKING_STEP_COPY.service.subtitle,
     body,
   })}</div>`;
 }
@@ -412,7 +427,8 @@ function renderTipPanel() {
   });
   return `<div class="calendar-client-picker__panel sessions-surface-step-panel" data-calendar-booking-tip-panel hidden>${renderBookingStep({
     backTo: "summary",
-    title: "Select tip",
+    title: BOOKING_STEP_COPY.tip.title,
+    subtitle: BOOKING_STEP_COPY.tip.subtitle,
     body: '<div data-calendar-tip-host></div>',
     footer,
   })}</div>`;
@@ -434,6 +450,8 @@ function renderSummaryPanel() {
 
   return `<div class="calendar-client-picker__panel sessions-surface-step-panel" data-calendar-booking-summary-panel hidden>${renderBookingStep({
     backTo: "summary-prev",
+    title: BOOKING_STEP_COPY.summary.title,
+    subtitle: BOOKING_STEP_COPY.summary.subtitle,
     body: '<div class="calendar-booking-summary__body" data-calendar-booking-summary-host></div>',
     footer,
   })}</div>`;
@@ -458,7 +476,8 @@ function renderListPanel() {
 
   return `<div class="calendar-client-picker__panel sessions-surface-step-panel is-step-active" data-calendar-client-picker-list-panel>${renderBookingStep({
     backTo: "close",
-    title: "Select a client",
+    title: BOOKING_STEP_COPY.client.title,
+    subtitle: BOOKING_STEP_COPY.client.subtitle,
     body,
   })}</div>`;
 }

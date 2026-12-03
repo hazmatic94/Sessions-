@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Slide out · Sessions</title>
+    <link rel="stylesheet" href="/ds/src/styles/fonts.css" />
+    <link rel="stylesheet" href="/ds/src/styles/globals.css" />
+    <link rel="stylesheet" href="/ds/src/styles/navigation.css" />
+    <link rel="stylesheet" href="/ds/src/styles/avatar.css" />
+    <link rel="stylesheet" href="/ds/src/styles/button.css" />
+    <link rel="stylesheet" href="/ds/src/styles/chip.css" />
+    <link rel="stylesheet" href="/ds/src/styles/search.css?v=ph14" />
+    <link rel="stylesheet" href="/ds/src/styles/menu.css" />
+    <link rel="stylesheet" href="/ds/src/styles/checkbox.css" />
+    <link rel="stylesheet" href="/ds/src/styles/tabs.css" />
+    <link rel="stylesheet" href="/ds/src/styles/input.css?v=ph14" />
+    <link rel="stylesheet" href="/ds/src/styles/modal.css" />
+    <link rel="stylesheet" href="/ds/src/styles/patterns.css?v=cta42" />
+    <link rel="stylesheet" href="/ds/src/styles/card.css" />
+    <link rel="stylesheet" href="/ds/src/styles/notification.css" />
+    <link rel="stylesheet" href="/ds/src/styles/selector.css?v=clockchev3" />
+    <link rel="stylesheet" href="/src/components/pageWrapper.css" />
+    <link rel="stylesheet" href="/src/pages/home.css?v=settcta1" />
+    <link rel="stylesheet" href="/src/pages/team.css?v=profile1" />
+    <link rel="stylesheet" href="/src/pages/calendar.css?v=blockmob1" />
+    <link rel="stylesheet" href="/src/pages/services.css?v=fill2" />
+    <link rel="stylesheet" href="/src/pages/settings.css?v=settcta1" />
+    <link rel="stylesheet" href="/src/pages/drawerBoard.css" />
+  </head>
+  <body class="drawer-frame">
+    <div id="app"></div>
+    <script type="module">
+      import { mountDrawerFrame } from "/src/pages/drawerBoard.js?v=gallery5";
+
+      const id = new URLSearchParams(location.search).get("id");
+      mountDrawerFrame(document.querySelector("#app"), id);
+    </script>
+  </body>
+</html>

@@ -93,6 +93,45 @@ export function shiftLabel(block) {
   return `${compactClock(block.start)} - ${compactClock(block.end)}`;
 }
 
+const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+export function dayBlockLabel(block) {
+  if (!block || block.kind === "empty") return "Not set";
+  if (block.kind === "closed") return "Not working";
+  if (block.kind === "time-off") return "Time off";
+  if (block.kind === "shift") return shiftLabel(block);
+  return String(block.kind);
+}
+
+export function memberWeekDays(name) {
+  const days = loadShiftWeek()[name];
+  if (!Array.isArray(days)) return [];
+  return days.map((block, index) => ({
+    day: WEEKDAY_SHORT[index] || "",
+    label: dayBlockLabel(block),
+  }));
+}
+
+export function memberWeekMinutes(name) {
+  const days = loadShiftWeek()[name];
+  if (!Array.isArray(days)) return 0;
+  return days.reduce((sum, block) => {
+    if (block?.kind !== "shift") return sum;
+    let delta = block.end - block.start;
+    if (delta < 0) delta += 24 * 60;
+    return sum + delta;
+  }, 0);
+}
+
+export function formatShiftWeekTotal(minutes) {
+  if (!minutes) return "0h";
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hours && mins) return `${hours}h ${mins}m`;
+  if (hours) return `${hours}h`;
+  return `${mins}m`;
+}
+
 function compactClock(minutes) {
   const hour = Math.floor(minutes / 60);
   const mins = minutes % 60;

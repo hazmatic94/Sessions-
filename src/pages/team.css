@@ -1,11 +1,6 @@
 .team-page {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-24);
-}
-
-.team-page [data-team-panel="members"] > .sessions-filter-bar {
-  margin-bottom: calc(var(--spacing-24) * -1);
 }
 
 .team-page .sessions-chip--count {
@@ -19,7 +14,17 @@
 .team-page [data-team-panel="members"]:not([hidden]) {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-24);
+}
+
+.team-results {
+  margin: 0;
+  color: var(--black-50);
+  font-family: var(--font);
+  font-size: var(--text-body-b2);
+  font-weight: var(--text-body-b2-weight);
+  line-height: var(--text-body-b2-line-height);
+  letter-spacing: var(--text-body-b2-letter-spacing);
+  text-align: center;
 }
 
 .team-page[data-team-view="shifts"] .sessions-chip--count {
@@ -446,18 +451,6 @@
     display: none;
   }
 
-  .team-page .sessions-team-profile__meta {
-    margin-inline: 24px;
-    color: var(--black-50);
-    font-family: var(--font);
-    font-size: var(--text-body-14);
-    line-height: var(--text-body-line-height);
-  }
-
-  .team-page .sessions-team-profile__meta p {
-    margin: 0 0 var(--spacing-8);
-  }
-
 @media (min-width: 769px) {
   [data-sessions-client-profile] .sessions-client-profile__back,
   [data-sessions-client-profile] .sessions-client-edit__back,
@@ -804,6 +797,7 @@
 }
 
 .team-shift-edit .sessions-surface.team-shift-edit__surface {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -963,12 +957,12 @@
 
 .team-shift-edit__duration {
   margin: calc(var(--form-title-gap) - var(--form-section-gap)) 0 0;
-  color: var(--black-50);
+  color: var(--input-label-text);
   font-family: var(--font);
-  font-size: var(--text-body-b1);
-  font-weight: var(--text-body-b1-weight);
-  line-height: var(--text-body-b1-line-height);
-  letter-spacing: var(--text-body-b1-letter-spacing);
+  font-size: var(--text-body-14);
+  font-weight: var(--text-body-weight);
+  line-height: var(--text-body-line-height);
+  letter-spacing: var(--text-body-letter-spacing);
 }
 
 .team-shift-edit.sessions-surface-drawer.is-sessions-inner-page .sessions-modal__actions {
@@ -1032,6 +1026,16 @@
     padding: 0;
     border: 0;
     background: var(--black-900);
+  }
+
+  .team-shift-edit .sessions-scroll-cue--docked:not(.is-hidden) {
+    display: flex;
+    height: 72px;
+    min-height: 72px;
+    margin: 0;
+    overflow: visible;
+    background: linear-gradient(to bottom, transparent, var(--black-900) 92%);
+    pointer-events: none;
   }
 
   .team-shift-edit__page {
@@ -1241,7 +1245,7 @@
   }
 
   .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-avatar-edit {
-    margin-top: 0;
+    margin-top: var(--form-section-gap);
   }
 
   .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-add-client__form {
@@ -1255,8 +1259,132 @@
 }
 
 @media (max-width: 768px) {
+  .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-avatar-edit {
+    margin-top: var(--form-section-gap);
+  }
+
   [data-sessions-edit-team] .sessions-client-edit__nav .sessions-client-profile__close {
     display: none;
+  }
+}
+
+.sessions-team-profile__meta {
+  margin: 0;
+  gap: var(--spacing-16);
+  color: var(--black-50);
+  font-family: var(--font);
+  font-size: var(--text-body-14);
+  line-height: var(--text-body-line-height);
+}
+
+.sessions-team-profile__fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  margin: 0;
+}
+
+.sessions-team-profile__fact dt {
+  margin: 0;
+  color: var(--black-100);
+  font-size: var(--text-body-12);
+  font-weight: var(--text-body-weight);
+  line-height: var(--text-body-line-height);
+  letter-spacing: var(--text-body-letter-spacing);
+}
+
+.sessions-team-profile__fact dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  margin: 0;
+  color: var(--joker-white-50);
+}
+
+.sessions-team-profile__role {
+  font-size: var(--text-body-b1);
+  font-weight: var(--text-body-b1-medium-weight);
+  line-height: var(--text-body-b1-line-height);
+}
+
+.sessions-team-profile__hint {
+  color: var(--black-50);
+  font-size: var(--text-body-14);
+  font-weight: var(--text-body-weight);
+  line-height: var(--text-body-line-height);
+}
+
+.sessions-team-profile__colour {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 999px;
+  background: var(--sessions-team-colour, var(--black-200));
+}
+
+.sessions-team-profile__schedule-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-12);
+  width: 100%;
+}
+
+.sessions-team-profile__schedule-title {
+  margin: 0;
+  color: var(--joker-white-50);
+  font-family: var(--font);
+  font-size: var(--text-body-b1-medium);
+  font-weight: var(--text-body-b1-medium-weight);
+  line-height: var(--text-body-line-height);
+}
+
+.sessions-team-profile__schedule-total {
+  margin: 0;
+  color: var(--black-50);
+  font-size: var(--text-body-14);
+  line-height: var(--text-body-line-height);
+}
+
+.sessions-team-profile__days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  margin: var(--spacing-16) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sessions-team-profile__day {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-12);
+}
+
+.sessions-team-profile__day-name {
+  flex: 0 0 auto;
+  color: var(--black-50);
+  font-size: var(--text-body-14);
+}
+
+.sessions-team-profile__day-hours {
+  min-width: 0;
+  color: var(--joker-white-50);
+  font-size: var(--text-body-14);
+  text-align: end;
+}
+
+.sessions-team-profile__schedule-action {
+  width: 100%;
+  margin-top: var(--spacing-24);
+}
+
+@media (max-width: 768px) {
+  .sessions-team-profile__meta,
+  .sessions-team-profile__schedule {
+    margin-inline: var(--spacing-24);
   }
 }
 
@@ -1432,7 +1560,7 @@
 }
 
 .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-avatar-edit {
-  margin-top: 0;
+  margin-top: var(--form-section-gap);
 }
 
 .sessions-surface-drawer.is-sessions-inner-page [data-sessions-edit-team] .sessions-add-client__form {

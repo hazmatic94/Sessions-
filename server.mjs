@@ -10,6 +10,8 @@ const pagesDir = join(root, "src");
 const designSystemDir = join(root, "node_modules/@sessions/design-system");
 const designSystemOverlayDir = join(root, "vendor/ds");
 const port = Number(process.env.PORT) || 43123;
+// ponytail: slide-out gallery at /drawers — set DRAWER_GALLERY=1 to re-enable locally
+const drawerGalleryOn = process.env.DRAWER_GALLERY === "1";
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -65,6 +67,14 @@ const server = createServer((req, res) => {
   if (pathname === "/clients") pathname = "/clients.html";
   if (pathname === "/team") pathname = "/team.html";
   if (pathname === "/settings") pathname = "/settings.html";
+  if (
+    !drawerGalleryOn &&
+    (pathname === "/drawers" || pathname === "/drawers.html" || pathname === "/drawer-frame.html")
+  ) {
+    send(res, 404, "Not found", { "Content-Type": "text/plain; charset=utf-8" });
+    return;
+  }
+  if (pathname === "/drawers") pathname = "/drawers.html";
   if (pathname === "/verify-email") pathname = "/verify-email.html";
   if (pathname === "/login") pathname = "/login.html";
   if (pathname === "/signup") pathname = "/signup.html";

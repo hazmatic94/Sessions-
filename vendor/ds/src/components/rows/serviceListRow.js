@@ -14,7 +14,7 @@ export function renderSessionsServiceListRow({
   price = "0.00",
 } = {}) {
   const detailText = description.trim();
-  const detail = `<p class="sessions-service-list__detail">${detailText ? escapeHtml(detailText) : ""}</p>`;
+  const detail = detailText ? `<p class="sessions-service-list__detail">${escapeHtml(detailText)}</p>` : "";
 
   return `<div class="sessions-list__row sessions-service-list__row" data-service-name="${escapeHtml(name)}" data-service-description="${escapeHtml(description.trim())}" data-service-duration="${escapeHtml(duration)}" data-service-price-type="${escapeHtml(priceType)}" data-service-price="${escapeHtml(price)}"><div class="sessions-service-list__service"><p class="sessions-service-list__name">${escapeHtml(name)}</p>${detail}</div><span class="sessions-service-list__value">${escapeHtml(duration)}</span><span class="sessions-service-list__value">${escapeHtml(formatPrice(priceType, price))}</span></div>`;
 }

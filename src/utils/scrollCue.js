@@ -1,5 +1,6 @@
 const CUE_SELECTOR = ":scope > [data-sessions-scroll-cue]";
 const CUE_HEIGHT = 32;
+const TEAM_SHIFT_DOCK_CUE_HEIGHT = 72;
 
 let started = false;
 let frame = 0;
@@ -20,8 +21,21 @@ function bookingStepDock(scroller) {
   return step;
 }
 
+function scrollCueDock(scroller) {
+  const booking = bookingStepDock(scroller);
+  if (booking) return booking;
+  if (scroller.classList.contains("team-shift-edit__page")) {
+    return scroller.closest(".team-shift-edit__surface");
+  }
+  return null;
+}
+
+function dockCueHeight(scroller) {
+  return scroller.classList.contains("team-shift-edit__page") ? TEAM_SHIFT_DOCK_CUE_HEIGHT : CUE_HEIGHT;
+}
+
 function cueElement(scroller) {
-  const dock = bookingStepDock(scroller);
+  const dock = scrollCueDock(scroller);
   if (dock) return dock.querySelector(CUE_SELECTOR);
   return scroller.querySelector(CUE_SELECTOR);
 }
@@ -59,8 +73,9 @@ function fadeColor(scroller) {
 
 function placeCue(scroller) {
   retireAddClientCue(scroller);
-  const dock = bookingStepDock(scroller);
+  const dock = scrollCueDock(scroller);
   const host = dock || scroller;
+  const cueHeight = dock ? dockCueHeight(scroller) : CUE_HEIGHT;
   let cue = host.querySelector(CUE_SELECTOR);
   if (!cue) {
     cue = document.createElement("div");
@@ -71,13 +86,15 @@ function placeCue(scroller) {
     host.append(cue);
   }
   const fade =
-    scroller.classList.contains("calendar-board") || scroller.closest(".calendar-board")
+    scroller.classList.contains("calendar-board") ||
+    scroller.closest(".calendar-board") ||
+    scroller.closest(".team-shift-edit")
       ? "var(--black-900)"
       : fadeColor(scroller);
   cue.style.background = `linear-gradient(to bottom, transparent, ${fade} 92%)`;
-  cue.style.padding = "0";
+  cue.style.padding = dock && scroller.classList.contains("team-shift-edit__page") ? "0 0 16px" : "0";
   cue.style.width = "100%";
-  cue.style.height = `${CUE_HEIGHT}px`;
+  cue.style.height = `${cueHeight}px`;
   if (dock) {
     for (const stray of scroller.querySelectorAll(CUE_SELECTOR)) stray.remove();
     cue.classList.add("sessions-scroll-cue--docked");
@@ -88,6 +105,8 @@ function placeCue(scroller) {
     cue.style.left = "0";
     cue.style.zIndex = "5";
     cue.style.margin = "0";
+    cue.style.alignItems = "flex-end";
+    cue.style.justifyContent = "center";
   } else {
     cue.classList.remove("sessions-scroll-cue--docked");
     cue.style.position = "sticky";
@@ -104,10 +123,11 @@ function placeCue(scroller) {
 function updateCue(scroller, metrics = contentMetrics(scroller)) {
   const cue = placeCue(scroller);
   const docked = cue.classList.contains("sessions-scroll-cue--docked");
+  const visibleHeight = docked ? dockCueHeight(scroller) : CUE_HEIGHT;
   const hidden = metrics.overflow <= 32 || metrics.atEnd;
   cue.classList.toggle("is-hidden", hidden);
-  cue.style.height = hidden ? "0" : `${CUE_HEIGHT}px`;
-  cue.style.minHeight = hidden ? "0" : `${CUE_HEIGHT}px`;
+  cue.style.height = hidden ? "0" : `${visibleHeight}px`;
+  cue.style.minHeight = hidden ? "0" : `${visibleHeight}px`;
   cue.style.flexBasis = docked ? "" : hidden ? "0" : `${CUE_HEIGHT}px`;
   cue.style.marginTop = docked || hidden ? "0" : `-${CUE_HEIGHT}px`;
   cue.style.overflow = hidden ? "hidden" : "visible";

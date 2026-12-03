@@ -3,7 +3,7 @@ import { loadAccount } from "/src/data/account.js";
 import { clearAuthSession } from "/src/data/supabaseAuth.js";
 import { mountShopSwitcher } from "/src/components/shopSwitcher.js";
 import { setupNameCapitalization } from "/src/utils/nameCase.js";
-import { setupScrollCues } from "/src/utils/scrollCue.js?v=cue4";
+import { setupScrollCues } from "/src/utils/scrollCue.js?v=teamdock1";
 
 const PRIMARY_NAV_HREFS = {
   Home: "/",

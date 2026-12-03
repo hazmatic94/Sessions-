@@ -519,7 +519,10 @@ body {
 
 .sessions-search__field::placeholder,
 .sessions-input__field::placeholder {
-  color: var(--black-50);
+  color: var(--input-placeholder-text);
+  font-size: var(--text-body-14);
+  line-height: var(--text-body-line-height);
+  letter-spacing: var(--text-body-letter-spacing);
 }
 
 @media (max-width: 768px) {
@@ -594,8 +597,8 @@ body {
   flex-wrap: wrap;
   align-items: center;
   margin-top: auto;
-  padding-top: var(--spacing-32);
-  padding-bottom: var(--spacing-32);
+  padding-top: var(--form-section-gap);
+  padding-bottom: var(--form-pad);
   background: var(--color-surface-base);
 }
 
@@ -721,22 +724,27 @@ body {
 }
 
 .sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-client] .sessions-add-client__actions,
-.sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-notifications > .sessions-add-client__actions {
+.sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-notifications > .sessions-add-client__actions,
+.sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-service] .sessions-add-client__actions {
   margin-top: auto;
   background: transparent;
 }
 
-/* Header, fields, and footer. Section gaps use --spacing-32, field gaps use --spacing-24. */
+.sessions-surface-drawer.is-sessions-inner-page[data-sessions-settings-edit] .sessions-add-client__actions {
+  background: transparent;
+}
+
+/* Header, fields, and footer. Section gaps 42px; field stack gap 20px. */
 .sessions-surface-drawer,
 .sessions-modal {
   --form-title-gap: var(--spacing-8);
-  --form-section-gap: var(--spacing-32);
-  --form-group-gap: var(--spacing-24);
+  --form-section-gap: 42px;
+  --form-group-gap: 20px;
   --form-inline-gap: var(--spacing-16);
   --form-pad: var(--spacing-32);
   --input-field-gap: var(--form-title-gap);
   --sessions-inner-gap: var(--form-section-gap);
-  --sessions-step-nav-gap: var(--form-section-gap);
+  --sessions-step-nav-gap: var(--spacing-24);
 }
 
 .sessions-surface-drawer .sessions-notifications,
@@ -785,11 +793,11 @@ body {
 }
 
 .sessions-surface-drawer.is-sessions-inner-page .sessions-client-edit .sessions-avatar-edit {
-  margin-top: 0;
+  margin-top: var(--form-section-gap);
 }
 
-.sessions-surface-drawer.is-sessions-inner-page .sessions-add-client__actions {
-  padding: var(--form-pad);
+.sessions-surface-drawer.is-sessions-inner-page .sessions-surface > .sessions-add-client__actions {
+  padding: var(--form-section-gap) var(--form-pad) var(--form-pad);
 }
 
 .sessions-surface-drawer.is-sessions-inner-page .sessions-notifications > .sessions-add-client__actions,

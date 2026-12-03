@@ -135,6 +135,7 @@ export function paintBookingTimePanel(root, booking = {}) {
   host.innerHTML = renderBookingStep({
     backTo: "service",
     title: "Select a time",
+    subtitle: "Choose a date and time that works.",
     body,
     footer,
   });

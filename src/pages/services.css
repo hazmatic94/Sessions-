@@ -1,20 +1,18 @@
-.home-shell__main:has(.services-page) {
+.home-shell__main:has(.services-page:has(.services-empty)),
+.page-wrapper:has(.services-page:has(.services-empty)) {
   display: flex;
   flex-direction: column;
-}
-
-.page-wrapper:has(.services-page) {
-  display: flex;
   flex: 1;
-  flex-direction: column;
   min-height: 0;
 }
 
 .services-page {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  gap: var(--spacing-24);
+}
+
+.services-page:has(.services-empty) {
+  flex: 1;
   min-height: 0;
 }
 
@@ -24,10 +22,6 @@
   border-radius: var(--spacing-8);
   background: var(--color-surface-panel);
   color: var(--joker-white-50);
-}
-
-.services-page > .sessions-filter-bar {
-  margin-bottom: calc(var(--spacing-24) * -1);
 }
 
 .services-page:has(.services-empty) > .sessions-filter-bar {
