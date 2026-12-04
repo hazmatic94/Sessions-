@@ -493,4 +493,12 @@
   --input-disabled-opacity: 0.58;
   --input-disabled-border: var(--color-border-default);
   --input-disabled-bg: var(--color-bg-control-hover);
+  --z-nav: 30;
+  --z-nav-rail: 56;
+  --z-surface-scrim: 90;
+  --z-surface-drawer: 100;
+  --z-surface-drawer-raised: 105;
+  --z-surface-popover: 110;
+  --z-surface-modal: 120;
+  --z-mobile-chrome: 130;
 }

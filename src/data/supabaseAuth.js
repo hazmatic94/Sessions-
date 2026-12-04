@@ -49,6 +49,30 @@ export function loadAuthSession() {
   }
 }
 
+function jwtPayload(token) {
+  try {
+    const segment = String(token || "").split(".")[1];
+    if (!segment) return null;
+    const padded = segment.replace(/-/g, "+").replace(/_/g, "/");
+    const json = atob(padded.padEnd(padded.length + ((4 - (padded.length % 4)) % 4), "="));
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+/** Google or the email code. Signup never collects a password. */
+export function authSignInLabel() {
+  const session = loadAuthSession();
+  if (!session) return "";
+  const payload = jwtPayload(session.accessToken);
+  const providers = payload?.app_metadata?.providers;
+  const provider = Array.isArray(providers) && providers.includes("google")
+    ? "google"
+    : payload?.app_metadata?.provider || "";
+  return provider === "google" ? "Google" : "Email code";
+}
+
 export function saveAuthSession(session) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   return session;
@@ -92,6 +116,17 @@ function authHeaders(token) {
 async function errorMessage(response) {
   const body = await response.json().catch(() => ({}));
   return body.msg || body.message || body.error_description || "Something went wrong";
+}
+
+/** Redirect to Google OAuth; returns here with tokens in the URL hash. */
+export function signInWithGoogle() {
+  const path = typeof location !== "undefined" ? location.pathname || "/login" : "/login";
+  const redirectTo = authRedirect(path);
+  const url = new URL(`${SUPABASE_URL}/auth/v1/authorize`);
+  url.searchParams.set("provider", "google");
+  url.searchParams.set("redirect_to", redirectTo);
+  url.searchParams.set("apikey", SUPABASE_KEY);
+  location.assign(url.toString());
 }
 
 export async function sendEmailCode(email) {
@@ -233,14 +268,25 @@ export async function setActiveBusiness(id) {
   return business;
 }
 
-export async function currentBusiness() {
-  if (!loadAuthSession()) return null;
+let currentBusinessInflight = null;
+
+async function resolveCurrentBusiness() {
   const rows = await listMyBusinesses();
   if (!rows.length) return null;
   const active = activeTenantId();
   const business = (active && rows.find((row) => row.id === active)) || rows[0];
   if (business?.id) ensureActiveTenant(business.id);
   return business;
+}
+
+export async function currentBusiness() {
+  if (!loadAuthSession()) return null;
+  if (!currentBusinessInflight) {
+    currentBusinessInflight = resolveCurrentBusiness().finally(() => {
+      currentBusinessInflight = null;
+    });
+  }
+  return currentBusinessInflight;
 }
 
 export async function createShop(account) {

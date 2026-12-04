@@ -149,7 +149,7 @@
 .settings-dialog {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: var(--z-surface-modal);
   display: grid;
   place-items: center;
   padding: var(--spacing-24);
@@ -162,7 +162,7 @@
   inset: 0;
   width: 100vw;
   height: 100dvh;
-  z-index: 80;
+  z-index: var(--z-surface-modal);
 }
 
 .settings-email-inbox-dialog .settings-dialog__scrim,
@@ -434,11 +434,11 @@
 }
 
 [data-sessions-settings-edit].sessions-surface-drawer {
-  z-index: 60;
+  z-index: var(--z-surface-drawer-raised);
 }
 
 [data-sessions-settings-edit-scrim].sessions-surface-scrim {
-  z-index: 55;
+  z-index: calc(var(--z-surface-drawer-raised) - 1);
 }
 
 [data-sessions-settings-edit] .sessions-surface {

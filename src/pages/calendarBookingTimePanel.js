@@ -14,10 +14,13 @@ import { renderSessionsMenuPanel } from "/ds/src/components/menu/index.js";
 import { escapeHtml } from "/ds/src/utils.js";
 import { totalServicePrice } from "/src/data/services.js";
 import { listTeam } from "/src/data/team.js";
+import { loadAuthSession } from "/src/data/supabaseAuth.js";
 import { memberColor, SHIFT_TEAM } from "/src/pages/shiftStore.js";
 
 function bookingStaff() {
-  return listTeam() || SHIFT_TEAM;
+  const team = listTeam();
+  if (loadAuthSession()) return team;
+  return team.length ? team : SHIFT_TEAM;
 }
 
 const STAFF_CHECK_SVG =

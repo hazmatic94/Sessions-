@@ -92,14 +92,16 @@ function normalizeLocalMember(row) {
   };
 }
 
+function publishTeamRows(rows) {
+  members = rows;
+  TEAM.splice(0, TEAM.length, ...rows);
+  publishMemberColors();
+}
+
 const savedTeam = readLocalTeam();
-if (savedTeam?.length) {
+if (savedTeam?.length && !loadAuthSession()) {
   const rows = savedTeam.map(normalizeLocalMember).filter(Boolean);
-  if (rows.length) {
-    TEAM.splice(0, TEAM.length, ...rows);
-    members = TEAM;
-    publishMemberColors();
-  }
+  if (rows.length) publishTeamRows(rows);
 }
 
 function fromStaffRow(row) {
@@ -153,25 +155,24 @@ function blockFromShift(row) {
 }
 
 export function listTeam() {
-  return members;
+  if (members) return members;
+  return loadAuthSession() ? [] : [...TEAM];
 }
 
 export async function loadShopTeam() {
   if (!loadAuthSession()) {
     usingRemote = false;
     businessId = "";
-    members = readLocalTeam() ?? DEMO_TEAM.map((member) => ({ ...member }));
+    publishTeamRows(readLocalTeam() ?? DEMO_TEAM.map((member) => ({ ...member })));
     setRemoteShiftWeek(null);
-    publishMemberColors();
     return members;
   }
   const business = await currentBusiness();
   if (!business?.id) {
     usingRemote = false;
     businessId = "";
-    members = readLocalTeam() ?? DEMO_TEAM.map((member) => ({ ...member }));
+    publishTeamRows([]);
     setRemoteShiftWeek(null);
-    publishMemberColors();
     return members;
   }
   usingRemote = true;
@@ -179,7 +180,7 @@ export async function loadShopTeam() {
   const rows = await shopRequest(
     `staff?select=id,name,email,phone,role&business_id=eq.${business.id}&order=created_at.asc`,
   );
-  members = (Array.isArray(rows) ? rows : []).map(fromStaffRow);
+  publishTeamRows((Array.isArray(rows) ? rows : []).map(fromStaffRow));
   const ids = members.map((member) => member.id).filter(Boolean);
   let saved = [];
   if (ids.length) {
@@ -198,7 +199,6 @@ export async function loadShopTeam() {
     week[member.name][row.weekday] = blockFromShift(row);
   }
   setRemoteShiftWeek(week);
-  publishMemberColors();
   return members;
 }
 
@@ -291,7 +291,8 @@ export async function appendTeamMember(input) {
 globalThis.addEventListener?.("sessions:tenant-changed", () => {
   usingRemote = false;
   businessId = "";
-  members = null;
+  publishTeamRows(loadAuthSession() ? [] : DEMO_TEAM.map((member) => ({ ...member })));
+  setRemoteShiftWeek(null);
 });
 
 export function teamSelfCheck() {

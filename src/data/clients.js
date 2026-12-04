@@ -58,7 +58,7 @@ const DEMO_CLIENTS = [
   },
 ];
 
-let cache = DEMO_CLIENTS.map((client) => ({ ...client }));
+let cache = [];
 export const CLIENTS = cache;
 let usingRemote = false;
 let businessId = "";

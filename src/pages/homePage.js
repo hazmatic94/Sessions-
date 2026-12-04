@@ -3,7 +3,7 @@ import {
   renderSessionsRecentSalesCard,
   renderSessionsTopServicesCard,
   renderSessionsUpcomingAppointmentsCard,
-} from "/ds/src/components/cards/index.js";
+} from "/ds/src/components/cards/index.js?v=navicon1";
 import { setupHomeScroll } from "/src/utils/homeScroll.js";
 import { SESSIONS_CHART_COLORS } from "/ds/src/components/patterns/chartColors.js";
 import {
@@ -17,6 +17,7 @@ import { renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
 import { loadAccount } from "/src/data/account.js";
 import { activateShop, loadSignup } from "/src/data/signup.js";
+import { loadAuthSession } from "/src/data/supabaseAuth.js";
 
 const navOptions = {
   href: "/",
@@ -25,6 +26,14 @@ const navOptions = {
 
 const RECENT_SALES_DAILY = [385, 420, 510, 620, 340, 395, 430];
 const RECENT_SALES_APPOINTMENTS_DAILY = [210, 245, 315, 380, 185, 220, 235];
+const EMPTY_BARS_7 = Array.from({ length: 7 }, () => ({ base: 0, stack: 0 }));
+
+function chartWeekStartDate() {
+  const start = new Date();
+  start.setDate(start.getDate() - 6);
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`;
+}
 
 function formatUsd(amount) {
   return new Intl.NumberFormat("en-US", {
@@ -157,7 +166,75 @@ const topServices = {
   })),
 };
 
-export function renderHomePage() {
+const liveHomeDashboard = {
+  recentSales: {
+    title: "Recent Sales",
+    period: "Last 7 days",
+    totalValue: formatUsd(0),
+    metrics: [],
+    chart: {
+      columns: 7,
+      rows: 4,
+      startDate: chartWeekStartDate(),
+      variant: "bar",
+      yAxisFormat: "currency",
+      barColors: {
+        base: { color: SESSIONS_CHART_COLORS.sales },
+        stack: { color: SESSIONS_CHART_COLORS.appointments },
+      },
+      bars: EMPTY_BARS_7,
+    },
+    legend: recentSales.legend,
+  },
+  upcomingAppointments: {
+    title: "Upcoming appointments",
+    period: "Last 7 days",
+    totalValue: "0",
+    totalLabel: "Booked",
+    metrics: [],
+    chart: {
+      columns: 7,
+      rows: 4,
+      max: 20,
+      startDate: chartWeekStartDate(),
+      variant: "bar",
+      barColors: {
+        base: { color: SESSIONS_CHART_COLORS.confirmed },
+        stack: { color: SESSIONS_CHART_COLORS.cancelled },
+      },
+      bars: Array.from({ length: 7 }, () => ({ value: 0 })),
+    },
+    legend: upcomingAppointments.legend,
+  },
+  appointmentActivity: {
+    title: "Appointment activity",
+    period: "Most recent",
+    appointments: [],
+    clientLinkHref: "/clients",
+    clientLinkLabel: "client",
+  },
+  topServices: {
+    title: "Top Services",
+    period: "Last 30 days",
+    services: [],
+    serviceLinkHref: "/services",
+    serviceLinkLabel: "service",
+  },
+};
+
+function renderHomeCardStack({
+  recentSales: sales,
+  upcomingAppointments: upcoming,
+  appointmentActivity: activity,
+  topServices: services,
+}) {
+  return `<div class="home-card-stack"><div class="home-card-row">${renderSessionsRecentSalesCard(sales)}${renderSessionsUpcomingAppointmentsCard(upcoming)}</div><div class="home-card-row">${renderSessionsAppointmentActivityCard(activity)}${renderSessionsTopServicesCard(services)}</div></div>`;
+}
+
+export function renderHomePage({ signedIn = false } = {}) {
+  const main = signedIn
+    ? renderHomeCardStack(liveHomeDashboard)
+    : renderHomeCardStack({ recentSales, upcomingAppointments, appointmentActivity, topServices });
   return `
     <div class="home-shell">
       <div id="mobile-nav" class="home-shell__mobile"></div>
@@ -165,9 +242,7 @@ export function renderHomePage() {
       <div class="home-shell__body">
         <div class="home-shell__rail" id="rail"></div>
         <main class="home-shell__main">
-          ${renderPageWrapper({
-            content: `<div class="home-card-stack"><div class="home-card-row">${renderSessionsRecentSalesCard(recentSales)}${renderSessionsUpcomingAppointmentsCard(upcomingAppointments)}</div><div class="home-card-row">${renderSessionsAppointmentActivityCard(appointmentActivity)}${renderSessionsTopServicesCard(topServices)}</div></div>`,
-          })}
+          ${renderPageWrapper({ content: main })}
         </main>
       </div>
       ${renderSessionsFooter()}
@@ -184,7 +259,7 @@ export async function mountHomePage(root) {
       // The local shop is already saved. The remote row can be retried from the done screen.
     }
   }
-  root.innerHTML = renderHomePage();
+  root.innerHTML = renderHomePage({ signedIn: loadAuthSession() });
   root.querySelector("#top-nav").innerHTML = renderTopNav(navOptions);
   setupSessionsProfileMenu(root);
   root.querySelector("#rail").innerHTML = renderSessionsLeftRail({

@@ -26,6 +26,8 @@ export async function mountShopSwitcher(root) {
     return;
   }
   if (!businesses.length) return;
+  // ponytail: one shop per account for now; switcher only when they have 2+ locations
+  if (businesses.length < 2) return;
 
   const activeId = activeTenantId() || businesses[0]?.id;
 

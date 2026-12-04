@@ -1,8 +1,20 @@
 /** @typedef {{ email: string, token: string, requestedAt: string }} PendingEmailChange */
 
+import { loadAuthSession } from "./supabaseAuth.js";
+
 const ACCOUNT_KEY = "sessions.account";
 const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
 const PHONE_OTP_TTL_MS = 10 * 60 * 1000;
+
+const EMPTY_ACCOUNT = {
+  name: "",
+  email: "",
+  phone: "",
+  password: "",
+  pendingEmailChange: null,
+  pendingPhoneChange: null,
+  pendingPasswordReset: null,
+};
 
 const DEFAULT_ACCOUNT = {
   name: "Larry June",
@@ -14,8 +26,12 @@ const DEFAULT_ACCOUNT = {
   pendingPasswordReset: null,
 };
 
+function accountDefaults() {
+  return loadAuthSession() ? EMPTY_ACCOUNT : DEFAULT_ACCOUNT;
+}
+
 function normalizeAccount(raw) {
-  const merged = { ...DEFAULT_ACCOUNT, ...(raw && typeof raw === "object" ? raw : {}) };
+  const merged = { ...accountDefaults(), ...(raw && typeof raw === "object" ? raw : {}) };
   if (merged.pendingEmailChange && typeof merged.pendingEmailChange !== "object") {
     merged.pendingEmailChange = null;
   }
@@ -33,13 +49,24 @@ export function loadAccount() {
     const parsed = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "");
     return normalizeAccount(parsed);
   } catch {
-    return { ...DEFAULT_ACCOUNT };
+    return { ...accountDefaults() };
   }
 }
 
+/** Wipe unsigned demo profile when a real auth session starts. */
+export function resetAccountForAuth(email) {
+  const normalized = String(email || "").trim().toLowerCase();
+  saveAccount({
+    ...EMPTY_ACCOUNT,
+    email: normalized,
+  });
+}
+
 export function saveAccount(account) {
+  const next = { ...account };
+  if (loadAuthSession()) delete next.password;
   try {
-    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(next));
   } catch {
     // ponytail: storage can be blocked; in-memory still works for this view
   }

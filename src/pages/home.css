@@ -168,7 +168,7 @@ body {
 }
 
 .sessions-surface-drawer.is-sessions-inner-page:not([hidden]):not(.is-closing):not(.is-offscreen) {
-  transform: translateX(0);
+  transform: none;
 }
 
 .sessions-surface-drawer.is-sessions-inner-page.is-offscreen,
@@ -202,7 +202,7 @@ body {
   }
 
   .sessions-surface-drawer.is-sessions-inner-page:not([hidden]):not(.is-closing):not(.is-offscreen) {
-    transform: translateX(0);
+    transform: none;
   }
 
   .sessions-surface-drawer.is-sessions-inner-page {
@@ -409,7 +409,7 @@ body {
     display: block;
     position: absolute;
     inset: 0;
-    z-index: 100;
+    z-index: var(--z-mobile-chrome);
     pointer-events: none;
   }
 

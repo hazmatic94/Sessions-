@@ -51,10 +51,13 @@ import {
 } from "/src/pages/calendarAppointments.js";
 import { bindCalendarBlockedTime, renderBlockedTimesLayer, renderCalendarBlockEditor } from "/src/pages/calendarBlockedTime.js?v=booking1";
 import { tenantLocalKey } from "/src/data/tenantScope.js";
+import { loadAuthSession } from "/src/data/supabaseAuth.js";
 import { memberColor, outsideQuarters, SHIFT_TEAM, shiftLabel, shiftOn, tintMemberAvatar } from "/src/pages/shiftStore.js";
 
 function calendarStaff() {
-  return listTeam() || SHIFT_TEAM;
+  const team = listTeam();
+  if (loadAuthSession()) return team;
+  return team.length ? team : SHIFT_TEAM;
 }
 
 const navOptions = {
@@ -436,13 +439,11 @@ function bindSlotMenuHeader(root) {
 }
 
 export async function mountCalendarPage(root) {
-  for (const load of [loadShopServices, loadShopClients, loadShopTeam, loadShopAppointments, loadShopBlockedTimes]) {
-    try {
-      await load();
-    } catch {
-      // A shop read can fail on an older database. The calendar still opens on local data.
-    }
-  }
+  const shopData = Promise.all(
+    [loadShopServices, loadShopClients, loadShopTeam, loadShopAppointments, loadShopBlockedTimes].map((load) =>
+      load().catch(() => {}),
+    ),
+  );
   root.innerHTML = renderCalendarPage();
   root.querySelector("#top-nav").innerHTML = renderTopNav(navOptions);
   setupSessionsProfileMenu(root);
@@ -450,6 +451,9 @@ export async function mountCalendarPage(root) {
     selected: "calendar",
   });
   root.querySelector("#mobile-nav").innerHTML = renderMobileMenu(navOptions);
+  linkPrimaryNav(root, { selected: "Calendar" });
+  bindMobileMenu(root);
+  await shopData;
   root.querySelector("#calendar-header").innerHTML = renderSessionsCalendarHeaderRow({
     team: calendarStaff(),
     youName: calendarStaff().find((person) => person.role === "Workspace Owner")?.name || calendarStaff()[0]?.name || "",
@@ -468,7 +472,6 @@ export async function mountCalendarPage(root) {
   setupSessionsNavigators(root);
   bindNavigatorChevrons(root);
   setupSessionsCalendars();
-  linkPrimaryNav(root, { selected: "Calendar" });
   setupSessionsStaffHeaders();
   setupSessionsTeamMenus(root);
   markScheduledTeamTitle(root);
@@ -481,7 +484,6 @@ export async function mountCalendarPage(root) {
   bindMobileDateSheet(root);
   bindCalendarClientPicker(root);
   setupCalendarAppointmentHovers(root);
-  bindMobileMenu(root);
   restoreCalendarStaff(root);
   applySelectedStaff(root);
   paintTeamMenuAvatars(root);

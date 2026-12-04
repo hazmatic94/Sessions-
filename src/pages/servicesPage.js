@@ -14,7 +14,7 @@ import { renderSessionsModal } from "/ds/src/components/modal/modal.js";
 import { renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
 import { refreshMobileSheetMenus, setupMobileSheetMenus } from "/src/components/mobileSheet.js";
-import { durationMinutes, listStoredServices, saveServices } from "/src/data/services.js";
+import { durationMinutes, listStoredServices, loadShopServices, saveServices } from "/src/data/services.js";
 
 const navOptions = {
   href: "/",
@@ -123,13 +123,19 @@ export function renderServicesPage() {
 function renderServicesEmpty(hasServices) {
   const body = hasServices ? "Try adjusting your search criteria" : "You don't have any services added yet.";
   return `<section class="services-empty">
+    <img class="services-empty__icon" src="/assets/IconServices.svg" alt="" />
     <h3 class="sessions-page-header__title">No services found</h3>
     <p class="sessions-page-header__body">${body}</p>
   </section>`;
 }
 
-export function mountServicesPage(root) {
+export async function mountServicesPage(root) {
   serviceQuery = new URLSearchParams(location.search).get("q") || "";
+  try {
+    await loadShopServices();
+  } catch {
+    // ponytail: empty services list until shop data loads
+  }
   root.innerHTML = renderServicesPage();
   const serviceSearch = root.querySelector('[name="service-search"]');
   if (serviceSearch && serviceQuery) serviceSearch.value = serviceQuery;
@@ -156,6 +162,7 @@ export function mountServicesPage(root) {
   });
   bindServiceCreate(root);
   bindServiceModal(root);
+  root.addEventListener("sessions:services-updated", () => refreshServices(root));
 }
 
 function bindServiceCreate(root) {

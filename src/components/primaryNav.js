@@ -1,6 +1,6 @@
 import { setupGlobalSearch } from "/src/components/globalSearch.js";
 import { loadAccount } from "/src/data/account.js";
-import { clearAuthSession } from "/src/data/supabaseAuth.js";
+import { clearAuthSession, loadAuthSession } from "/src/data/supabaseAuth.js";
 import { mountShopSwitcher } from "/src/components/shopSwitcher.js";
 import { setupNameCapitalization } from "/src/utils/nameCase.js";
 import { setupScrollCues } from "/src/utils/scrollCue.js?v=teamdock1";
@@ -126,22 +126,24 @@ function bindLogout(root) {
 
 function paintSignedInAccount(root) {
   const account = loadAccount();
-  if (!account?.businessName) return;
-  const initial = account.name.trim().charAt(0).toUpperCase();
+  const name = String(account.name || "").trim();
+  const email = String(account.email || "").trim();
+  if (!name && !email) return;
+  const initial = (name || email).charAt(0).toUpperCase();
   root.querySelectorAll(".sessions-menu-user-header__name, .mobile-menu-panel__user-name").forEach((el) => {
-    el.textContent = account.name;
+    el.textContent = name || email;
   });
   root.querySelectorAll(".sessions-menu-user-header__email, .mobile-menu-panel__user-email").forEach((el) => {
-    el.textContent = account.email;
+    el.textContent = email;
   });
   root.querySelectorAll(".sessions-menu-user-header .sessions-avatar, [data-sessions-profile-trigger] .sessions-avatar, .mobile-menu-panel__user .sessions-avatar").forEach((avatar) => {
-    paintAvatarInitial(avatar, account.name, initial);
+    paintAvatarInitial(avatar, name || email, initial);
   });
   root.querySelectorAll("[data-sessions-profile-trigger]").forEach((trigger) => {
-    trigger.setAttribute("aria-label", `Open profile menu for ${account.name}`);
+    trigger.setAttribute("aria-label", `Open profile menu for ${name || email}`);
   });
   root.querySelectorAll(".mobile-menu-panel__user").forEach((trigger) => {
-    trigger.setAttribute("aria-label", `View ${account.name} profile`);
+    trigger.setAttribute("aria-label", `View ${name || email} profile`);
   });
 }
 
@@ -153,6 +155,11 @@ export function linkPrimaryNav(root, { selected } = {}) {
   setupScrollCues();
   setupNameCapitalization();
   paintSignedInAccount(root);
+  if (loadAuthSession()) {
+    void import("/src/data/ownerProfile.js").then(({ hydrateSignedInAccount }) =>
+      hydrateSignedInAccount().then(() => paintSignedInAccount(root)),
+    );
+  }
   void mountShopSwitcher(root);
   root.querySelectorAll(".sessions-left-rail .sessions-rail-item, .mobile-menu-panel .sessions-nav-item").forEach((node) => {
     const label = node.getAttribute("aria-label");

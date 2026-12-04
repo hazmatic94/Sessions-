@@ -350,7 +350,7 @@
   right: 0;
   bottom: 0;
   left: var(--nav-left-rail-width);
-  z-index: 30;
+  z-index: var(--z-surface-scrim);
   background: color-mix(in srgb, var(--black-900) 22%, transparent);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
@@ -381,15 +381,33 @@
   position: fixed;
   top: var(--top-nav-height);
   right: 0;
-  z-index: 40;
+  z-index: var(--z-surface-drawer);
   display: flex;
   align-items: flex-start;
   gap: var(--spacing-16);
   height: calc(100dvh - var(--top-nav-height));
-  transform: translateX(0);
+  transform: none;
   transition:
     transform var(--motion-medium) var(--ease-emphasized),
     display var(--motion-medium) allow-discrete;
+}
+
+.sessions-surface-drawer.is-offscreen,
+.sessions-surface-drawer.is-closing {
+  transform: translateX(100%);
+}
+
+body.is-sessions-overlay-open {
+  overflow: hidden;
+}
+
+body.is-sessions-overlay-open .sessions-surface-scrim:not([hidden]) {
+  left: 0;
+  z-index: var(--z-surface-scrim);
+}
+
+body.is-sessions-overlay-open .sessions-surface-drawer:not([hidden]) {
+  z-index: var(--z-surface-drawer);
 }
 
 .sessions-surface-drawer .sessions-surface {
@@ -474,7 +492,7 @@
 }
 
 @starting-style {
-  .sessions-surface-drawer {
+  .sessions-surface-drawer:not(.is-offscreen):not([hidden]) {
     transform: translateX(100%);
   }
 }
@@ -486,7 +504,7 @@
 
 .sessions-surface-scrim[data-sessions-notifications-scrim],
 .sessions-surface-drawer[data-sessions-notifications-surface] {
-  z-index: 80;
+  z-index: var(--z-surface-drawer-raised);
 }
 
 .sessions-surface-drawer [data-sessions-client-profile-body] {

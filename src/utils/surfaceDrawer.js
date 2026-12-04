@@ -9,6 +9,18 @@ export function prefersReducedSurfaceMotion() {
 }
 
 const closeTokens = new WeakMap();
+let overlayOpenCount = 0;
+
+function syncOverlayOpenBodyClass() {
+  const on = overlayOpenCount > 0;
+  document.body.classList.toggle("is-sessions-overlay-open", on);
+  document.body.classList.toggle("is-sessions-inner-page-open", on && isMobileViewport());
+}
+
+function setOverlayOpen(delta) {
+  overlayOpenCount = Math.max(0, overlayOpenCount + delta);
+  syncOverlayOpenBodyClass();
+}
 
 function bumpCloseToken(drawer) {
   const next = (closeTokens.get(drawer) || 0) + 1;
@@ -38,7 +50,7 @@ export function setSessionsSurfaceDrawerOpen({
       else scrim.hidden = false;
     }
     drawer.hidden = false;
-    document.body.classList.toggle("is-sessions-inner-page-open", mobile);
+    setOverlayOpen(1);
     if (prefersReducedSurfaceMotion()) {
       drawer.classList.remove("is-offscreen");
     } else {
@@ -52,8 +64,6 @@ export function setSessionsSurfaceDrawerOpen({
     return Promise.resolve();
   }
 
-  document.body.classList.toggle("is-sessions-inner-page-open", false);
-
   if (drawer.hidden || prefersReducedSurfaceMotion()) {
     drawer.classList.remove("is-closing");
     drawer.hidden = true;
@@ -62,6 +72,7 @@ export function setSessionsSurfaceDrawerOpen({
       scrim.hidden = true;
     }
     onClosed?.();
+    setOverlayOpen(-1);
     return Promise.resolve();
   }
 
@@ -79,6 +90,7 @@ export function setSessionsSurfaceDrawerOpen({
         scrim.hidden = true;
       }
       onClosed?.();
+      setOverlayOpen(-1);
       resolve();
     };
 

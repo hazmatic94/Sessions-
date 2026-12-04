@@ -1,3 +1,31 @@
+.sessions-modal-host {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-surface-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--spacing-24);
+}
+
+.sessions-modal-host::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--black-900) 42%, transparent);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: sessions-modal-scrim-in var(--motion-fast) var(--ease-out);
+}
+
+.sessions-modal-host .sessions-modal {
+  position: relative;
+  z-index: 1;
+}
+
+.sessions-modal-host[hidden] {
+  display: none;
+}
+
 .sessions-modal {
   position: relative;
   box-sizing: border-box;

@@ -109,10 +109,16 @@ function renderPickerList(query = "") {
 }
 
 function renderServiceEmpty() {
+  const add = renderSessionsButton({
+    variant: "secondary",
+    label: "Add new service",
+    icon: "plus",
+  }).replace("<button ", '<button type="button" data-calendar-booking-service-add ');
   return `<section class="services-empty calendar-service-picker__empty">
-    <img class="services-empty__icon" src="/assets/IconSearch.svg" alt="" />
+    <img class="services-empty__icon" src="/assets/IconServices.svg" alt="" />
     <h3 class="sessions-page-header__title">No services found</h3>
     <p class="sessions-page-header__body">You don't have any services added yet.</p>
+    <div class="calendar-service-picker__empty-actions">${add}</div>
   </section>`;
 }
 
@@ -143,17 +149,19 @@ function renderServiceList(selected = new Set()) {
 }
 
 function renderServicePanel() {
+  const services = listServicesForBooking();
   const add = renderSessionsButton({
     variant: "secondary",
     label: "Add new service",
     icon: "plus",
-  }).replace("<button ", '<button data-calendar-booking-service-add ');
+  }).replace("<button ", '<button type="button" data-calendar-booking-service-add ');
   const next = renderSessionsButton({
     variant: "primary",
     label: "Continue",
     fullWidth: true,
   }).replace("<button ", '<button data-calendar-service-continue ');
-  const body = `<div class="calendar-service-picker__body" data-calendar-booking-service-list-host>${renderServiceList()}</div><div class="calendar-service-picker__add">${add}</div><div class="calendar-service-picker__continue" data-calendar-service-continue-bar hidden>${next}</div>`;
+  const addRow = services.length ? `<div class="calendar-service-picker__add">${add}</div>` : "";
+  const body = `<div class="calendar-service-picker__body" data-calendar-booking-service-list-host>${renderServiceList()}</div>${addRow}<div class="calendar-service-picker__continue" data-calendar-service-continue-bar hidden>${next}</div>`;
 
   return `<div class="calendar-client-picker__panel sessions-surface-step-panel" data-calendar-booking-service-panel hidden>${renderBookingStep({
     backTo: "client",
@@ -579,6 +587,7 @@ async function goToBookingPanel(root, panel, { animate = true, direction } = {})
       el.classList.toggle("is-step-active", isActive);
     }
     if (panel === "add-client") requestAnimationFrame(() => syncAddClientScrollCues(root));
+    if (panel === "add-service") requestAnimationFrame(() => syncBookingAddServiceSave(root));
     return;
   }
 
@@ -586,6 +595,7 @@ async function goToBookingPanel(root, panel, { animate = true, direction } = {})
     to.hidden = false;
     to.classList.add("is-step-active");
     if (panel === "add-client") requestAnimationFrame(() => syncAddClientScrollCues(root));
+    if (panel === "add-service") requestAnimationFrame(() => syncBookingAddServiceSave(root));
     return;
   }
 
@@ -593,6 +603,7 @@ async function goToBookingPanel(root, panel, { animate = true, direction } = {})
   await runSurfaceStepTransition(steps, from, to, forward ? "forward" : "back");
   pickerStepAnimating = false;
   if (panel === "add-client") requestAnimationFrame(() => syncAddClientScrollCues(root));
+  if (panel === "add-service") requestAnimationFrame(() => syncBookingAddServiceSave(root));
 }
 
 function resetAddClientForm(root) {
@@ -876,7 +887,10 @@ function selectClient(root, client) {
 }
 
 function showAppointmentSaveError(root, message) {
-  const panel = root.querySelector("[data-calendar-booking-summary-panel]") || root.querySelector("[data-calendar-client-picker]");
+  const panel =
+    root.querySelector("[data-calendar-booking-add-service-panel].is-step-active") ||
+    root.querySelector("[data-calendar-booking-summary-panel]") ||
+    root.querySelector("[data-calendar-client-picker]");
   if (!panel) return;
   let note = panel.querySelector("[data-appointment-save-error]");
   if (!note) {
@@ -956,6 +970,13 @@ export function bindCalendarClientPicker(root) {
     if (appointment) openBookingCheckout(root, appointment);
   });
 
+  root.addEventListener("sessions:services-updated", () => {
+    const drawer = root.querySelector("[data-calendar-client-picker]");
+    if (!drawer || drawer.hidden) return;
+    paintServiceList(root);
+    if (activePanel(root) === "summary") paintSummary(root);
+  });
+
   root.addEventListener("sessions:booking-when", (event) => {
     const detail = event.detail ?? {};
     const patch = {};
@@ -1020,16 +1041,22 @@ export function bindCalendarClientPicker(root) {
       if (!service?.name) return;
       const editing = editingServiceIndex;
       let index = null;
-      if (editing != null) {
-        const next = listServicesForBooking().map((row, item) =>
-          item === editing ? { ...row, ...service, id: row.id } : row,
-        );
-        await saveServices(next);
-        index = String(editing);
-      } else {
-        const saved = await appendService(service);
-        index = String(saved.length - 1);
+      try {
+        if (editing != null) {
+          const next = listServicesForBooking().map((row, item) =>
+            item === editing ? { ...row, ...service, id: row.id } : row,
+          );
+          await saveServices(next);
+          index = String(editing);
+        } else {
+          const saved = await appendService(service);
+          index = String(saved.length - 1);
+        }
+      } catch (error) {
+        showAppointmentSaveError(root, error.message || "Could not save this service.");
+        return;
       }
+      root.querySelector("[data-appointment-save-error]")?.remove();
       resetAddServiceForm(root);
       paintServiceList(root, [index]);
       if (addServiceReturn === "summary") {
@@ -1314,6 +1341,7 @@ export function bindCalendarClientPicker(root) {
     if (event.target.closest("[data-calendar-booking-service-add]")) {
       event.preventDefault();
       addServiceReturn = event.target.closest("[data-calendar-booking-summary-panel]") ? "summary" : "service";
+      root.querySelector("[data-appointment-save-error]")?.remove();
       resetAddServiceForm(root);
       goToBookingPanel(root, "add-service", { direction: "forward" });
       return;

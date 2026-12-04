@@ -51,13 +51,22 @@
 }
 
 .services-empty__icon {
-  width: 48px;
-  height: 48px;
-  margin-bottom: var(--spacing-16);
+  width: 32px;
+  height: 32px;
+  margin-bottom: var(--spacing-12);
 }
 
 .services-empty .sessions-page-header__title {
-  margin-bottom: var(--spacing-8);
+  margin: 0 0 var(--spacing-8);
+  font-family: var(--font);
+  font-size: var(--text-body-big-medium);
+  font-weight: var(--text-body-big-medium-weight);
+  line-height: var(--text-body-line-height);
+  letter-spacing: var(--text-body-big-letter-spacing);
+}
+
+.services-empty .sessions-page-header__body {
+  margin: 0;
 }
 
 @media (max-width: 768px) {
@@ -103,31 +112,6 @@
     text-align: left;
   }
 
-}
-
-.sessions-modal-host {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: grid;
-  place-items: center;
-  padding: var(--spacing-24);
-}
-
-.sessions-modal-host::before {
-  content: "";
-  position: absolute;
-  inset: calc(var(--spacing-24) * -1);
-  background: color-mix(in srgb, var(--black-900) 22%, transparent);
-  animation: sessions-modal-scrim-in var(--motion-fast) var(--ease-out);
-}
-
-.sessions-modal-host .sessions-modal {
-  z-index: 1;
-}
-
-.sessions-modal-host[hidden] {
-  display: none;
 }
 
 .sessions-modal-host[data-modal-kind="delete"] .sessions-button--primary {

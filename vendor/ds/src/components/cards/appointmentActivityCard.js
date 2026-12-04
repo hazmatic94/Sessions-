@@ -12,7 +12,7 @@ function renderEmptyState({
 }) {
   return `
     <div class="sessions-appointment-activity-card__empty">
-      <img class="sessions-appointment-activity-card__empty-icon" src="./assets/IconCash.svg" alt="" />
+      <img class="sessions-appointment-activity-card__empty-icon" src="/assets/IconCalendar.svg" alt="" />
       <h3 class="sessions-page-header__title sessions-appointment-activity-card__empty-title">${escapeHtml(title)}</h3>
       <p class="sessions-page-header__body sessions-appointment-activity-card__empty-body">
         Add a new <a class="sessions-appointment-activity-card__empty-link" href="${escapeHtml(clientLinkHref)}">${escapeHtml(clientLinkLabel)}</a> to make some bread

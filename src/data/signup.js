@@ -97,7 +97,13 @@ export function loadSignup() {
 export function routeAfterEmail(email, account) {
   const normalized = normalizeSignupEmail(email);
   if (!normalized) return null;
-  if (account?.businessName && String(account.email || "").toLowerCase() === normalized) return "/";
+  if (
+    account?.businessId &&
+    account?.businessName &&
+    String(account.email || "").toLowerCase() === normalized
+  ) {
+    return "/";
+  }
   return "/signup/shop";
 }
 
@@ -105,7 +111,7 @@ export function shopAccountFromDraft(draft) {
   if (!draft?.email || !draft.businessName || !draft.teamSize) return null;
   if (!draft.mobileOnly && !draft.address) return null;
   return {
-    name: draft.businessName,
+    name: "",
     email: draft.email,
     phone: "",
     password: "",
@@ -123,18 +129,45 @@ export function shopAccountFromDraft(draft) {
 }
 
 export function rememberSignupEmail(email) {
+  return startShopSignup(email);
+}
+
+/** New shop onboarding: empty forms unless the same email is mid-wizard. */
+export function startShopSignup(email) {
   const normalized = normalizeSignupEmail(email);
   if (!normalized) throw new Error("Enter a valid email");
   const current = readDraft();
-  const draft = current?.email === normalized
+  const resuming =
+    current?.email === normalized &&
+    (Boolean(current.businessName) || current.step === "team" || current.step === "location");
+  const draft = resuming
     ? { ...current, email: normalized }
-    : { email: normalized, businessName: "", website: null };
-  return writeDraft(draft);
+    : {
+        email: normalized,
+        businessName: "",
+        website: null,
+        teamSize: null,
+        address: null,
+        mobileOnly: false,
+        lat: null,
+        lon: null,
+        step: "shop",
+      };
+  writeDraft(draft);
+  return draft;
+}
+
+export function clearSignupDraft() {
+  try {
+    localStorage.removeItem(SIGNUP_KEY);
+  } catch {
+    // ponytail: storage blocked
+  }
 }
 
 export function rememberBusiness(business, email) {
   const account = {
-    name: business.name,
+    name: "",
     email: normalizeSignupEmail(email) || String(email || ""),
     phone: "",
     password: "",
@@ -172,6 +205,8 @@ export async function activateShop() {
   if (created?.id) {
     ensureActiveTenant(created.id);
     rememberBusiness(created, account.email);
+    clearSignupDraft();
+    await import("./ownerProfile.js").then(({ hydrateSignedInAccount }) => hydrateSignedInAccount());
   }
   return account;
 }
@@ -181,12 +216,8 @@ export async function continueWithEmail(email) {
   if (!normalized) throw new Error("Enter a valid email");
   const next = routeAfterEmail(normalized, loadAccount());
   if (next === "/") return { next };
-  const current = readDraft();
-  const draft = current?.email === normalized
-    ? { ...current, email: normalized }
-    : { email: normalized, businessName: "", website: null };
-  writeDraft(draft);
-  return { next };
+  startShopSignup(normalized);
+  return { next: "/signup/shop" };
 }
 
 function businessRowPatch(patch) {
@@ -203,7 +234,7 @@ function businessRowPatch(patch) {
 
 async function persistBusinessProfile(patch) {
   const account = loadAccount();
-  const next = { ...account, ...patch };
+  let next = { ...account, ...patch };
   if (loadAuthSession()) {
     const business = await currentBusiness();
     if (business?.id) {
@@ -211,6 +242,8 @@ async function persistBusinessProfile(patch) {
       if (Object.keys(body).length) {
         await shopRequest(`businesses?id=eq.${business.id}`, { method: "PATCH", body });
       }
+      const refreshed = await currentBusiness();
+      if (refreshed) next = accountFromBusinessRow(next, refreshed);
     }
   }
   saveAccount(next);
@@ -378,7 +411,7 @@ export function signupSelfCheck() {
     lat: -33.9,
     lon: 151.2,
   });
-  assert(opened?.name === "June Cuts" && opened.email === "good@shop.com" && opened.address === "1 King St", "open shop");
+  assert(opened?.businessName === "June Cuts" && opened.email === "good@shop.com" && opened.address === "1 King St", "open shop");
   assert(opened.phone === "" && opened.password === "", "no demo secrets");
   const mobileShop = shopAccountFromDraft({
     email: "good@shop.com",
@@ -391,7 +424,7 @@ export function signupSelfCheck() {
   });
   assert(mobileShop.address === null && mobileShop.lat === null && mobileShop.lon === null, "mobile shop");
   assert(shopAccountFromDraft({ email: "good@shop.com", businessName: "June Cuts" }) === null, "incomplete shop");
-  assert(routeAfterEmail("good@shop.com", opened) === "/", "return home");
+  assert(routeAfterEmail("good@shop.com", { ...opened, businessId: "shop-1" }) === "/", "return home");
   assert(routeAfterEmail("other@shop.com", opened) === "/signup/shop", "new email");
   assert(routeAfterEmail("goodjoblarry@gmail.com", { email: "goodjoblarry@gmail.com", name: "Larry June" }) === "/signup/shop", "demo account");
 }

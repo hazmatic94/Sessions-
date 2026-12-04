@@ -51,7 +51,7 @@ export function renderClientsPage() {
         <div class="home-shell__rail" id="rail"></div>
         <main class="home-shell__main">
           ${renderPageWrapper({
-            content: `<div class="clients-page list-page">${renderClientsHeader()}${renderSessionsFilterBar()}${renderSessionsClientList({ rows: CLIENTS })}<p class="clients-results">Viewing 1 – ${CLIENTS.length} of ${CLIENTS.length} results</p></div>`,
+            content: `<div class="clients-page list-page">${renderClientsHeader()}${renderSessionsFilterBar()}${CLIENTS.length ? renderSessionsClientList({ rows: CLIENTS }) : renderClientsEmpty()}<p class="clients-results">${CLIENTS.length ? `Viewing 1 – ${CLIENTS.length} of ${CLIENTS.length} results` : "Viewing 0 results"}</p></div>`,
           })}
         </main>
       </div>
@@ -137,10 +137,22 @@ function bindAddClient(root) {
   });
 }
 
+function renderClientsEmpty() {
+  return `<section class="services-empty clients-empty">
+    <img class="services-empty__icon" src="/assets/IconClients.svg" alt="" />
+    <h3 class="sessions-page-header__title">No clients found</h3>
+    <p class="sessions-page-header__body">You don't have any clients added yet.</p>
+  </section>`;
+}
+
 function refreshClients(root) {
   const rows = visibleClients();
-  const list = root.querySelector(".sessions-client-list");
-  if (list) list.outerHTML = renderSessionsClientList({ rows });
+  const list = root.querySelector(".sessions-client-list, .clients-empty");
+  if (list) {
+    list.outerHTML = CLIENTS.length
+      ? renderSessionsClientList({ rows })
+      : renderClientsEmpty();
+  }
   const chip = root.querySelector(".clients-page .sessions-chip--count");
   if (chip) chip.textContent = String(CLIENTS.length);
   const results = root.querySelector(".clients-results");

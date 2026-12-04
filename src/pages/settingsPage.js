@@ -28,10 +28,20 @@ import {
 } from "/src/data/account.js";
 import { publicBookingUrl } from "/src/data/publicBooking.js";
 import { refreshStripeConnect, startStripeConnect } from "/src/data/stripeConnect.js";
-import { authUser, confirmAuthPassword, currentBusiness, loadAuthSession, saveAuthSession, sessionFromRedirectHash, updateAuthPassword } from "/src/data/supabaseAuth.js";
+import { hydrateSignedInAccount, saveOwnerStaffProfile } from "/src/data/ownerProfile.js";
+import {
+  authUser,
+  confirmAuthPassword,
+  currentBusiness,
+  authSignInLabel,
+  loadAuthSession,
+  requireSignedIn,
+  saveAuthSession,
+  sessionFromRedirectHash,
+  updateAuthPassword,
+} from "/src/data/supabaseAuth.js";
 import {
   TEAM_SIZES,
-  accountFromBusinessRow,
   businessSnapshotFromAccount,
   saveBusinessLocation,
   saveBusinessName,
@@ -156,12 +166,26 @@ function fieldValue(field, revealed) {
     return businessProfile.address || "—";
   }
   if (field.key === "phone") return displayPhone(account.phone);
-  if (field.key !== "password" || revealed || !account.password) return account[field.key];
-  return "••••••••";
+  if (field.key === "signIn") return authSignInLabel();
+  if (field.key === "password") {
+    if (loadAuthSession()) return revealed ? "" : "••••••••";
+    if (revealed || !account.password) return account.password || "";
+    return "••••••••";
+  }
+  return account[field.key];
+}
+
+function accountFields() {
+  if (!loadAuthSession()) return FIELDS;
+  return FIELDS.map((field) =>
+    field.key === "password"
+      ? { key: "signIn", label: "Sign in", type: "text", readOnly: true }
+      : field,
+  );
 }
 
 function renderFieldRow(field) {
-  const reveal = field.key === "password"
+  const reveal = field.key === "password" && !field.readOnly
     ? `<button class="settings-account__reveal" type="button" data-settings-reveal aria-pressed="false" aria-label="Show password">${EYE_OFF}</button>`
     : "";
   const editDesktop = renderSecondaryButton({ label: "Edit", className: "settings-card__edit settings-card__edit--desktop" }).replace(
@@ -179,7 +203,7 @@ function renderFieldRow(field) {
         <span class="settings-card__label">${field.label}:</span>
         <span class="settings-card__value" data-settings-value><span data-settings-text>${escapeHtml(fieldValue(field, false))}</span>${reveal}</span>
       </div>
-      ${editDesktop}${editMobile}
+      ${field.readOnly ? "" : editDesktop}${field.readOnly ? "" : editMobile}
     </div>
   </div>`;
 }
@@ -202,21 +226,21 @@ function renderSettingsCards() {
     className: "settings-card__delete",
   }).replace("<button ", '<button data-settings-delete-open ');
 
-  const accountCard = `<section class="settings-card settings-card--account"><h3 class="sessions-page-header__title settings-card__title">Account</h3><div class="settings-card__body">${FIELDS.map(renderFieldRow).join("")}</div></section>`;
+  const accountCard = `<section class="settings-card settings-card--account"><h3 class="sessions-page-header__title settings-card__title">Account</h3><div class="settings-card__body">${accountFields().map(renderFieldRow).join("")}</div></section>`;
   const bookingLink = account.shopSlug ? publicBookingUrl(account.shopSlug) : "";
   const bookingRow = bookingLink
     ? renderSettingsRow(
         `<div class="settings-card__main"><span class="settings-card__label">Customer booking:</span><span class="settings-card__value settings-card__value--link"><a href="${escapeHtml(bookingLink)}" target="_blank" rel="noopener noreferrer">${escapeHtml(bookingLink)}</a></span></div>${renderSecondaryButton({ label: "Copy link" }).replace("<button ", '<button type="button" data-settings-copy-booking-link ')}`,
       )
     : "";
-  const businessCard = `<section class="settings-card settings-card--business"><h3 class="sessions-page-header__title settings-card__title">Business</h3><div class="settings-card__body">${BUSINESS_FIELDS.map(renderFieldRow).join("")}${bookingRow}</div></section>`;
+  const businessCard = `<section class="settings-card settings-card--business"><h3 class="sessions-page-header__title settings-card__title">Business</h3><div class="settings-card__body" data-settings-business-body>${BUSINESS_FIELDS.map(renderFieldRow).join("")}${bookingRow}</div></section>`;
   const billing = `<section class="settings-card settings-card--billing"><h3 class="sessions-page-header__title settings-card__title">Billing</h3><div class="settings-card__body">${renderSettingsRow(`<p class="settings-card__copy">Current plan: <strong>Sessions Pro</strong> • ${formatAud(29.99)}/month</p>${manageBilling}`)}</div></section>`;
   const stripeOn = Boolean(account.stripeChargesEnabled);
   const stripeChip = renderSessionsChip({
     label: stripeOn ? "Connected" : "Not connected",
     className: stripeOn ? "sessions-chip--booked" : "",
   });
-  const payments = `<section class="settings-card settings-card--payments"><h3 class="sessions-page-header__title settings-card__title">Payment Integrations</h3><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><span class="settings-card__label">Stripe:</span>${stripeChip}</div>${managePayments}`)}<p class="settings-card__copy" data-settings-stripe-note${stripeOn ? " hidden" : ""}>Connect Stripe so customers can pay at checkout.</p></div></section>`;
+  const payments = `<section class="settings-card settings-card--payments"><h3 class="sessions-page-header__title settings-card__title">Payment Integrations</h3><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><span class="settings-card__label">Stripe:</span><span data-settings-stripe-chip>${stripeChip}</span></div>${managePayments}`)}<p class="settings-card__copy" data-settings-stripe-note${stripeOn ? " hidden" : ""}>Connect Stripe so customers can pay at checkout.</p></div></section>`;
   const danger = `<section class="settings-card settings-card--danger"><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><div><p class="settings-card__danger-title">Delete your account</p><p class="settings-card__danger-body">This permanently deletes your account. This can't be undone.</p></div></div>${deleteAccount}`)}</div></section>`;
   return accountCard + businessCard + billing + payments + danger;
 }
@@ -468,10 +492,56 @@ function setSettingsEditOpen(root, open) {
   return setSessionsSurfaceDrawerOpen({ drawer, scrim, open, hideScrimOnMobile: true });
 }
 
+function renderSettingsBookingRow() {
+  const bookingLink = account.shopSlug ? publicBookingUrl(account.shopSlug) : "";
+  if (!bookingLink) return "";
+  return renderSettingsRow(
+    `<div class="settings-card__main"><span class="settings-card__label">Customer booking:</span><span class="settings-card__value settings-card__value--link"><a href="${escapeHtml(bookingLink)}" target="_blank" rel="noopener noreferrer">${escapeHtml(bookingLink)}</a></span></div>${renderSecondaryButton({ label: "Copy link" }).replace("<button ", '<button type="button" data-settings-copy-booking-link ')}`,
+  );
+}
+
+function paintSettingsBusinessBody(root) {
+  const host = root.querySelector("[data-settings-business-body]");
+  if (!host) return;
+  host.innerHTML = `${BUSINESS_FIELDS.map(renderFieldRow).join("")}${renderSettingsBookingRow()}`;
+}
+
+function paintSettingsStripeState(root) {
+  const stripeOn = Boolean(account.stripeChargesEnabled);
+  const chipHost = root.querySelector("[data-settings-stripe-chip]");
+  const note = root.querySelector("[data-settings-stripe-note]");
+  if (chipHost) {
+    chipHost.innerHTML = renderSessionsChip({
+      label: stripeOn ? "Connected" : "Not connected",
+      className: stripeOn ? "sessions-chip--booked" : "",
+    });
+  }
+  if (note) note.hidden = stripeOn;
+}
+
+async function pullAccountFromShop() {
+  try {
+    const result = await hydrateSignedInAccount();
+    account = result.account;
+    refreshBusinessProfile();
+    return Boolean(result.business?.id);
+  } catch {
+    return false;
+  }
+}
+
+function showSettingsSetupState(root, { stripeReturn = "" } = {}) {
+  if (stripeReturn === "return" || stripeReturn === "refresh") {
+    showSettingsBanner(root, "Stripe connection updated.");
+  }
+}
+
 function syncAccountPresentation(root) {
   allSettingsFields().forEach((field) => {
     root.querySelectorAll(`[data-settings-field="${field.key}"]`).forEach((row) => paintField(row));
   });
+  paintSettingsBusinessBody(root);
+  paintSettingsStripeState(root);
 
   root.querySelectorAll(".sessions-menu-user-header__name").forEach((el) => {
     el.textContent = account.name;
@@ -650,6 +720,7 @@ async function commitEditDrawer(root) {
     }
     try {
       await saveBusinessName(next);
+      await pullAccountFromShop();
     } catch (error) {
       showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't update your business name");
       return;
@@ -671,6 +742,7 @@ async function commitEditDrawer(root) {
     }
     try {
       await saveBusinessWebsite(next);
+      await pullAccountFromShop();
     } catch (error) {
       showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't update your website");
       return;
@@ -696,6 +768,7 @@ async function commitEditDrawer(root) {
     }
     try {
       await saveBusinessTeamSize(next);
+      await pullAccountFromShop();
     } catch (error) {
       showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't update your team size");
       return;
@@ -731,6 +804,7 @@ async function commitEditDrawer(root) {
         lat: field?.dataset.lat,
         lon: field?.dataset.lon,
       });
+      await pullAccountFromShop();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Enter your address";
       if (error) {
@@ -774,33 +848,40 @@ async function commitEditDrawer(root) {
     const last = drawer.querySelector("[data-settings-edit-last]")?.value.trim() || "";
     const nextName = [first, last].filter(Boolean).join(" ");
     if (!nextName) return;
-    account.name = nextName;
-  } else if (key === "phone") {
+    try {
+      await saveOwnerStaffProfile({ name: nextName });
+      account.name = nextName;
+      saveAccount(account);
+      syncAccountPresentation(root);
+      setSettingsEditOpen(root, false);
+      showSettingsBanner(root, "Your name has been updated.");
+    } catch (error) {
+      showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't update your name");
+    }
+    return;
+  }
+
+  if (key === "phone") {
     const next = drawer.querySelector("#settings-edit-phone-new")?.value.trim()
       || drawer.querySelector("[data-settings-edit-input]")?.value.trim();
     const nextDigits = (next || "").replace(/\D/g, "");
     const currentDigits = displayPhone(account.phone).replace(/\D/g, "");
     if (!nextDigits || nextDigits === currentDigits) return;
 
-    openPhoneOtpModal(root, next);
     try {
-      const pending = account.pendingPhoneChange;
-      if (pending?.phone === next) {
-        try {
-          await resendPhoneChange();
-        } catch {
-          await requestPhoneChange(next);
-        }
-      } else {
-        await requestPhoneChange(next);
-      }
-      account = loadAccount();
+      await saveOwnerStaffProfile({ phone: next });
+      account.phone = next;
+      saveAccount(account);
+      syncAccountPresentation(root);
+      setSettingsEditOpen(root, false);
+      showSettingsBanner(root, "Your phone number has been updated.");
     } catch (error) {
-      console.warn(error);
-      showPhoneOtpError(root, "Couldn't send a code. Try again.");
+      showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't update your phone number");
     }
     return;
-  } else if (key === "password") {
+  }
+
+  if (key === "password") {
     account = loadAccount();
     const current = drawer.querySelector("#settings-edit-password-current")?.value ?? "";
     const next = drawer.querySelector("#settings-edit-password-new")?.value ?? "";
@@ -838,14 +919,14 @@ async function commitEditDrawer(root) {
       return;
     }
     if (error) error.hidden = true;
-    account.password = next;
     showSettingsBanner(root, "Your password has been updated.");
-  } else {
-    const next = drawer.querySelector("[data-settings-edit-input]")?.value.trim();
-    if (!next) return;
-    account[key] = next;
+    setSettingsEditOpen(root, false);
+    return;
   }
 
+  const next = drawer.querySelector("[data-settings-edit-input]")?.value.trim();
+  if (!next) return;
+  account[key] = next;
   saveAccount(account);
   account = loadAccount();
   syncAccountPresentation(root);
@@ -1177,8 +1258,6 @@ function openRecoveryPassword(root) {
 }
 
 export async function mountSettingsPage(root) {
-  account = loadAccount();
-  refreshBusinessProfile();
   const hashParams = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
   const redirected = sessionFromRedirectHash(location.hash);
   let emailJustVerified = new URLSearchParams(location.search).get("emailVerified") === "1"
@@ -1191,43 +1270,35 @@ export async function mountSettingsPage(root) {
     emailJustVerified = emailJustVerified || type === "email_change";
     history.replaceState({}, "", "/settings");
   }
-  try {
-    const user = await authUser();
-    if (user?.email) {
-      account.email = user.email;
-      saveAccount(account);
-    }
-  } catch {
-    // The card keeps the last saved address when the session can't be read.
-  }
-  if (loadAuthSession()) {
-    try {
-      const business = await currentBusiness();
-      account = accountFromBusinessRow(account, business);
-      saveAccount(account);
-      refreshBusinessProfile();
-      if (business?.id) {
-        try {
-          const stripe = await refreshStripeConnect(business.id);
-          account.stripeChargesEnabled = Boolean(stripe.chargesEnabled);
-          saveAccount(account);
-        } catch {
-          // Stripe env may be unset in local dev
-        }
-      }
-    } catch {
-      // ponytail: offline or schema gap; local account fields still show
-    }
-  }
-  const stripeReturn = new URLSearchParams(location.search).get("stripe");
+  if (!loadAuthSession() && !requireSignedIn()) return;
+
+  const stripeReturn = new URLSearchParams(location.search).get("stripe") || "";
   if (stripeReturn === "return" || stripeReturn === "refresh") {
     history.replaceState({}, "", "/settings");
   }
+
+  let business = null;
+  try {
+    const hydrated = await hydrateSignedInAccount();
+    account = hydrated.account;
+    business = hydrated.business;
+    refreshBusinessProfile();
+  } catch (error) {
+    root.innerHTML = `<div class="home-shell"><main class="home-shell__main"><p class="settings-banner">${escapeHtml(
+      error instanceof Error ? error.message : "Couldn't load your account.",
+    )}</p></main></div>`;
+    return;
+  }
+
+  if (!business?.id) {
+    location.replace("/signup/shop");
+    return;
+  }
+
   root.innerHTML = renderSettingsPage();
   root.querySelector("#top-nav").innerHTML = renderTopNav({
     ...navOptions,
     avatar: {
-      src: "/assets/demo/larry.jpg",
       alt: account.name,
       name: account.name,
     },
@@ -1254,6 +1325,7 @@ export async function mountSettingsPage(root) {
     }
   }
   if (recoveryPassword) openRecoveryPassword(root);
+  showSettingsSetupState(root, { stripeReturn });
 }
 
 function showSettingsBanner(root, message) {
@@ -1394,11 +1466,17 @@ function bindAccount(root) {
       return;
     }
 
+    if (event.target.closest("[data-settings-manage-billing]")) {
+      showSettingsBanner(root, "Sessions Pro billing isn't wired up yet — your shop still runs on the current plan.");
+      return;
+    }
+
     if (event.target.closest("[data-settings-manage-payments]")) {
       void (async () => {
         try {
+          await pullAccountFromShop();
           const business = await currentBusiness();
-          if (!business?.id) throw new Error("Shop not found");
+          if (!business?.id) throw new Error("Sign in and finish shop setup before connecting Stripe.");
           const url = await startStripeConnect(business.id);
           location.assign(url);
         } catch (error) {

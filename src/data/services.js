@@ -111,7 +111,12 @@ export function listStoredServices() {
 export function listServicesForBooking() {
   const stored = listStoredServices();
   if (stored.length || usingRemote) return stored;
+  if (loadAuthSession()) return [];
   return [...DEFAULT_SERVICES];
+}
+
+function catalogBeforeAppend() {
+  return listServicesForBooking();
 }
 
 export async function loadShopServices() {
@@ -142,6 +147,7 @@ export async function saveServices(services) {
   if (!usingRemote) {
     writeLocalServices(next);
     cache = next.map((row) => ({ ...row }));
+    globalThis.dispatchEvent?.(new CustomEvent("sessions:services-updated"));
     return listStoredServices();
   }
   const previousIds = new Set((cache || []).map((row) => row.id).filter(Boolean));
@@ -173,11 +179,12 @@ export async function saveServices(services) {
     if (!kept.has(id)) await shopRequest(`services?id=eq.${id}`, { method: "DELETE" });
   }
   cache = saved;
+  globalThis.dispatchEvent?.(new CustomEvent("sessions:services-updated"));
   return listStoredServices();
 }
 
 export async function appendService(service) {
-  return saveServices([...listStoredServices(), service]);
+  return saveServices([...catalogBeforeAppend(), service]);
 }
 
 globalThis.addEventListener?.("sessions:tenant-changed", () => {

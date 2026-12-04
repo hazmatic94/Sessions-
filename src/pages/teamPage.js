@@ -21,7 +21,7 @@ import { linkPrimaryNav } from "/src/components/primaryNav.js";
 import { refreshMobileSheetMenus, setupMobileSheetMenus } from "/src/components/mobileSheet.js";
 import { renderAddTeamMemberDrawer, renderTeamMemberProfileDrawer, setupTeamMemberProfiles } from "/src/components/teamMemberProfile.js?v=profile1";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
-import { TEAM } from "/src/data/team.js?v=add1";
+import { loadShopTeam, TEAM } from "/src/data/team.js?v=add1";
 import { tenantLocalKey } from "/src/data/tenantScope.js";
 import { loadShiftWeek, shiftLabel, tintMemberAvatar } from "/src/pages/shiftStore.js";
 import { saveShiftDay } from "/src/data/team.js";
@@ -89,6 +89,20 @@ const SHIFT_ACTIONS = [
   { value: "time-off", label: "Add time off" },
   { value: "delete", label: "Delete this shift" },
 ];
+
+function renderTeamMembersEmpty() {
+  return `<section class="services-empty team-empty">
+    <img class="services-empty__icon" src="/assets/IconTeam.svg" alt="" />
+    <h3 class="sessions-page-header__title">No team members found</h3>
+    <p class="sessions-page-header__body">You don't have any team members added yet.</p>
+  </section>`;
+}
+
+function renderTeamMembersPanel() {
+  return TEAM.length
+    ? `${renderSessionsTeamList({ rows: TEAM })}${renderTeamResults(TEAM.length, TEAM.length)}`
+    : renderTeamMembersEmpty();
+}
 
 function renderTeamHeader() {
   return renderPageTitle({
@@ -569,7 +583,7 @@ export function renderTeamPage() {
               name: "team-search",
               sortLabel: "Custom order",
               sortOptions: TEAM_SORTS,
-            })}<div data-team-panel="members">${renderSessionsTeamList({ rows: TEAM })}${renderTeamResults(TEAM.length, TEAM.length)}</div>${renderShifts()}</div>`,
+            })}<div data-team-panel="members">${renderTeamMembersPanel()}</div>${renderShifts()}</div>`,
           })}
         </main>
       </div>
@@ -584,7 +598,12 @@ export function renderTeamPage() {
   `;
 }
 
-export function mountTeamPage(root) {
+export async function mountTeamPage(root) {
+  try {
+    await loadShopTeam();
+  } catch {
+    // ponytail: page still opens; roster may be empty until retry
+  }
   root.innerHTML = renderTeamPage();
   root.querySelector("#top-nav").innerHTML = renderTopNav(navOptions);
   setupSessionsProfileMenu(root);
@@ -666,8 +685,8 @@ function stampTeamOrder(root) {
 }
 
 function refreshTeamRoster(root) {
-  const list = root.querySelector(".sessions-team-list");
-  if (list) list.outerHTML = renderSessionsTeamList({ rows: TEAM });
+  const panel = root.querySelector('[data-team-panel="members"]');
+  if (panel) panel.innerHTML = renderTeamMembersPanel();
   const chip = root.querySelector(".team-page .sessions-chip--count");
   if (chip) chip.textContent = String(TEAM.length);
   const shifts = root.querySelector("[data-team-panel='shifts']");

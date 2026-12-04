@@ -152,7 +152,9 @@ export function appointmentToPendingBooking(appointment) {
 }
 
 export function normalizeBookingForSave(booking = {}) {
-  const staffName = String(booking.staffName || listTeam()?.[0]?.name || SHIFT_TEAM[0]?.name || "").trim();
+  const roster = listTeam() || [];
+  const demoFallback = loadAuthSession() ? "" : SHIFT_TEAM[0]?.name || "";
+  const staffName = String(booking.staffName || roster[0]?.name || demoFallback).trim();
   const date = String(booking.date || toNavigatorDateValue(new Date())).trim();
   const normalized = { ...booking, staffName, date };
   const { hour, minute } = resolveBookingStart(normalized);
@@ -289,12 +291,14 @@ export async function loadShopAppointments() {
   }
   usingRemote = true;
   businessId = business.id;
-  const staff = await shopRequest(`staff?select=id,name&business_id=eq.${business.id}`);
+  const [staff, rows] = await Promise.all([
+    shopRequest(`staff?select=id,name&business_id=eq.${business.id}`),
+    shopRequest(
+      `appointments?select=id,client_id,customer_name,walk_in,starts_at,duration_minutes,status,staff(name),appointment_services(service_id,name,duration_minutes,price_type,price_cents,position)&business_id=eq.${business.id}&order=starts_at.asc`,
+    ),
+  ]);
   staffByName = new Map(
     (Array.isArray(staff) ? staff : []).filter((row) => row?.name && row.id).map((row) => [row.name, row.id]),
-  );
-  const rows = await shopRequest(
-    `appointments?select=id,client_id,customer_name,walk_in,starts_at,duration_minutes,status,staff(name),appointment_services(service_id,name,duration_minutes,price_type,price_cents,position)&business_id=eq.${business.id}&order=starts_at.asc`,
   );
   cache = (Array.isArray(rows) ? rows : []).map(fromAppointmentRow);
   return listAppointments();

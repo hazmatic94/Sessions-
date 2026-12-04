@@ -1,4 +1,5 @@
 import { parseNavigatorDate } from "/ds/src/components/patterns/navigator.js";
+import { loadAuthSession } from "/src/data/supabaseAuth.js";
 import { tenantLocalKey } from "/src/data/tenantScope.js";
 
 const STORAGE_KEY = "sessions.shifts";
@@ -85,6 +86,7 @@ export function loadShiftWeek() {
   } catch {
     // ponytail: storage can be blocked; the roster still shows for this page view
   }
+  if (loadAuthSession()) return {};
   return seedWeek();
 }
 
