@@ -3,7 +3,7 @@
   box-sizing: border-box;
   display: flex;
   width: fit-content;
-  min-width: 320px;
+  min-width: var(--sessions-menu-min-width);
   flex-direction: column;
   gap: var(--spacing-8);
   padding: var(--spacing-8);
@@ -13,7 +13,7 @@
 }
 
 .sessions-menu-panel__placeholder {
-  min-width: 220px;
+  min-width: var(--sessions-menu-min-width);
   min-height: 40px;
   border-radius: var(--spacing-8);
   background: var(--color-surface-panel);
@@ -121,7 +121,7 @@
   align-items: center;
   gap: var(--spacing-8);
   margin: 0;
-  padding: 0 20px;
+  padding: 0 var(--spacing-16);
   border: var(--border-width-default) solid transparent;
   border-radius: var(--spacing-8);
   background: transparent;

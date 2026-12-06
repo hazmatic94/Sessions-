@@ -174,26 +174,27 @@ export function setupSessionsSlotMenus(root = document) {
     menuRoot()?.removeAttribute("hidden");
     root.querySelector("[data-sessions-add-trigger]")?.setAttribute("aria-expanded", String(fromAdd));
 
+    const selected = root.querySelector(".sessions-hour-column__slot.is-selected");
+    const column = selected?.closest("[data-sessions-hour-column]");
+    const navigatorDate =
+      root.querySelector("[data-sessions-navigator]")?.dataset.sessionsNavigatorValue ?? "";
+    const menuDetail = {
+      fromAdd,
+      timeLabel,
+      staffName: fromAdd ? "" : column?.dataset.calendarStaff ?? "",
+      date: fromAdd
+        ? navigatorDate
+        : selected?.closest("[data-calendar-span]")?.dataset.calendarSpan || navigatorDate,
+    };
+
     if (isMobileViewport()) {
       const mobileSheet = sheet();
       if (!mobileSheet) return;
       mobileSheet.classList.remove("is-closing");
       mobileSheet.hidden = false;
       mobileSheet.removeAttribute("aria-hidden");
-      const selected = root.querySelector(".sessions-hour-column__slot.is-selected");
-      const column = selected?.closest("[data-sessions-hour-column]");
-      const navigatorDate =
-        root.querySelector("[data-sessions-navigator]")?.dataset.sessionsNavigatorValue ?? "";
       root.dispatchEvent(
-        new CustomEvent("sessions:slot-menu-open", {
-          bubbles: true,
-          detail: {
-            fromAdd,
-            timeLabel,
-            staffName: column?.dataset.calendarStaff ?? "",
-            date: navigatorDate,
-          },
-        }),
+        new CustomEvent("sessions:slot-menu-open", { bubbles: true, detail: menuDetail }),
       );
       return;
     }
@@ -202,6 +203,9 @@ export function setupSessionsSlotMenus(root = document) {
     if (!pop) return;
     pop.hidden = false;
     positionSlotPopover(root, pop, anchorEl);
+    root.dispatchEvent(
+      new CustomEvent("sessions:slot-menu-open", { bubbles: true, detail: menuDetail }),
+    );
   };
 
   const isSlotMenuOpen = () => {
@@ -220,7 +224,7 @@ export function setupSessionsSlotMenus(root = document) {
     const slotAction = event.target.closest("[data-sessions-slot-action]");
     if (slotAction) {
       const action = slotAction.dataset.sessionsSlotAction;
-      if (action === "appointment") {
+      if (action === "appointment" || action === "blocked") {
         const selected = root.querySelector(".sessions-hour-column__slot.is-selected");
         const fromAdd = Boolean(
           event.target.closest("[data-sessions-slot-menu-popover].is-add, [data-sessions-slot-menu-sheet].is-add"),

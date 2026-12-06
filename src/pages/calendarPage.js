@@ -349,32 +349,40 @@ function ensureSlotMenuContextMarkup(root) {
 
 function paintSlotMenuHeader(root, { staffName = "", date = "", fromAdd = false } = {}) {
   ensureSlotMenuContextMarkup(root);
-  const sheet = slotMenuSheet(root);
-  const context = sheet?.querySelector("[data-sessions-slot-menu-context]");
-  if (!context) return;
   const mobile = window.matchMedia("(max-width: 768px)").matches;
   const name = staffName || slotMenuStaffFromSelection(root);
   const dateValue = date || calendarStartDate(root);
-  if (!mobile || fromAdd || !name) {
-    context.hidden = true;
-    return;
-  }
-  const member = calendarStaff().find((person) => person.name === name);
-  const avatarHost = sheet.querySelector("[data-sessions-slot-menu-avatar]");
-  if (avatarHost) {
-    avatarHost.innerHTML = renderSessionsAvatar({
-      src: member?.avatarSrc,
-      name,
-      initial: name,
-      size: "medium",
-    });
-    tintMemberAvatar(avatarHost.querySelector(".sessions-avatar"), name);
-  }
-  const nameEl = sheet.querySelector("[data-sessions-slot-menu-name]");
-  const dateEl = sheet.querySelector("[data-sessions-slot-menu-date]");
-  if (nameEl) nameEl.textContent = name;
-  if (dateEl) dateEl.textContent = formatSlotSheetDate(dateValue);
-  context.hidden = false;
+  const member = name ? calendarStaff().find((person) => person.name === name) : null;
+
+  root.querySelectorAll("[data-sessions-slot-menu-context]").forEach((context) => {
+    const inPopover = Boolean(context.closest("[data-sessions-slot-menu-popover]"));
+    const inSheet = Boolean(context.closest("[data-sessions-slot-menu-sheet]"));
+    const show =
+      !fromAdd &&
+      Boolean(name) &&
+      ((mobile && inSheet) || (!mobile && inPopover));
+
+    if (!show) {
+      context.hidden = true;
+      return;
+    }
+
+    const avatarHost = context.querySelector("[data-sessions-slot-menu-avatar]");
+    if (avatarHost) {
+      avatarHost.innerHTML = renderSessionsAvatar({
+        src: member?.avatarSrc,
+        name,
+        initial: name,
+        size: mobile ? "medium" : "small",
+      });
+      tintMemberAvatar(avatarHost.querySelector(".sessions-avatar"), name);
+    }
+    const nameEl = context.querySelector("[data-sessions-slot-menu-name]");
+    const dateEl = context.querySelector("[data-sessions-slot-menu-date]");
+    if (nameEl) nameEl.textContent = name;
+    if (dateEl) dateEl.textContent = inPopover && !mobile ? "" : formatSlotSheetDate(dateValue);
+    context.hidden = false;
+  });
 }
 
 function slotMenuTop(anchorTop, anchorBottom, menuHeight, viewHeight, gap = 8, margin = 8) {
@@ -419,23 +427,8 @@ function bindSlotMenuInView(root) {
 function bindSlotMenuHeader(root) {
   root.addEventListener("sessions:slot-menu-open", (event) => {
     paintSlotMenuHeader(root, event.detail);
+    window.requestAnimationFrame(() => placeSlotMenuInView(root));
   });
-  root.addEventListener(
-    "click",
-    (event) => {
-      const slot = event.target.closest(".sessions-hour-column__slot");
-      if (!slot) return;
-      if (!window.matchMedia("(max-width: 768px)").matches) return;
-      window.requestAnimationFrame(() => {
-        paintSlotMenuHeader(root, {
-          staffName: slot.closest("[data-sessions-hour-column]")?.dataset.calendarStaff ?? "",
-          date: slot.closest("[data-calendar-span]")?.dataset.calendarSpan || calendarStartDate(root),
-          fromAdd: false,
-        });
-      });
-    },
-    true,
-  );
 }
 
 export async function mountCalendarPage(root) {
@@ -480,6 +473,7 @@ export async function mountCalendarPage(root) {
   bindSlotMenuInView(root);
   bindSlotMenuHeader(root);
   bindCalendarLayout(root);
+  bindCalendarBlockTimeStart(root);
   bindCalendarBlockedTime(root);
   bindMobileDateSheet(root);
   bindCalendarClientPicker(root);
@@ -727,12 +721,21 @@ function openCalendarDay(root, date) {
   root.querySelector('[data-sessions-calendar-view-option="day"]')?.click();
 }
 
-function beginBlockedTime(root, date) {
+function beginBlockedTime(root, date, { staffName = "" } = {}) {
   const stage = root.querySelector(".calendar-stage");
   const board = stage?.classList.contains("is-view-3day") || stage?.classList.contains("is-view-week");
   if (board) root.querySelector('[data-sessions-calendar-view-option="day"]')?.click();
   if (date && date !== calendarStartDate(root)) setCalendarDate(root, date);
+  if (staffName) root.dataset.calendarBlockPreferredStaff = staffName;
+  else delete root.dataset.calendarBlockPreferredStaff;
   root.dispatchEvent(new CustomEvent("sessions:block-time", { bubbles: true }));
+}
+
+function bindCalendarBlockTimeStart(root) {
+  root.addEventListener("sessions:block-time-start", (event) => {
+    const detail = event.detail ?? {};
+    beginBlockedTime(root, detail.date || calendarStartDate(root), { staffName: detail.staffName || "" });
+  });
 }
 
 function formatDayMenuTitle(value) {
@@ -843,6 +846,20 @@ function bindCalendarLayout(root) {
     if (event.target.closest("[data-calendar-staff-menu]")) return;
 
     const stage = root.querySelector(".calendar-stage");
+    if (isDayView(root)) {
+      const columnHeader = event.target.closest(".calendar-staff .sessions-staff-header");
+      if (columnHeader) {
+        event.preventDefault();
+        event.stopPropagation();
+        const staffName = columnHeader.querySelector("[data-sessions-staff-header-name]")?.textContent.trim() || "";
+        if (staffName) {
+          closeDayMenu(root);
+          openStaffMenu(root, { staffName, x: event.clientX, y: event.clientY });
+        }
+        return;
+      }
+    }
+
     const staffLabel = event.target.closest(".sessions-staff-day__label");
     const staffBoard = stage?.classList.contains("is-view-3day") || stage?.classList.contains("is-view-week");
     if (staffBoard && staffLabel) {

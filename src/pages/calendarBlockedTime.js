@@ -285,6 +285,9 @@ export function bindCalendarBlockedTime(root) {
   root.addEventListener("click", (event) => {
     const action = event.target.closest("[data-sessions-slot-action]");
     if (action?.dataset.sessionsSlotAction !== "blocked") return;
+    if (event.target.closest("[data-sessions-slot-menu-popover].is-add, [data-sessions-slot-menu-sheet].is-add")) {
+      return;
+    }
     setBlocking(true);
   });
   root.addEventListener("sessions:navigator-date", () => {

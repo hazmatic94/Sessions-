@@ -297,8 +297,8 @@
 }
 
 .top-nav__profile-menu .sessions-menu-panel {
-  width: 280px;
-  min-width: 280px;
+  width: var(--sessions-menu-wide-min-width);
+  min-width: var(--sessions-menu-wide-min-width);
 }
 
 .mobile-menu {

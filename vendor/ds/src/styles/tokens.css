@@ -244,6 +244,11 @@
   --spacing-48: 48px;
   --spacing-64: 64px;
   --spacing-88: 88px;
+  --sessions-menu-min-width: 200px;
+  --sessions-menu-wide-min-width: 256px;
+  --sessions-slot-menu-min-width: 232px;
+  --calendar-header-row-height: 64px;
+  --calendar-header-control-height: 40px;
   --sessions-card-max-width: 656px;
   --sessions-metric-card-height: 600px;
   --sessions-metric-card-padding-inline: var(--spacing-24);

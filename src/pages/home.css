@@ -151,7 +151,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-shell__main {
+  .home-shell__main,
+  .home-card-stack .sessions-chart-grid__bar-group {
     animation: none;
   }
 
@@ -310,6 +311,24 @@ body {
 .home-card-row > .sessions-card {
   width: 100%;
   max-width: none;
+}
+
+.home-card-stack .sessions-chart-grid__bar-group {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: sessions-chart-bar-in var(--motion-medium) var(--ease-emphasized) both;
+}
+
+.home-card-stack .sessions-chart-grid__bar-group:nth-child(2) { animation-delay: 16ms; }
+.home-card-stack .sessions-chart-grid__bar-group:nth-child(3) { animation-delay: 32ms; }
+.home-card-stack .sessions-chart-grid__bar-group:nth-child(4) { animation-delay: 48ms; }
+.home-card-stack .sessions-chart-grid__bar-group:nth-child(5) { animation-delay: 64ms; }
+.home-card-stack .sessions-chart-grid__bar-group:nth-child(6) { animation-delay: 80ms; }
+.home-card-stack .sessions-chart-grid__bar-group:nth-child(7) { animation-delay: 96ms; }
+
+@keyframes sessions-chart-bar-in {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
 }
 
 @media (max-width: 1024px) {

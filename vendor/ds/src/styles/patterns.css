@@ -75,7 +75,7 @@
 }
 
 .sessions-staff-header__menu .sessions-menu-panel {
-  min-width: 220px;
+  min-width: var(--sessions-menu-min-width);
 }
 
 .sessions-staff-header__menu[hidden] {
@@ -1290,16 +1290,12 @@ body.is-sessions-overlay-open .sessions-surface-drawer:not([hidden]) {
   translate: 0 -8px;
 }
 
-.sessions-slot-menu .sessions-menu-panel {
-  min-width: 280px;
-}
-
 .sessions-slot-menu__time-wrap {
   box-sizing: border-box;
   display: flex;
   width: 100%;
   align-items: center;
-  padding: var(--spacing-8) 20px;
+  padding: var(--spacing-8) var(--spacing-16);
 }
 
 .sessions-slot-menu__time-wrap .sessions-menu-item__label {
@@ -1535,15 +1531,41 @@ body.is-sessions-overlay-open .sessions-surface-drawer:not([hidden]) {
 }
 
 .sessions-calendar-header-row {
+  --button-height: var(--calendar-header-control-height);
   container-type: inline-size;
   container-name: calendar-header-row;
   box-sizing: border-box;
   width: 100%;
-  min-height: 74px;
-  height: 74px;
+  min-height: var(--calendar-header-row-height);
+  height: var(--calendar-header-row-height);
   padding: 0 var(--spacing-24);
   border-bottom: var(--border-width-default) solid var(--color-border-subtle);
   background: var(--color-surface-elevated);
+}
+
+.sessions-calendar-header-row .sessions-button--primary,
+.sessions-calendar-header-row .sessions-button--secondary {
+  height: var(--calendar-header-control-height);
+  min-height: var(--calendar-header-control-height);
+}
+
+.sessions-calendar-header-row .sessions-button--icon-only {
+  width: var(--calendar-header-control-height);
+  min-width: var(--calendar-header-control-height);
+}
+
+.sessions-calendar-header-row .sessions-navigator__control,
+.sessions-calendar-header-row .sessions-navigator__date,
+.sessions-calendar-header-row .sessions-navigator__view {
+  min-height: var(--calendar-header-control-height);
+}
+
+.sessions-calendar-header-row .sessions-navigator__control {
+  width: var(--calendar-header-control-height);
+}
+
+.sessions-calendar-header-row .sessions-navigator__date {
+  padding-inline: var(--spacing-16);
 }
 
 .sessions-calendar-header-row__layout {
@@ -1684,10 +1706,6 @@ body.is-sessions-overlay-open .sessions-surface-drawer:not([hidden]) {
 
 .sessions-filter-bar__menu[hidden] {
   display: none;
-}
-
-.sessions-filter-bar__menu .sessions-menu-panel {
-  min-width: 280px;
 }
 
 .sessions-filter-bar__option.sessions-menu-item {
@@ -2598,10 +2616,6 @@ body.is-sessions-overlay-open .sessions-surface-drawer:not([hidden]) {
   translate: 0 -8px;
 }
 
-.sessions-calendar-view-menu .sessions-menu-panel {
-  min-width: 280px;
-}
-
 .sessions-calendar-view-menu__option.sessions-menu-item {
   width: 100%;
 }
@@ -2637,16 +2651,16 @@ body.is-sessions-overlay-open .sessions-surface-drawer:not([hidden]) {
 }
 
 .sessions-team-menu__panel .sessions-menu-panel {
-  min-width: 280px;
+  min-width: var(--sessions-menu-wide-min-width);
 }
 
 .sessions-team-menu__option.sessions-menu-item {
   width: 100%;
 }
 
-.sessions-team-menu__member.sessions-menu-item:hover:not(:disabled):not(.is-selected),
-.sessions-team-menu__member.sessions-menu-item:active:not(:disabled):not(.is-selected) {
-  background: transparent;
+.sessions-team-menu__member.sessions-menu-item:focus-within {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .sessions-team-menu__avatar {

@@ -2,12 +2,22 @@
   --calendar-booking-step-padding-inline: var(--form-pad);
   --calendar-booking-step-padding-block-start: var(--form-pad);
   --calendar-booking-step-padding-block-end: var(--form-pad);
+  --sessions-surface-width: 440px;
 }
 
-[data-calendar-client-picker] .sessions-surface {
+[data-calendar-client-picker].sessions-surface-drawer.is-sessions-inner-page {
+  align-items: stretch;
+  width: auto;
+  max-width: none;
+}
+
+[data-calendar-client-picker].sessions-surface-drawer .sessions-surface {
+  box-sizing: border-box;
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   flex-direction: column;
+  width: var(--sessions-surface-width);
+  max-width: 100%;
   min-height: 0;
 }
 
@@ -387,6 +397,7 @@
   width: auto;
 }
 
+[data-calendar-staff-picker-panel] .sessions-client-row-list,
 [data-calendar-client-picker-list-panel] .calendar-client-picker__actions,
 [data-calendar-client-picker-list-panel] .sessions-client-row-list {
   display: flex;
@@ -399,6 +410,7 @@
   display: none;
 }
 
+[data-calendar-staff-picker-panel] .sessions-client-row,
 [data-calendar-client-picker-list-panel] .sessions-client-row {
   box-sizing: border-box;
   display: block;
@@ -412,6 +424,7 @@
   text-align: left;
 }
 
+[data-calendar-staff-picker-panel] .sessions-client-row__surface,
 [data-calendar-client-picker-list-panel] .sessions-client-row__surface {
   position: relative;
   z-index: 0;
@@ -434,10 +447,12 @@
     box-shadow var(--motion-base) var(--ease-emphasized);
 }
 
+[data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-client-row__surface,
 [data-calendar-client-picker-list-panel] .sessions-client-row-list .sessions-client-row__surface {
   padding-inline-end: calc(var(--calendar-booking-step-padding-inline) + 24px);
 }
 
+[data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-client-row__surface::after,
 [data-calendar-client-picker-list-panel] .sessions-client-row-list .sessions-client-row__surface::after {
   content: "";
   position: absolute;
@@ -454,6 +469,8 @@
   mask: url("/assets/IconCehvronRight.svg") center / contain no-repeat;
 }
 
+[data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-client-row:hover .sessions-client-row__surface,
+[data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-client-row:active .sessions-client-row__surface,
 [data-calendar-client-picker-list-panel] .calendar-client-picker__actions .sessions-client-row:hover .sessions-client-row__surface,
 [data-calendar-client-picker-list-panel] .calendar-client-picker__actions .sessions-client-row:active .sessions-client-row__surface,
 [data-calendar-client-picker-list-panel] .sessions-client-row-list .sessions-client-row:hover .sessions-client-row__surface,
@@ -464,6 +481,8 @@
   transform: scale(1.012);
 }
 
+[data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-client-row:hover .sessions-client-row__surface::after,
+[data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-client-row:active .sessions-client-row__surface::after,
 [data-calendar-client-picker-list-panel] .sessions-client-row-list .sessions-client-row:hover .sessions-client-row__surface::after,
 [data-calendar-client-picker-list-panel] .sessions-client-row-list .sessions-client-row:active .sessions-client-row__surface::after {
   opacity: 0.55;
@@ -485,20 +504,24 @@
   }
 }
 
+[data-calendar-staff-picker-panel] .sessions-client-row:focus-visible,
 [data-calendar-client-picker-list-panel] .sessions-client-row:focus-visible {
   outline: none;
 }
 
+[data-calendar-staff-picker-panel] .sessions-client-row:focus-visible .sessions-client-row__surface,
 [data-calendar-client-picker-list-panel] .sessions-client-row:focus-visible .sessions-client-row__surface {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 
+[data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-avatar,
 [data-calendar-client-picker-list-panel] .sessions-client-row-list .sessions-avatar {
   --avatar-outline-color: var(--color-border-default);
   --avatar-ring-color: var(--black-600);
 }
 
+[data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-avatar:hover,
 [data-calendar-client-picker-list-panel] .sessions-client-row-list .sessions-avatar:hover {
   border-color: var(--black-100);
 }
@@ -576,26 +599,32 @@
   min-width: 0;
 }
 
+[data-calendar-staff-picker-panel] .calendar-booking-step,
 [data-calendar-client-picker-list-panel] .calendar-booking-step {
   flex: 1 1 auto;
   min-height: 0;
 }
 
+[data-calendar-staff-picker-panel] .calendar-booking-step__scroll,
 [data-calendar-client-picker-list-panel] .calendar-booking-step__scroll {
   padding-inline: 0;
 }
 
+[data-calendar-staff-picker-panel] .calendar-booking-step__nav,
+[data-calendar-staff-picker-panel] .calendar-booking-step__intro,
 [data-calendar-client-picker-list-panel] .calendar-booking-step__nav,
 [data-calendar-client-picker-list-panel] .calendar-booking-step__intro,
 [data-calendar-client-picker-list-panel] .calendar-client-picker__intro {
   padding-inline: var(--calendar-booking-step-padding-inline);
 }
 
+[data-calendar-staff-picker-panel] .calendar-client-picker__list-wrap,
 [data-calendar-client-picker-list-panel] .calendar-client-picker__actions,
 [data-calendar-client-picker-list-panel] .calendar-client-picker__list-wrap {
   padding-inline: 0;
 }
 
+[data-calendar-staff-picker-panel] .sessions-client-row__email,
 [data-calendar-client-picker-list-panel] .sessions-client-row__email {
   color: var(--black-50);
   font-size: var(--text-body-14);
@@ -749,6 +778,26 @@
   border-radius: 50%;
   background: var(--black-800);
   cursor: pointer;
+  transition: opacity var(--motion-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .calendar-booking-summary__service-row .calendar-booking-summary__remove {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .calendar-booking-summary__service-row:hover .calendar-booking-summary__remove,
+  .calendar-booking-summary__service-row:focus-within .calendar-booking-summary__remove {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-booking-summary__remove {
+    transition: none;
+  }
 }
 
 .calendar-booking-summary__remove img {
@@ -825,7 +874,7 @@
   flex-direction: column;
   gap: var(--spacing-4);
   width: 100%;
-  min-width: 280px;
+  min-width: var(--sessions-menu-min-width);
   padding: var(--spacing-4);
 }
 
@@ -1092,6 +1141,7 @@
 [data-calendar-booking-time-panel],
 [data-calendar-booking-summary-panel],
 [data-calendar-booking-service-panel],
+[data-calendar-staff-picker-panel],
 [data-calendar-client-picker-list-panel],
 [data-calendar-client-picker-add-panel] {
   display: flex;
@@ -1986,6 +2036,11 @@
   border-left: var(--border-width-default) solid var(--color-border-subtle);
 }
 
+.calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-staff .sessions-staff-header,
+.calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-staff .sessions-staff-header .sessions-avatar {
+  cursor: pointer;
+}
+
 .calendar-staff .sessions-staff-header__chevron {
   display: none;
 }
@@ -2104,7 +2159,7 @@
 .calendar-staff-menu .sessions-menu-panel__divider,
 .calendar-day-menu .sessions-menu-panel__divider {
   width: auto;
-  margin-inline: 20px;
+  margin-inline: var(--spacing-16);
 }
 
 @media (min-width: 769px) {
@@ -2216,6 +2271,45 @@
     position: absolute;
     width: min(452px, calc(100vw - 32px));
     margin: 0;
+  }
+}
+
+@media (min-width: 769px) {
+  .sessions-slot-menu[data-sessions-slot-menu-popover] .sessions-menu-panel {
+    min-width: var(--sessions-slot-menu-min-width);
+  }
+
+  .sessions-slot-menu[data-sessions-slot-menu-popover] .sessions-slot-menu__sheet:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    padding: var(--spacing-8) var(--spacing-16) 0;
+  }
+
+  .sessions-slot-menu[data-sessions-slot-menu-popover] .sessions-slot-menu__sheet:not([hidden]) .sessions-avatar {
+    --avatar-size: 28px;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    cursor: default;
+  }
+
+  .sessions-slot-menu[data-sessions-slot-menu-popover] .sessions-team-sheet__name {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--black-50);
+    font-family: var(--font);
+    font-size: var(--text-body-14);
+    font-weight: var(--text-body-weight);
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sessions-slot-menu[data-sessions-slot-menu-popover] .sessions-slot-menu__sheet:not([hidden]) + .sessions-slot-menu__time-wrap {
+    padding-top: var(--spacing-4);
+    padding-bottom: var(--spacing-8);
   }
 }
 

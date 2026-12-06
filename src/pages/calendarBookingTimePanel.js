@@ -17,7 +17,7 @@ import { listTeam } from "/src/data/team.js";
 import { loadAuthSession } from "/src/data/supabaseAuth.js";
 import { memberColor, SHIFT_TEAM } from "/src/pages/shiftStore.js";
 
-function bookingStaff() {
+export function bookingStaff() {
   const team = listTeam();
   if (loadAuthSession()) return team;
   return team.length ? team : SHIFT_TEAM;
