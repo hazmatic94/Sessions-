@@ -240,7 +240,7 @@ function renderSettingsCards() {
     label: stripeOn ? "Connected" : "Not connected",
     className: stripeOn ? "sessions-chip--booked" : "",
   });
-  const payments = `<section class="settings-card settings-card--payments"><h3 class="sessions-page-header__title settings-card__title">Payment Integrations</h3><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><span class="settings-card__label">Stripe:</span><span data-settings-stripe-chip>${stripeChip}</span></div>${managePayments}`)}<p class="settings-card__copy" data-settings-stripe-note${stripeOn ? " hidden" : ""}>Connect Stripe so customers can pay at checkout.</p></div></section>`;
+  const payments = `<section class="settings-card settings-card--payments"><h3 class="sessions-page-header__title settings-card__title">Payment Integrations</h3><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><span class="settings-card__label">Stripe:</span><span data-settings-stripe-chip>${stripeChip}</span></div>${managePayments}`)}</div></section>`;
   const danger = `<section class="settings-card settings-card--danger"><div class="settings-card__body">${renderSettingsRow(`<div class="settings-card__main"><div><p class="settings-card__danger-title">Delete your account</p><p class="settings-card__danger-body">This permanently deletes your account. This can't be undone.</p></div></div>${deleteAccount}`)}</div></section>`;
   return accountCard + businessCard + billing + payments + danger;
 }
@@ -509,14 +509,12 @@ function paintSettingsBusinessBody(root) {
 function paintSettingsStripeState(root) {
   const stripeOn = Boolean(account.stripeChargesEnabled);
   const chipHost = root.querySelector("[data-settings-stripe-chip]");
-  const note = root.querySelector("[data-settings-stripe-note]");
   if (chipHost) {
     chipHost.innerHTML = renderSessionsChip({
       label: stripeOn ? "Connected" : "Not connected",
       className: stripeOn ? "sessions-chip--booked" : "",
     });
   }
-  if (note) note.hidden = stripeOn;
 }
 
 async function pullAccountFromShop() {
