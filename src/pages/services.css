@@ -51,8 +51,8 @@
 }
 
 .services-empty__icon {
-  width: 32px;
-  height: 32px;
+  width: var(--spacing-32);
+  height: var(--spacing-32);
   margin-bottom: var(--spacing-12);
 }
 
@@ -120,8 +120,8 @@
 }
 
 .sessions-modal-host[data-modal-kind="delete"] .sessions-button--primary:hover:not(:disabled):not(.is-loading) {
-  border-color: color-mix(in srgb, var(--joker-red-600) 62%, white);
-  background: color-mix(in srgb, var(--joker-red-700) 94%, white);
+  border-color: color-mix(in srgb, var(--joker-red-600) 62%, var(--joker-white-50));
+  background: color-mix(in srgb, var(--joker-red-700) 94%, var(--joker-white-50));
 }
 
 .sessions-modal-host[data-modal-kind="delete"] .sessions-button--primary:active:not(:disabled):not(.is-loading) {

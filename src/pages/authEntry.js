@@ -60,7 +60,7 @@ export function renderAuthEntry() {
     '<div class="sessions-logo">',
   ).replace("</a>", "</div>");
 
-  return `<main class="auth-screen"><section class="auth-panel"><form class="auth-form" data-auth-form novalidate><div class="auth-form__intro"><h1 class="auth-form__title">Sessions for Barbers</h1><p class="auth-form__lead" data-auth-lead>Create an account or log in to manage your business</p></div><div data-auth-email-step>${email}<p class="auth-form__note">We'll send you a verification code. Standard rates may apply.</p>${continueButton}</div><div data-auth-code-step hidden><div class="auth-form__intro"><h1 class="auth-form__title">Check your email</h1><p class="auth-form__lead">Enter the 6-digit code we sent to</p><button type="button" class="auth-code__email" data-auth-back><span data-auth-code-email></span></button></div>${code}<p class="auth-form__note">*We'll send you a verification code. Standard rates may apply.</p>${verifyButton}</div><div class="auth-or" role="separator"><span>OR</span></div><div class="auth-socials">${googleAuthButton()}</div><div class="auth-customer"><p>Are you a customer looking to book an appointment?</p><button type="button" class="auth-customer__link" data-auth-customer>Book as a customer</button><button type="button" class="auth-customer__link auth-code__resend" data-auth-resend>Didn't receive a code? Resend</button></div><p class="auth-legal">This site is protected by reCAPTCHA.<br>Google Privacy Policy and Terms of Service apply</p></form></section><aside class="auth-hero"><div class="auth-hero__mark">${logo}<p class="auth-hero__tag">Book your next session</p></div></aside></main>`;
+  return `<main class="auth-screen"><section class="auth-panel"><form class="auth-form" data-auth-form novalidate><div class="auth-form__intro"><h1 class="auth-form__title">Sessions for Barbers</h1><p class="auth-form__lead" data-auth-lead>Create an account or log in to manage your business</p></div><div data-auth-email-step>${email}<p class="auth-form__note">We'll send you a verification code. Standard rates may apply.</p>${continueButton}</div><div data-auth-code-step hidden><div class="auth-form__intro"><h1 class="auth-form__title">Check your email</h1><p class="auth-form__lead">Enter the 6-digit code we sent to</p><button type="button" class="auth-code__email" data-auth-back><span data-auth-code-email></span></button></div>${code}<p class="auth-form__note">*We'll send you a verification code. Standard rates may apply.</p>${verifyButton}</div><div class="auth-or" role="separator"><span>OR</span></div><div class="auth-socials">${googleAuthButton()}</div><div class="auth-customer"><button type="button" class="auth-customer__link auth-code__resend" data-auth-resend>Didn't receive a code? Resend</button></div><p class="auth-legal">This site is protected by reCAPTCHA.<br>Google Privacy Policy and Terms of Service apply</p></form></section><aside class="auth-hero"><div class="auth-hero__mark">${logo}<p class="auth-hero__tag">Book your next session</p></div></aside></main>`;
 }
 
 export function setAuthInputError(id, message) {
@@ -123,11 +123,6 @@ export function bindAuthEntry(root) {
     signInWithGoogle();
   });
 
-  root.querySelector("[data-auth-customer]")?.addEventListener("click", () => {
-    const slug = window.prompt("Enter your barber’s booking link slug (example: june-cuts)");
-    if (!slug) return;
-    location.assign(`/book/${encodeURIComponent(String(slug).trim().toLowerCase())}`);
-  });
   let pendingEmail = loadPendingEmail();
 
   const redirect = sessionFromRedirectHash(location.hash);

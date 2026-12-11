@@ -1,91 +1,91 @@
 .drawer-board {
   box-sizing: border-box;
   min-height: 100dvh;
-  padding: 24px;
-  background: #0f0f0f;
-  color: #f5f5f5;
-  font-family: Inter, sans-serif;
+  padding: var(--spacing-24);
+  background: var(--black-900);
+  color: var(--joker-white-50);
+  font-family: var(--font);
 }
 
 .drawer-board h1 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 560;
+  font-size: var(--text-body-big);
+  font-weight: var(--text-heading-weight);
 }
 
 .drawer-board p {
-  margin: 8px 0 0;
-  color: #a8a8a8;
-  font-size: 14px;
+  margin: var(--spacing-8) 0 0;
+  color: var(--black-50);
+  font-size: var(--text-body-14);
 }
 
 .drawer-board__bar {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 24px;
+  gap: var(--spacing-24);
+  margin-bottom: var(--spacing-24);
 }
 
 .drawer-board__sizes {
   display: flex;
-  gap: 8px;
+  gap: var(--spacing-8);
 }
 
 .drawer-board__sizes button {
   height: 36px;
-  padding: 0 14px;
-  border: 1px solid #3a3a3a;
-  border-radius: 999px;
+  padding: 0 var(--spacing-16);
+  border: 1px solid var(--black-300);
+  border-radius: var(--radius-pill);
   background: transparent;
-  color: #f5f5f5;
+  color: var(--joker-white-50);
   cursor: pointer;
 }
 
 .drawer-board__sizes button.is-selected {
-  background: #f5f5f5;
-  color: #0f0f0f;
+  background: var(--joker-white-50);
+  color: var(--black-900);
 }
 
 .drawer-board__row {
   display: flex;
-  gap: 24px;
+  gap: var(--spacing-24);
   align-items: stretch;
   overflow-x: auto;
-  padding-bottom: 24px;
+  padding-bottom: var(--spacing-24);
 }
 
 .drawer-board__frame {
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--spacing-8);
   margin: 0;
 }
 
 .drawer-board__frame figcaption {
-  font-size: 14px;
-  color: #a8a8a8;
+  font-size: var(--text-body-14);
+  color: var(--black-50);
 }
 
 .drawer-board__view {
   overflow: hidden;
   height: calc(100dvh - 140px);
-  border: 1px solid #2a2a2a;
-  border-radius: 12px;
-  background: #0f0f0f;
+  border: 1px solid var(--black-400);
+  border-radius: var(--corner-rad-s);
+  background: var(--black-900);
 }
 
 .drawer-board__view iframe {
   height: 100%;
   border: 0;
-  background: #0f0f0f;
+  background: var(--black-900);
 }
 
 .drawer-frame,
 .drawer-frame #app {
   height: 100%;
-  background: #0f0f0f;
+  background: var(--black-900);
 }
 
 .drawer-frame .sessions-surface-scrim {

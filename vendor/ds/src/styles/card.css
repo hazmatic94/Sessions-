@@ -4,7 +4,7 @@
   box-sizing: border-box;
   width: 100%;
   max-width: var(--sessions-card-max-width);
-  padding: 24px;
+  padding: var(--spacing-24);
   border: var(--border-width-default) solid var(--color-border-default);
   border-radius: var(--radius-card);
   background: var(--color-surface-base);
@@ -39,8 +39,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--spacing-32);
+  height: var(--spacing-32);
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -55,8 +55,8 @@
 
 .sessions-metric-card__menu-icon {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: var(--spacing-32);
+  height: var(--spacing-32);
 }
 
 .sessions-metric-card__summary {
@@ -159,8 +159,8 @@
 
 .sessions-appointment-activity-card__empty-icon {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: var(--spacing-32);
+  height: var(--spacing-32);
   margin-bottom: var(--spacing-12);
 }
 
@@ -191,7 +191,7 @@
 
 .sessions-responsive-demo__viewport--mobile .sessions-appointment-activity-card .sessions-appointment-row {
   grid-template-columns: minmax(0, 1fr);
-  padding: 20px;
+  padding: var(--spacing-16);
 }
 
 @media (max-width: 768px) {
@@ -201,7 +201,7 @@
 
   .sessions-appointment-activity-card .sessions-appointment-row {
     grid-template-columns: minmax(0, 1fr);
-    padding: 20px;
+    padding: var(--spacing-16);
   }
 
   .sessions-metric-card {
@@ -278,7 +278,7 @@
   height: 80px;
   place-items: end center;
   background: linear-gradient(to bottom, transparent, var(--color-surface-base) 82%);
-  padding-bottom: 16px;
+  padding-bottom: var(--spacing-16);
   pointer-events: none;
   transition: opacity 220ms ease, visibility 220ms ease;
 }
@@ -302,12 +302,12 @@
   0%,
   100% {
     opacity: 0.42;
-    transform: translateY(-4px);
+    transform: translateY(calc(var(--spacing-4) * -1));
   }
 
   50% {
     opacity: 1;
-    transform: translateY(4px);
+    transform: translateY(var(--spacing-4));
   }
 }
 
@@ -328,7 +328,7 @@
 
 .sessions-responsive-demo__viewport--mobile .sessions-top-services-card .sessions-top-service-row {
   gap: 0;
-  padding: 20px;
+  padding: var(--spacing-16);
 }
 
 .sessions-responsive-demo__viewport--mobile .sessions-top-services-card {
@@ -342,7 +342,7 @@
 .sessions-responsive-demo__viewport--mobile
   .sessions-appointment-activity-card
   .sessions-appointment-row {
-  padding: 16px 20px;
+  padding: var(--spacing-16);
 }
 
 @media (max-width: 768px) {
@@ -352,7 +352,7 @@
 
   .sessions-top-services-card .sessions-top-service-row {
     gap: 0;
-    padding: 20px;
+    padding: var(--spacing-16);
   }
 
   .sessions-top-services-card {
@@ -364,7 +364,7 @@
   }
 
   .sessions-appointment-activity-card .sessions-appointment-row {
-    padding: 16px 20px;
+    padding: var(--spacing-16);
   }
 }
 
@@ -476,7 +476,7 @@
   .sessions-client-card__actions > .sessions-client-card__menu-wrap,
   .sessions-client-card__actions > .sessions-button {
     flex: none;
-    width: calc(50% - 8px);
+    width: calc(50% - var(--spacing-8));
     min-width: 0;
   }
 
@@ -658,8 +658,8 @@
 }
 
 .sessions-client-card--add:hover {
-  border-color: color-mix(in srgb, var(--green-300) 62%, white);
-  background: color-mix(in srgb, var(--green-900) 94%, white);
+  border-color: color-mix(in srgb, var(--green-300) 62%, var(--joker-white-50));
+  background: color-mix(in srgb, var(--green-900) 94%, var(--joker-white-50));
 }
 
 .sessions-client-card--add:focus-visible {

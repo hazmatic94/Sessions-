@@ -32,7 +32,14 @@ export const SHIFT_TEAM = [
   { name: "Connor Braddock", avatarSrc: "/assets/demo/connor.jpg" },
 ];
 
-const MEMBER_COLORS = ["#a5bc9f", "#db783e", "#7eb0d4", "#d4a0c0", "#e2c56b", "#8fbfb2"];
+const MEMBER_COLORS = [
+  "var(--green-300)",
+  "var(--joker-alert-400)",
+  "var(--green-200)",
+  "var(--joker-red-200)",
+  "var(--joker-alert-200)",
+  "var(--green-400)",
+];
 const memberColors = new Map();
 
 export function rememberMemberColors(people) {

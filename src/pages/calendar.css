@@ -81,8 +81,8 @@
   align-items: flex-end;
   justify-content: center;
   box-sizing: border-box;
-  height: 32px;
-  min-height: 32px;
+  height: var(--spacing-32);
+  min-height: var(--spacing-32);
   margin: 0;
   padding: 0;
   overflow: visible;
@@ -434,7 +434,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: calc(var(--avatar-size-sm) + 28px);
-  padding: 14px var(--calendar-booking-step-padding-inline);
+  padding: var(--spacing-16) var(--calendar-booking-step-padding-inline);
   border: var(--border-width-default) solid transparent;
   border-radius: 0;
   background: transparent;
@@ -449,7 +449,7 @@
 
 [data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-client-row__surface,
 [data-calendar-client-picker-list-panel] .sessions-client-row-list .sessions-client-row__surface {
-  padding-inline-end: calc(var(--calendar-booking-step-padding-inline) + 24px);
+  padding-inline-end: calc(var(--calendar-booking-step-padding-inline) + var(--spacing-24));
 }
 
 [data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-client-row__surface::after,
@@ -477,7 +477,7 @@
 [data-calendar-client-picker-list-panel] .sessions-client-row-list .sessions-client-row:active .sessions-client-row__surface {
   z-index: 1;
   background: var(--black-500);
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--black-900) 40%, transparent);
+  box-shadow: 0 var(--spacing-4) var(--spacing-16) color-mix(in srgb, var(--black-900) 40%, transparent);
   transform: scale(1.012);
 }
 
@@ -566,8 +566,8 @@
 }
 
 .calendar-service-picker__empty .services-empty__icon {
-  width: 48px;
-  height: 48px;
+  width: var(--spacing-48);
+  height: var(--spacing-48);
   margin-bottom: var(--spacing-16);
 }
 
@@ -733,7 +733,7 @@
   box-sizing: border-box;
   width: 100%;
   height: auto;
-  min-height: 40px;
+  min-height: var(--spacing-40);
   padding: var(--spacing-8) var(--spacing-12);
 }
 
@@ -759,7 +759,7 @@
 }
 
 .calendar-booking-summary__service-row + .calendar-booking-summary__service-row {
-  margin-top: 32px;
+  margin-top: var(--spacing-32);
 }
 
 .calendar-booking-summary__remove {
@@ -770,8 +770,8 @@
   bottom: calc(100% + var(--spacing-8));
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--spacing-32);
+  height: var(--spacing-32);
   margin: 0;
   padding: 0;
   border: var(--border-width-default) solid var(--color-border-strong);
@@ -802,8 +802,8 @@
 
 .calendar-booking-summary__remove img {
   display: block;
-  width: 16px;
-  height: 16px;
+  width: var(--spacing-16);
+  height: var(--spacing-16);
 }
 
 .calendar-booking-summary__remove:hover,
@@ -865,7 +865,7 @@
   z-index: 5;
   min-width: min(100%, 320px);
   width: max-content;
-  max-width: min(360px, calc(100vw - 48px));
+  max-width: min(360px, calc(100vw - var(--spacing-48)));
 }
 
 .calendar-booking-time__staff-panel .calendar-booking-time__staff-panel-inner {
@@ -886,7 +886,7 @@
   box-sizing: border-box;
   width: 100%;
   height: auto;
-  min-height: 40px;
+  min-height: var(--spacing-40);
   padding: var(--spacing-8) var(--spacing-12);
 }
 
@@ -945,7 +945,7 @@
 }
 
 .calendar-booking-time__staff .sessions-avatar {
-  --avatar-size: 32px;
+  --avatar-size: var(--spacing-32);
   --avatar-initial-size: var(--text-body-14);
 }
 
@@ -963,8 +963,8 @@
 
 .calendar-booking-time__staff img[src*="IconChevronDown"] {
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
+  width: var(--spacing-16);
+  height: var(--spacing-16);
   opacity: 0.9;
   transition: transform var(--motion-fast) ease;
 }
@@ -1079,7 +1079,7 @@
 }
 
 .calendar-booking-time__weekday {
-  font-size: 11px;
+  font-size: var(--text-body-12);
   font-weight: var(--text-body-b1-medium-weight);
   color: var(--joker-white-50);
 }
@@ -1239,8 +1239,8 @@
 
 @media (max-width: 768px) {
   [data-calendar-booking-time-panel] .calendar-booking-time__day-circle {
-    width: 40px;
-    height: 40px;
+    width: var(--spacing-40);
+    height: var(--spacing-40);
   }
 }
 
@@ -1352,7 +1352,7 @@
   margin: 0;
   padding: var(--spacing-16);
   border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
+  border-radius: var(--corner-rad-s);
   background: var(--black-900);
   color: var(--joker-white-50);
   font: inherit;
@@ -1379,7 +1379,7 @@
   margin: 0;
   padding: var(--spacing-24) var(--spacing-16);
   border: 1px dashed var(--color-border-default);
-  border-radius: 12px;
+  border-radius: var(--corner-rad-s);
   color: var(--joker-white-50);
   font-size: var(--text-heading-h2);
   font-weight: var(--text-heading-weight);
@@ -1464,10 +1464,10 @@
   justify-content: center;
   box-sizing: border-box;
   width: 100%;
-  height: 32px;
-  min-height: 32px;
+  height: var(--spacing-32);
+  min-height: var(--spacing-32);
   margin: 0;
-  margin-top: -32px;
+  margin-top: calc(var(--spacing-32) * -1);
   padding: 0;
   overflow: visible;
   pointer-events: none;
@@ -1680,7 +1680,7 @@
 .calendar-block-preview .sessions-hour-booking {
   border-color: color-mix(in srgb, var(--black-200) 62%, var(--black-900));
   background: color-mix(in srgb, var(--black-200) 48%, var(--black-900));
-  color: #fff;
+  color: var(--joker-white-50);
 }
 
 .calendar-block-selected .sessions-hour-booking__summary,
@@ -1689,8 +1689,8 @@
 .calendar-block-preview .sessions-hour-booking__summary,
 .calendar-block-preview .sessions-hour-booking__time,
 .calendar-block-preview .sessions-hour-booking__customer {
-  color: #fff;
-  -webkit-text-fill-color: #fff;
+  color: var(--joker-white-50);
+  -webkit-text-fill-color: var(--joker-white-50);
 }
 
 .calendar-block-preview {
@@ -1783,7 +1783,7 @@
 
 .calendar-block-edit__duration {
   grid-column: 2;
-  margin: calc(8px - 16px) 0 0;
+  margin: calc(var(--spacing-8) - var(--spacing-16)) 0 0;
   color: var(--black-50);
   font-family: var(--font);
   font-size: var(--text-body-14);
@@ -1792,7 +1792,7 @@
 
 .calendar-block-edit__select select {
   width: 100%;
-  padding-right: 36px;
+  padding-right: var(--spacing-40);
   color: var(--joker-white-50);
   cursor: pointer;
   appearance: none;
@@ -1806,7 +1806,7 @@
   content: "";
   position: absolute;
   top: 50%;
-  right: 12px;
+  right: var(--spacing-12);
   width: 20px;
   height: 20px;
   transform: translateY(-50%);
@@ -1995,10 +1995,10 @@
 
 .calendar-hour > .sessions-hour-column[data-calendar-staff] .sessions-hour-column__hover {
   box-sizing: border-box;
-  inset: 4px;
-  border: 1px solid color-mix(in srgb, var(--member-color) 5%, black);
+  inset: var(--spacing-4);
+  border: var(--border-width-default) solid color-mix(in srgb, var(--member-color) 5%, var(--black-900));
   background-clip: padding-box;
-  border-radius: 6px;
+  border-radius: var(--input-control-radius);
   background: color-mix(in srgb, var(--member-color) 55%, transparent);
   color: var(--joker-white-50);
 }
@@ -2027,8 +2027,8 @@
   .sessions-hour-column__hover {
   border: 1px solid var(--black-300);
   background: var(--black-200);
-  color: #fff;
-  -webkit-text-fill-color: #fff;
+  color: var(--joker-white-50);
+  -webkit-text-fill-color: var(--joker-white-50);
   font-weight: var(--text-heading-weight);
 }
 
@@ -2139,9 +2139,60 @@
   z-index: var(--z-surface-popover);
 }
 
+.sessions-calendar-header-row .sessions-navigator--calendar-view {
+  gap: var(--spacing-8);
+}
+
+.sessions-calendar-header-row .sessions-navigator__view,
+.sessions-calendar-header-row .sessions-navigator--calendar-view .sessions-navigator__control--reset,
+.sessions-calendar-header-row .sessions-calendar-header-row__team {
+  border: var(--border-width-default) solid var(--button-secondary-border);
+  border-radius: var(--radius-pill);
+  box-shadow: none;
+}
+
+.sessions-calendar-header-row .sessions-calendar-header-row__team,
+.sessions-calendar-header-row .sessions-navigator--calendar-view .sessions-navigator__control--reset {
+  width: 56px;
+  min-width: 56px;
+  height: var(--calendar-header-control-height);
+  min-height: var(--calendar-header-control-height);
+  padding: 0;
+}
+
+.sessions-calendar-header-row .sessions-navigator__view:hover:not(:disabled),
+.sessions-calendar-header-row .sessions-navigator--calendar-view .sessions-navigator__control--reset:hover:not(:disabled),
+.sessions-calendar-header-row .sessions-navigator--calendar-view .sessions-navigator__view:hover:not(:disabled),
+.sessions-calendar-header-row .sessions-navigator--calendar-view .sessions-navigator__view:active:not(:disabled),
+.sessions-calendar-header-row .sessions-navigator--calendar-view .sessions-navigator__view:focus-visible {
+  box-shadow: none;
+}
+
+.sessions-calendar-header-row .sessions-navigator__date[aria-expanded="true"],
+.sessions-calendar-header-row .sessions-navigator__date[aria-expanded="true"]:hover {
+  border-color: var(--green-300);
+  background: var(--green-900);
+  box-shadow:
+    inset 1px 0 0 var(--green-300),
+    inset -1px 0 0 var(--green-300);
+}
+
+.sessions-calendar-header-row .sessions-navigator__view[aria-expanded="true"],
+.sessions-calendar-header-row .sessions-navigator__view[aria-expanded="true"]:hover,
+.sessions-calendar-header-row .sessions-calendar-header-row__team[aria-expanded="true"],
+.sessions-calendar-header-row .sessions-calendar-header-row__team[aria-expanded="true"]:hover,
+.sessions-calendar-header-row .sessions-calendar-header-row__add[aria-expanded="true"],
+.sessions-calendar-header-row .sessions-calendar-header-row__add[aria-expanded="true"]:hover,
+.sessions-calendar-header-row .sessions-calendar-header-row__mobile-date[aria-expanded="true"],
+.sessions-calendar-header-row .sessions-calendar-header-row__mobile-date[aria-expanded="true"]:hover {
+  border-color: var(--green-300);
+  background: var(--green-900);
+  box-shadow: none;
+}
+
 .sessions-team-menu__title {
   margin: 0;
-  padding: 14px 20px;
+  padding: var(--spacing-16);
   color: var(--joker-white-50);
   font-family: var(--font);
   font-size: var(--text-body-b1);
@@ -2180,8 +2231,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-12);
-  min-height: 48px;
-  padding: var(--spacing-8) var(--spacing-12) var(--spacing-8) 20px;
+  min-height: var(--spacing-48);
+  padding: var(--spacing-8) var(--spacing-12) var(--spacing-8) var(--spacing-16);
   color: var(--joker-white-50);
   font-family: var(--font);
   font-size: var(--text-body-b1);
@@ -2191,7 +2242,7 @@
 
 @media (min-width: 769px) {
   .calendar-day-menu__title {
-    min-height: 40px;
+    min-height: var(--spacing-40);
     padding: var(--spacing-4) var(--spacing-12);
   }
 }
@@ -2269,7 +2320,7 @@
 
   .calendar-date-sheet.is-booking .sessions-modal {
     position: absolute;
-    width: min(452px, calc(100vw - 32px));
+    width: min(452px, calc(100vw - var(--spacing-32)));
     margin: 0;
   }
 }
@@ -2354,7 +2405,7 @@
 
 .calendar-date-sheet .sessions-calendar {
   container-type: inline-size;
-  --sessions-calendar-cell: min(40px, calc((100cqi - 6 * var(--sessions-calendar-cell-gap)) / 7));
+  --sessions-calendar-cell: min(var(--spacing-40), calc((100cqi - 6 * var(--sessions-calendar-cell-gap)) / 7));
   width: 100%;
   padding: 0;
   border: 0;
@@ -2414,8 +2465,8 @@
   }
 
   .calendar-slot-sheet .sessions-slot-menu__time-wrap {
-    min-height: 24px;
-    padding: var(--spacing-8) 20px var(--spacing-16);
+    min-height: var(--spacing-24);
+    padding: var(--spacing-8) var(--spacing-16);
   }
 
   .calendar-slot-sheet .sessions-slot-menu__sheet {
@@ -2462,7 +2513,7 @@
 
   .calendar-slot-sheet .sessions-menu-panel__divider {
     width: auto;
-    margin-inline: 20px;
+    margin-inline: var(--spacing-16);
   }
 
   .calendar-slot-sheet.is-add .sessions-slot-menu__time-wrap,
@@ -2514,7 +2565,7 @@
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
-    font-size: 12px;
+    font-size: var(--text-body-12);
     line-height: 1.2;
     text-align: center;
     text-overflow: ellipsis;
@@ -2535,7 +2586,7 @@
     grid-area: 1 / 1;
     position: sticky;
     z-index: 2;
-    width: 40px;
+    width: var(--spacing-40);
     pointer-events: none;
     align-self: stretch;
   }
@@ -2546,7 +2597,7 @@
   }
 
   .calendar-stage:not(.is-view-3day):not(.is-view-week) #staff-header::after {
-    left: calc(100cqi - 40px);
+    left: calc(100cqi - var(--spacing-40));
     background: linear-gradient(to left, var(--color-surface-elevated), transparent);
   }
 

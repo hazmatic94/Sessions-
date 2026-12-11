@@ -656,7 +656,7 @@
 
 .team-shifts__cell {
   display: flex;
-  padding: 6px;
+  padding: var(--spacing-8);
 }
 
 .team-shifts__shift--idle {
@@ -716,7 +716,7 @@
 
 .team-shifts__menu-heading {
   margin: 0;
-  padding: var(--spacing-8) 20px var(--spacing-4);
+  padding: var(--spacing-8) var(--spacing-16) var(--spacing-4);
   color: var(--joker-white-50);
   font-family: var(--font);
   font-size: var(--text-body-b1);
@@ -889,10 +889,10 @@
   width: 100%;
   height: var(--input-control-height);
   margin: 0;
-  padding: 0 36px 0 var(--spacing-16);
+  padding: 0 var(--spacing-40) 0 var(--spacing-16);
   border: var(--border-width-default) solid var(--input-control-border);
   border-radius: var(--input-control-radius);
-  background: var(--input-control-bg) url("/assets/IconChevronDown.svg") right 12px center / 20px 20px no-repeat;
+  background: var(--input-control-bg) url("/assets/IconChevronDown.svg") right var(--spacing-12) center / 20px 20px no-repeat;
   color: var(--joker-white-50);
   font-family: var(--font);
   font-size: var(--text-body-b1);
@@ -905,7 +905,7 @@
 .team-shift-edit__time-list {
   position: absolute;
   z-index: 2;
-  top: calc(100% + 4px);
+  top: calc(100% + var(--spacing-4));
   right: 0;
   left: 0;
   display: flex;
@@ -1099,7 +1099,7 @@
   gap: var(--spacing-12);
   margin: 0;
   padding: var(--spacing-8) var(--spacing-12) var(--spacing-8) var(--spacing-16);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--joker-white-50);
   box-shadow: var(--shadow-2);
   color: var(--black-900);
@@ -1319,7 +1319,7 @@
   width: 20px;
   height: 20px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--sessions-team-colour, var(--black-200));
 }
 
@@ -1397,10 +1397,10 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  padding: 0 36px 0 var(--input-control-padding-inline);
+  padding: 0 var(--spacing-40) 0 var(--input-control-padding-inline);
   color: var(--joker-white-50);
   cursor: pointer;
-  background: transparent url("/assets/IconChevronDown.svg") right 12px center / 20px 20px no-repeat;
+  background: transparent url("/assets/IconChevronDown.svg") right var(--spacing-12) center / 20px 20px no-repeat;
 }
 
 .sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-team] .sessions-surface {
@@ -1515,8 +1515,8 @@
 }
 
 .sessions-modal-host[data-modal-kind="delete"] .sessions-button--primary:hover:not(:disabled):not(.is-loading) {
-  border-color: color-mix(in srgb, var(--joker-red-600) 62%, white);
-  background: color-mix(in srgb, var(--joker-red-700) 94%, white);
+  border-color: color-mix(in srgb, var(--joker-red-600) 62%, var(--joker-white-50));
+  background: color-mix(in srgb, var(--joker-red-700) 94%, var(--joker-white-50));
 }
 
 .sessions-surface-drawer.is-sessions-inner-page [data-sessions-client-profile-body]:has([data-sessions-edit-team]) {

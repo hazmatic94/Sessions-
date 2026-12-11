@@ -107,7 +107,7 @@ body {
 @keyframes sessions-main-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(var(--spacing-8));
   }
 }
 
@@ -127,7 +127,7 @@ body {
 @keyframes sessions-page-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(var(--spacing-8));
   }
 }
 
@@ -357,8 +357,8 @@ body {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  height: 32px;
-  min-height: 32px;
+  height: var(--spacing-32);
+  min-height: var(--spacing-32);
   margin: 0;
   padding: 0;
   overflow: visible;
@@ -456,8 +456,8 @@ body {
   }
 
   .home-shell__mobile .mobile-menu__toggle .sessions-rail-item__icon {
-    width: calc(var(--icon-size-lg) + 8px);
-    height: calc(var(--icon-size-lg) + 8px);
+    width: calc(var(--icon-size-lg) + var(--spacing-8));
+    height: calc(var(--icon-size-lg) + var(--spacing-8));
   }
 
   .home-shell__mobile .mobile-menu,
@@ -755,12 +755,12 @@ body {
   background: transparent;
 }
 
-/* Header, fields, and footer. Section gaps 42px; field stack gap 20px. */
+/* Header, fields, and footer. Section gap is spacing-40; field stack is spacing-16. */
 .sessions-surface-drawer,
 .sessions-modal {
   --form-title-gap: var(--spacing-8);
-  --form-section-gap: 42px;
-  --form-group-gap: 20px;
+  --form-section-gap: var(--spacing-40);
+  --form-group-gap: var(--spacing-16);
   --form-inline-gap: var(--spacing-16);
   --form-pad: var(--spacing-32);
   --input-field-gap: var(--form-title-gap);
@@ -888,8 +888,8 @@ body {
   align-self: stretch;
   justify-content: center;
   box-sizing: border-box;
-  height: 32px;
-  min-height: 32px;
+  height: var(--spacing-32);
+  min-height: var(--spacing-32);
   margin: 0;
   padding: 0;
   overflow: visible;

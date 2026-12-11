@@ -97,7 +97,7 @@
   --color-interaction-pressed: var(--black-600);
   --color-interaction-selected: var(--black-400);
   --color-interaction-disabled: var(--black-600);
-  --color-notification-dot: #d35e5e;
+  --color-notification-dot: var(--joker-alert-400);
   --color-action-primary: var(--green-300);
   --color-action-primary-hover: var(--green-400);
   --color-action-primary-active: var(--green-500);
@@ -253,8 +253,8 @@
   --sessions-metric-card-height: 600px;
   --sessions-metric-card-padding-inline: var(--spacing-24);
   --sessions-metric-card-padding-block: var(--spacing-24);
-  --sessions-metric-card-padding-inline-mobile: 20px;
-  --sessions-metric-card-padding-block-mobile: 20px;
+  --sessions-metric-card-padding-inline-mobile: var(--spacing-16);
+  --sessions-metric-card-padding-block-mobile: var(--spacing-16);
   --sessions-metric-card-section-gap: var(--spacing-32);
   --sessions-metric-card-summary-gap: var(--spacing-32);
   --game-tile-size: 120px;
@@ -307,10 +307,10 @@
   --button-cta-hover-bg: var(--color-action-primary-hover);
   --button-cta-disabled-bg: var(--black-500);
   --button-primary-bg: var(--green-700);
-  --button-primary-bg-hover: color-mix(in srgb, var(--green-700) 94%, white);
+  --button-primary-bg-hover: color-mix(in srgb, var(--green-700) 94%, var(--joker-white-50));
   --button-primary-bg-active: var(--green-800);
   --button-primary-border: color-mix(in srgb, var(--green-600) 88%, var(--green-700));
-  --button-primary-border-hover: color-mix(in srgb, var(--green-600) 62%, white);
+  --button-primary-border-hover: color-mix(in srgb, var(--green-600) 62%, var(--joker-white-50));
   --button-primary-text: var(--joker-white-50);
   --button-primary-hover-duration: 165ms;
   --button-primary-hover-ease: var(--ease-out);
@@ -337,10 +337,10 @@
   --button-shine-color: rgb(255 255 255 / 0.42);
   --button-primary-shine-color: rgb(255 252 245 / 0.88);
   --button-secondary-bg: var(--color-surface-panel);
-  --button-secondary-bg-hover: color-mix(in srgb, var(--color-surface-panel) 94%, white);
+  --button-secondary-bg-hover: color-mix(in srgb, var(--color-surface-panel) 94%, var(--joker-white-50));
   --button-secondary-bg-active: var(--black-500);
   --button-secondary-border: var(--color-border-subtle);
-  --button-secondary-border-hover: color-mix(in srgb, var(--color-border-subtle) 62%, white);
+  --button-secondary-border-hover: color-mix(in srgb, var(--color-border-subtle) 62%, var(--joker-white-50));
   --button-secondary-border-selected: var(--green-600);
   --button-secondary-text: var(--joker-white-50);
   --button-secondary-hover-duration: var(--button-primary-hover-duration);

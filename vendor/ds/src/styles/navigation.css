@@ -3,16 +3,16 @@
 :root {
   --nav-left-rail-width: 80px;
   --nav-left-rail-padding-block: var(--spacing-24);
-  --nav-left-rail-item-gap: 20px;
+  --nav-left-rail-item-gap: var(--spacing-16);
   --nav-left-rail-bg: var(--color-surface-base);
   --nav-left-rail-border: var(--color-border-subtle);
   --top-nav-height: 70px;
   --top-nav-avatar-gap: var(--spacing-16);
   --top-nav-padding-inline: var(--spacing-24);
-  --mobile-menu-height: 64px;
-  --mobile-menu-padding-inline: 20px;
-  --mobile-menu-section-gap: 20px;
-  --mobile-menu-profile-gap: 32px;
+  --mobile-menu-height: var(--spacing-64);
+  --mobile-menu-padding-inline: var(--spacing-16);
+  --mobile-menu-section-gap: var(--spacing-16);
+  --mobile-menu-profile-gap: var(--spacing-32);
   --mobile-menu-device-width: 402px;
   --mobile-menu-device-height: 874px;
 }
@@ -44,7 +44,7 @@
 }
 
 .sessions-logo__accent {
-  fill: #a9d8ba;
+  fill: var(--green-200);
 }
 
 .sessions-left-rail {
@@ -161,8 +161,8 @@
 }
 
 .sessions-rail-item.is-selected:hover {
-  border-color: color-mix(in srgb, var(--green-300) 62%, white);
-  background: color-mix(in srgb, var(--green-900) 94%, white);
+  border-color: color-mix(in srgb, var(--green-300) 62%, var(--joker-white-50));
+  background: color-mix(in srgb, var(--green-900) 94%, var(--joker-white-50));
 }
 
 .sessions-rail-item:focus-visible {
@@ -247,7 +247,7 @@
 }
 
 .top-nav .sessions-avatar {
-  --avatar-size: 48px;
+  --avatar-size: var(--avatar-size-sm);
   --avatar-fill-color: var(--color-surface-base);
 }
 
@@ -272,7 +272,7 @@
 
 .top-nav__profile-menu {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + var(--spacing-8));
   right: 0;
   z-index: 20;
   opacity: 1;
@@ -286,14 +286,14 @@
 @starting-style {
   .top-nav__profile-menu {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(calc(var(--spacing-8) * -1));
   }
 }
 
 .top-nav__profile-menu[hidden] {
   display: none;
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translateY(calc(var(--spacing-8) * -1));
 }
 
 .top-nav__profile-menu .sessions-menu-panel {
@@ -426,7 +426,7 @@
 }
 
 .mobile-menu-panel .sessions-avatar {
-  --avatar-size: 48px;
+  --avatar-size: var(--avatar-size-sm);
   --avatar-fill-color: var(--color-surface-base);
   flex-shrink: 0;
 }

@@ -15,7 +15,7 @@
 
 @media (max-width: 1200px) {
   .clients-page .sessions-client-list {
-    grid-template-columns: minmax(0, 1.6fr) minmax(140px, 1fr) minmax(88px, 0.7fr);
+    grid-template-columns: minmax(0, 1.6fr) minmax(140px, 1fr) minmax(var(--spacing-88), 0.7fr);
   }
 
   .clients-page .sessions-client-list__row > :nth-child(4) {
@@ -99,8 +99,8 @@
 }
 
 .clients-delete .sessions-button--primary:hover:not(:disabled):not(.is-loading) {
-  border-color: color-mix(in srgb, var(--joker-red-600) 62%, white);
-  background: color-mix(in srgb, var(--joker-red-700) 94%, white);
+  border-color: color-mix(in srgb, var(--joker-red-600) 62%, var(--joker-white-50));
+  background: color-mix(in srgb, var(--joker-red-700) 94%, var(--joker-white-50));
 }
 
 .clients-delete .sessions-button--primary:active:not(:disabled):not(.is-loading) {

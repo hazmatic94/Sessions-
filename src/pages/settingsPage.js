@@ -26,7 +26,6 @@ import {
   resendPhoneChange,
   saveAccount,
 } from "/src/data/account.js";
-import { publicBookingUrl } from "/src/data/publicBooking.js";
 import { refreshStripeConnect, startStripeConnect } from "/src/data/stripeConnect.js";
 import { hydrateSignedInAccount, saveOwnerStaffProfile } from "/src/data/ownerProfile.js";
 import {
@@ -227,13 +226,7 @@ function renderSettingsCards() {
   }).replace("<button ", '<button data-settings-delete-open ');
 
   const accountCard = `<section class="settings-card settings-card--account"><h3 class="sessions-page-header__title settings-card__title">Account</h3><div class="settings-card__body">${accountFields().map(renderFieldRow).join("")}</div></section>`;
-  const bookingLink = account.shopSlug ? publicBookingUrl(account.shopSlug) : "";
-  const bookingRow = bookingLink
-    ? renderSettingsRow(
-        `<div class="settings-card__main"><span class="settings-card__label">Customer booking:</span><span class="settings-card__value settings-card__value--link"><a href="${escapeHtml(bookingLink)}" target="_blank" rel="noopener noreferrer">${escapeHtml(bookingLink)}</a></span></div>${renderSecondaryButton({ label: "Copy link" }).replace("<button ", '<button type="button" data-settings-copy-booking-link ')}`,
-      )
-    : "";
-  const businessCard = `<section class="settings-card settings-card--business"><h3 class="sessions-page-header__title settings-card__title">Business</h3><div class="settings-card__body" data-settings-business-body>${BUSINESS_FIELDS.map(renderFieldRow).join("")}${bookingRow}</div></section>`;
+  const businessCard = `<section class="settings-card settings-card--business"><h3 class="sessions-page-header__title settings-card__title">Business</h3><div class="settings-card__body" data-settings-business-body>${BUSINESS_FIELDS.map(renderFieldRow).join("")}</div></section>`;
   const billing = `<section class="settings-card settings-card--billing"><h3 class="sessions-page-header__title settings-card__title">Billing</h3><div class="settings-card__body">${renderSettingsRow(`<p class="settings-card__copy">Current plan: <strong>Sessions Pro</strong> • ${formatAud(29.99)}/month</p>${manageBilling}`)}</div></section>`;
   const stripeOn = Boolean(account.stripeChargesEnabled);
   const stripeChip = renderSessionsChip({
@@ -492,18 +485,10 @@ function setSettingsEditOpen(root, open) {
   return setSessionsSurfaceDrawerOpen({ drawer, scrim, open, hideScrimOnMobile: true });
 }
 
-function renderSettingsBookingRow() {
-  const bookingLink = account.shopSlug ? publicBookingUrl(account.shopSlug) : "";
-  if (!bookingLink) return "";
-  return renderSettingsRow(
-    `<div class="settings-card__main"><span class="settings-card__label">Customer booking:</span><span class="settings-card__value settings-card__value--link"><a href="${escapeHtml(bookingLink)}" target="_blank" rel="noopener noreferrer">${escapeHtml(bookingLink)}</a></span></div>${renderSecondaryButton({ label: "Copy link" }).replace("<button ", '<button type="button" data-settings-copy-booking-link ')}`,
-  );
-}
-
 function paintSettingsBusinessBody(root) {
   const host = root.querySelector("[data-settings-business-body]");
   if (!host) return;
-  host.innerHTML = `${BUSINESS_FIELDS.map(renderFieldRow).join("")}${renderSettingsBookingRow()}`;
+  host.innerHTML = BUSINESS_FIELDS.map(renderFieldRow).join("");
 }
 
 function paintSettingsStripeState(root) {
@@ -1455,12 +1440,6 @@ function bindAccount(root) {
         return;
       }
       closeResetInboxModal(root);
-      return;
-    }
-
-    if (event.target.closest("[data-settings-copy-booking-link]")) {
-      const url = account.shopSlug ? publicBookingUrl(account.shopSlug) : "";
-      if (url) void navigator.clipboard?.writeText(url).then(() => showSettingsBanner(root, "Booking link copied."));
       return;
     }
 

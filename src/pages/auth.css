@@ -102,10 +102,6 @@ body,
   justify-content: center;
 }
 
-.auth-form[data-auth-mode="code"] [data-auth-customer] {
-  display: none;
-}
-
 .auth-form[data-auth-mode="code"] > .auth-form__intro,
 .auth-form[data-auth-mode="code"] .auth-or,
 .auth-form[data-auth-mode="code"] .auth-socials {
@@ -224,7 +220,7 @@ body,
 }
 
 .sessions-logo__accent {
-  fill: #a9d8ba;
+  fill: var(--green-200);
 }
 
 .auth-hero__tag {
@@ -251,7 +247,7 @@ body,
 .shop-progress__track {
   height: 3px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--black-500);
 }
 
@@ -353,7 +349,7 @@ body,
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 48px;
+  min-height: var(--spacing-48);
   padding: var(--spacing-12) var(--spacing-16);
   border: var(--border-width-default) solid var(--color-border-subtle);
   border-radius: var(--spacing-12);
@@ -507,7 +503,7 @@ body,
 @keyframes signup-done-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(var(--spacing-8));
   }
   to {
     opacity: 1;

@@ -5,13 +5,13 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  padding: 2px 6px;
+  padding: 2px var(--spacing-8);
   border: var(--border-width-default) solid var(--green-600);
-  border-radius: 6px;
+  border-radius: var(--input-control-radius);
   background: var(--green-700);
   color: var(--green-200);
   font-family: var(--font);
-  font-size: 10px;
+  font-size: var(--text-body-12);
   font-weight: 700;
   line-height: normal;
   letter-spacing: 0.08em;
@@ -43,7 +43,7 @@
 }
 
 .sessions-chip--cancelled {
-  border-color: #684748;
-  background: #483030;
+  border-color: var(--joker-gold-800);
+  background: var(--joker-gold-900);
   color: var(--joker-red-300);
 }

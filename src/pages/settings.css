@@ -142,7 +142,7 @@
 
 .settings-card__delete.sessions-button--secondary:hover:not(:disabled):not(.is-loading) {
   color: var(--joker-red-400);
-  border-color: color-mix(in srgb, var(--joker-red-600) 72%, white);
+  border-color: color-mix(in srgb, var(--joker-red-600) 72%, var(--joker-white-50));
   background: color-mix(in srgb, var(--joker-red-700) 16%, transparent);
 }
 
@@ -238,7 +238,7 @@
   flex: 1 1 0;
   width: auto;
   min-width: 0;
-  height: 48px;
+  height: var(--spacing-48);
   padding: 0;
   border: var(--border-width-default) solid var(--color-border-default);
   border-radius: var(--spacing-8);
@@ -573,8 +573,8 @@
 }
 
 .settings-delete .sessions-button--primary:hover:not(:disabled):not(.is-loading) {
-  border-color: color-mix(in srgb, var(--joker-red-600) 62%, white);
-  background: color-mix(in srgb, var(--joker-red-700) 94%, white);
+  border-color: color-mix(in srgb, var(--joker-red-600) 62%, var(--joker-white-50));
+  background: color-mix(in srgb, var(--joker-red-700) 94%, var(--joker-white-50));
 }
 
 .settings-delete .sessions-button--primary:active:not(:disabled):not(.is-loading) {

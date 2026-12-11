@@ -14,7 +14,7 @@
 
 .sessions-menu-panel__placeholder {
   min-width: var(--sessions-menu-min-width);
-  min-height: 40px;
+  min-height: var(--spacing-40);
   border-radius: var(--spacing-8);
   background: var(--color-surface-panel);
 }
@@ -24,7 +24,7 @@
   display: flex;
   width: 100%;
   align-items: flex-start;
-  padding: var(--spacing-16) 20px;
+  padding: var(--spacing-16);
 }
 
 .sessions-menu-user-header__profile {
@@ -68,15 +68,15 @@
 }
 
 .sessions-menu-user-header .sessions-avatar {
-  --avatar-size: 48px;
+  --avatar-size: var(--avatar-size-sm);
   --avatar-fill-color: var(--color-surface-elevated);
   flex-shrink: 0;
 }
 
 .sessions-menu-user-header__close {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: var(--spacing-12);
+  right: var(--spacing-12);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -90,8 +90,8 @@
 
 .sessions-menu-user-header__close-icon {
   display: block;
-  width: 24px;
-  height: 24px;
+  width: var(--spacing-24);
+  height: var(--spacing-24);
 }
 
 .sessions-menu-user-header__close:hover {
@@ -137,8 +137,8 @@
 @media (min-width: 769px) {
   .sessions-menu-item {
     height: auto;
-    padding-top: 14px;
-    padding-bottom: 14px;
+    padding-top: var(--spacing-16);
+    padding-bottom: var(--spacing-16);
   }
 
   .sessions-menu-item .sessions-avatar,
@@ -165,8 +165,8 @@
   .sessions-menu-item .sessions-checkbox__input:checked + .sessions-checkbox__control::after {
     top: 1px;
     left: 5px;
-    width: 4px;
-    height: 8px;
+    width: var(--spacing-4);
+    height: var(--spacing-8);
   }
 }
 
