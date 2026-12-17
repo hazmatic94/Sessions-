@@ -1441,9 +1441,12 @@
   min-height: 0;
 }
 
-/* ponytail: a column drops off once it would be under 200px; the rest scroll sideways. Mobile locks to 2. */
+/* ponytail: a column drops off once it would be under 200px; the rest scroll sideways. Mobile locks to 2.
+   The query container is the stage, not the scroller. Safari relayouts the whole day when the scroll box is also the container. */
 .calendar-stage:not(.is-view-3day):not(.is-view-week) {
   --calendar-col-min: 200px;
+  container-type: inline-size;
+  container-name: calendar-board;
 }
 
 .calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-board {
@@ -1451,8 +1454,6 @@
   overflow: auto;
   min-height: 0;
   overscroll-behavior: contain;
-  container-type: inline-size;
-  container-name: calendar-board;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -1546,6 +1547,22 @@
   width: 100%;
   --sessions-hour-column-height: 140px;
   --calendar-appointment-gutter: var(--calendar-time-gutter);
+}
+
+.calendar-hours .sessions-hour-column__grid {
+  background-color: var(--color-surface-elevated);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent,
+    transparent 7px,
+    color-mix(in srgb, var(--color-border-subtle) 42%, transparent) 7px,
+    color-mix(in srgb, var(--color-border-subtle) 42%, transparent) var(--spacing-8)
+  );
+}
+
+.calendar-hours .sessions-hour-column__slot--outside-hours {
+  background-color: transparent;
+  background-image: none;
 }
 
 .calendar-day-span {

@@ -56,12 +56,109 @@ const DEMO_CLIENTS = [
     createdOn: "Nov 3, 2024",
     avatarInitial: "A",
   },
+  {
+    name: "Jones Watson",
+    email: "jones@sessions.com",
+    phone: "+61 455667788",
+    sales: "A$ 640",
+    createdOn: "Dec 2, 2025",
+    avatarInitial: "J",
+  },
+  {
+    name: "Callum Caddick",
+    email: "callum@sessions.com",
+    phone: "+61 466778899",
+    sales: "A$ 420",
+    createdOn: "Feb 11, 2026",
+    avatarInitial: "C",
+  },
+  {
+    name: "Priya Shah",
+    email: "priya@sessions.com",
+    phone: "+61 477889900",
+    sales: "A$ 1860",
+    createdOn: "Apr 7, 2025",
+    avatarInitial: "P",
+  },
+  {
+    name: "Malik Brooks",
+    email: "malik@sessions.com",
+    phone: "+61 488990011",
+    sales: "A$ 1120",
+    createdOn: "Jul 19, 2025",
+    avatarInitial: "M",
+  },
+  {
+    name: "Elise Carter",
+    email: "elise@sessions.com",
+    phone: "+61 499001122",
+    sales: "A$ 890",
+    createdOn: "Oct 5, 2025",
+    avatarInitial: "E",
+  },
+  {
+    name: "Jonah Blake",
+    email: "jonah@sessions.com",
+    phone: "+61 410112244",
+    sales: "A$ 1540",
+    createdOn: "May 22, 2025",
+    avatarInitial: "J",
+  },
+  {
+    name: "Nina Costa",
+    email: "nina@sessions.com",
+    phone: "+61 421223355",
+    sales: "A$ 730",
+    createdOn: "Aug 30, 2025",
+    avatarInitial: "N",
+  },
+  {
+    name: "Owen Clarke",
+    email: "owen@sessions.com",
+    phone: "+61 432334466",
+    sales: "A$ 2100",
+    createdOn: "Jan 9, 2026",
+    avatarInitial: "O",
+  },
+  {
+    name: "Harper Diaz",
+    email: "harper@sessions.com",
+    phone: "+61 443445577",
+    sales: "A$ 360",
+    createdOn: "Mar 16, 2026",
+    avatarInitial: "H",
+  },
+  {
+    name: "Leo Park",
+    email: "leo@sessions.com",
+    phone: "+61 454556688",
+    sales: "A$ 1280",
+    createdOn: "Jun 4, 2026",
+    avatarInitial: "L",
+  },
+  {
+    name: "Samira Haddad",
+    email: "samira@sessions.com",
+    phone: "+61 465667799",
+    sales: "A$ 2470",
+    createdOn: "Sep 12, 2025",
+    avatarInitial: "S",
+  },
 ];
 
 let cache = [];
 export const CLIENTS = cache;
 let usingRemote = false;
 let businessId = "";
+
+function localMockHost() {
+  const host = globalThis.location?.hostname || "";
+  return host === "localhost" || host === "127.0.0.1";
+}
+
+function demoClients() {
+  return DEMO_CLIENTS.map((client) => ({ ...client }));
+}
 
 function replaceCache(rows) {
   cache.splice(0, cache.length, ...rows);
@@ -157,10 +254,11 @@ export function clientPickKey(client) {
 }
 
 export async function loadShopClients() {
-  if (!loadAuthSession()) {
+  if (localMockHost() || !loadAuthSession()) {
     usingRemote = false;
     businessId = "";
-    replaceCache(readLocalClients() ?? DEMO_CLIENTS.map((client) => ({ ...client })));
+    const stored = localMockHost() ? null : readLocalClients();
+    replaceCache(stored ?? demoClients());
     return listClients();
   }
   const business = await currentBusiness();

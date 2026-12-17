@@ -61,7 +61,7 @@ const recentSales = {
   chart: {
     columns: 7,
     rows: 4,
-    startDate: "2025-03-19",
+    startDate: chartWeekStartDate(),
     variant: "bar",
     yAxisFormat: "currency",
     barColors: {
@@ -92,7 +92,7 @@ const upcomingAppointments = {
     columns: 7,
     rows: 4,
     max: 20,
-    startDate: "2025-03-19",
+    startDate: chartWeekStartDate(),
     variant: "bar",
     barColors: {
       base: { color: SESSIONS_CHART_COLORS.confirmed },
@@ -118,18 +118,17 @@ const appointmentActivity = {
   title: "Appointment activity",
   period: "Most recent",
   appointments: [
-    ["20", "Aug", "Skin Fade", "BOOKED", "Thu, 20 Aug 2026", "2:45pm", "Online Booking", "45min"],
-    ["20", "Aug", "Skin Fade", "BOOKED", "Thu, 20 Aug 2026", "2:45pm", "Online Booking", "45min"],
-    ["20", "Aug", "Skin Fade", "CANCELLED", "Thu, 20 Aug 2026", "3:30pm", "Online Booking", "45min"],
-    ["20", "Aug", "Skin Fade", "CANCELLED", "Thu, 20 Aug 2026", "4:15pm", "Online Booking", "45min"],
-    ["21", "Aug", "Beard Trim", "BOOKED", "Fri, 21 Aug 2026", "11:00am", "Walk-in", "30min"],
-    ["21", "Aug", "Buzz Cut", "BOOKED", "Fri, 21 Aug 2026", "12:00pm", "Online Booking", "30min"],
-    ["21", "Aug", "Line Up", "CANCELLED", "Fri, 21 Aug 2026", "1:00pm", "Walk-in", "20min"],
-    ["22", "Aug", "Skin Fade", "BOOKED", "Sat, 22 Aug 2026", "10:00am", "Online Booking", "45min"],
-    ["22", "Aug", "Taper Fade", "BOOKED", "Sat, 22 Aug 2026", "11:30am", "Online Booking", "45min"],
-    ["22", "Aug", "Beard Trim", "BOOKED", "Sat, 22 Aug 2026", "2:00pm", "Walk-in", "30min"],
-    ["23", "Aug", "Zero Fade", "BOOKED", "Sun, 23 Aug 2026", "9:30am", "Online Booking", "45min"],
-  ].map(([day, month, serviceName, status, dateLabel, startTime, bookingSource, duration]) => ({
+    ["17", "Dec", "Skin Fade", "BOOKED", "Thu, 17 Dec 2026", "10:15am", "Online Booking", "45min", "Harry"],
+    ["17", "Dec", "Taper Fade", "BOOKED", "Thu, 17 Dec 2026", "11:30am", "Online Booking", "45min", "Kale"],
+    ["17", "Dec", "Beard Trim", "BOOKED", "Thu, 17 Dec 2026", "1:00pm", "Walk-in", "30min", "Harry"],
+    ["17", "Dec", "Buzz Cut", "CANCELLED", "Thu, 17 Dec 2026", "2:15pm", "Online Booking", "30min", "Connor"],
+    ["16", "Dec", "Zero Fade", "BOOKED", "Wed, 16 Dec 2026", "9:30am", "Online Booking", "45min", "Kale"],
+    ["16", "Dec", "Hot Towel Shave", "BOOKED", "Wed, 16 Dec 2026", "12:00pm", "Walk-in", "30min", "Harry"],
+    ["16", "Dec", "Line Up", "CANCELLED", "Wed, 16 Dec 2026", "3:45pm", "Walk-in", "15min", "Connor"],
+    ["15", "Dec", "Kids Cut", "BOOKED", "Tue, 15 Dec 2026", "11:00am", "Online Booking", "30min", "Kale"],
+    ["15", "Dec", "Colour", "BOOKED", "Tue, 15 Dec 2026", "1:30pm", "Online Booking", "1hr", "Harry"],
+    ["14", "Dec", "Design", "BOOKED", "Mon, 14 Dec 2026", "4:00pm", "Walk-in", "30min", "Connor"],
+  ].map(([day, month, serviceName, status, dateLabel, startTime, bookingSource, duration, staffMember]) => ({
     day,
     month,
     serviceName,
@@ -138,7 +137,7 @@ const appointmentActivity = {
     startTime,
     bookingSource,
     duration,
-    staffMember: "Larry",
+    staffMember,
   })),
 };
 
@@ -231,8 +230,13 @@ function renderHomeCardStack({
   return `<div class="home-card-stack"><div class="home-card-row">${renderSessionsRecentSalesCard(sales)}${renderSessionsUpcomingAppointmentsCard(upcoming)}</div><div class="home-card-row">${renderSessionsAppointmentActivityCard(activity)}${renderSessionsTopServicesCard(services)}</div></div>`;
 }
 
+function demoHost() {
+  const host = globalThis.location?.hostname || "";
+  return host === "localhost" || host === "127.0.0.1";
+}
+
 export function renderHomePage({ signedIn = false } = {}) {
-  const main = signedIn
+  const main = signedIn && !demoHost()
     ? renderHomeCardStack(liveHomeDashboard)
     : renderHomeCardStack({ recentSales, upcomingAppointments, appointmentActivity, topServices });
   return `

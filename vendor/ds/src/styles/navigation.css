@@ -522,12 +522,16 @@
 
 .sessions-nav-item.is-selected {
   border-color: transparent;
-  background: var(--black-500);
+  background: transparent;
   color: var(--joker-white-50);
 }
 
+.sessions-nav-item.is-selected .sessions-nav-item__label {
+  color: var(--green-400);
+}
+
 .sessions-nav-item.is-selected:hover {
-  background: var(--black-400);
+  background: transparent;
 }
 
 .sessions-nav-item:focus-visible {

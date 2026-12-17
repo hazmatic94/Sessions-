@@ -432,6 +432,7 @@ function bindSlotMenuHeader(root) {
 }
 
 export async function mountCalendarPage(root) {
+  const signedIn = !!loadAuthSession();
   const shopData = Promise.all(
     [loadShopServices, loadShopClients, loadShopTeam, loadShopAppointments, loadShopBlockedTimes].map((load) =>
       load().catch(() => {}),
@@ -446,7 +447,6 @@ export async function mountCalendarPage(root) {
   root.querySelector("#mobile-nav").innerHTML = renderMobileMenu(navOptions);
   linkPrimaryNav(root, { selected: "Calendar" });
   bindMobileMenu(root);
-  await shopData;
   root.querySelector("#calendar-header").innerHTML = renderSessionsCalendarHeaderRow({
     team: calendarStaff(),
     youName: calendarStaff().find((person) => person.role === "Workspace Owner")?.name || calendarStaff()[0]?.name || "",
@@ -457,9 +457,6 @@ export async function mountCalendarPage(root) {
     syncCalendarHeaderLayout(root);
     applySelectedStaff(root);
   });
-  root.querySelector("#staff-header").innerHTML = renderStaffHeader(calendarStaff());
-  paintCalendarHours(root);
-  applyCalendarLayout(root, "day");
   setupSessionsCurrentTimeIndicators(root);
   placeCurrentTime(root);
   setupSessionsNavigators(root);
@@ -480,7 +477,14 @@ export async function mountCalendarPage(root) {
   setupCalendarAppointmentHovers(root);
   restoreCalendarStaff(root);
   applySelectedStaff(root);
+  applyCalendarLayout(root, "day");
   paintTeamMenuAvatars(root);
+  if (signedIn) {
+    shopData.then(() => {
+      if (!root.isConnected) return;
+      applySelectedStaff(root);
+    });
+  }
 }
 
 function markScheduledTeamTitle(root) {

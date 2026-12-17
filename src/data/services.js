@@ -18,14 +18,27 @@ let usingRemote = false;
 let businessId = "";
 
 const DEFAULT_SERVICES = [
-  {
-    name: "Zero fade",
-    description: "",
-    duration: "45 min",
-    priceType: "fixed",
-    price: "60.00",
-  },
+  { name: "Skin fade", description: "", duration: "45 min", priceType: "fixed", price: "55.00" },
+  { name: "Taper fade", description: "", duration: "45 min", priceType: "fixed", price: "50.00" },
+  { name: "Zero fade", description: "", duration: "45 min", priceType: "fixed", price: "60.00" },
+  { name: "Beard trim", description: "", duration: "30 min", priceType: "fixed", price: "25.00" },
+  { name: "Buzz cut", description: "", duration: "30 min", priceType: "fixed", price: "35.00" },
+  { name: "Line up", description: "", duration: "15 min", priceType: "fixed", price: "20.00" },
+  { name: "Hot towel shave", description: "", duration: "30 min", priceType: "fixed", price: "40.00" },
+  { name: "Kids cut", description: "", duration: "30 min", priceType: "fixed", price: "35.00" },
+  { name: "Design", description: "", duration: "30 min", priceType: "from", price: "25.00" },
+  { name: "Colour", description: "", duration: "1 hr", priceType: "from", price: "80.00" },
+  { name: "Wash & style", description: "", duration: "30 min", priceType: "fixed", price: "30.00" },
 ];
+
+function localMockHost() {
+  const host = globalThis.location?.hostname || "";
+  return host === "localhost" || host === "127.0.0.1";
+}
+
+function demoServices() {
+  return DEFAULT_SERVICES.map((service) => ({ ...service }));
+}
 
 // ponytail: duration labels are "N min", "N hr", or "N hr M min"; anything else defaults to 15 min
 export function durationMinutes(label) {
@@ -120,10 +133,11 @@ function catalogBeforeAppend() {
 }
 
 export async function loadShopServices() {
-  if (!loadAuthSession()) {
+  if (localMockHost() || !loadAuthSession()) {
     usingRemote = false;
     businessId = "";
-    cache = readLocalServices();
+    const stored = localMockHost() ? [] : readLocalServices();
+    cache = stored.length ? stored : demoServices();
     return listStoredServices();
   }
   const business = await currentBusiness();
