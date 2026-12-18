@@ -107,15 +107,11 @@ export function setupGlobalSearch(root = document) {
   });
   field.addEventListener("input", paint);
   field.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") setOpen(false);
     if (event.key === "Enter") results.querySelector("a")?.click();
   });
   root.addEventListener("click", (event) => {
     if (panel.hidden || panel.contains(event.target) || event.target === button) return;
     setOpen(false);
-  });
-  root.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") setOpen(false);
   });
 }
 

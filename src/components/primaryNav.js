@@ -14,85 +14,6 @@ const PRIMARY_NAV_HREFS = {
   Settings: "/settings",
 };
 
-const SCREENS = [
-  ["/", "/src/pages/homePage.js?v=cue1", "/src/pages/home.css?v=cue1"],
-  ["/calendar", "/src/pages/calendarPage.js", "/src/pages/calendar.css"],
-  ["/services", "/src/pages/servicesPage.js", "/src/pages/services.css"],
-  ["/clients", "/src/pages/clientsPage.js", "/src/pages/clients.css"],
-  ["/team", "/src/pages/teamPage.js?v=shiftdef2", "/src/pages/team.css?v=shifttime2"],
-  ["/settings", "/src/pages/settingsPage.js?v=biz2", "/src/pages/settings.css"],
-];
-
-const prefetchedRoutes = new Set();
-
-function prefetchRoute(href) {
-  try {
-    const path = new URL(href, location.origin).pathname;
-    if (prefetchedRoutes.has(path)) return;
-    prefetchedRoutes.add(path);
-    const row = SCREENS.find(([route]) => route === path);
-    if (!row) return;
-    const [, script, style] = row;
-    const doc = document.createElement("link");
-    doc.rel = "prefetch";
-    doc.as = "document";
-    doc.href = path;
-    doc.fetchPriority = "high";
-    const css = document.createElement("link");
-    css.rel = "prefetch";
-    css.as = "style";
-    css.href = style;
-    const js = document.createElement("link");
-    js.rel = "modulepreload";
-    js.href = script;
-    document.head.append(doc, css, js);
-  } catch {
-    // ponytail: bad href; full navigation still works
-  }
-}
-
-function bindNavPrefetch(root) {
-  root.querySelectorAll(".sessions-left-rail a[href], .mobile-menu-panel a[href]").forEach((link) => {
-    const href = link.getAttribute("href");
-    if (!href || !href.startsWith("/")) return;
-    link.addEventListener("pointerenter", () => prefetchRoute(href), { passive: true });
-    link.addEventListener("focus", () => prefetchRoute(href), { passive: true });
-  });
-}
-
-function warmScreens() {
-  if (document.documentElement.dataset.sessionsWarm === "true") return;
-  document.documentElement.dataset.sessionsWarm = "true";
-  const others = SCREENS.filter(([href]) => href !== location.pathname);
-  const run = () => {
-    for (const [href, script, style] of others) {
-      const doc = document.createElement("link");
-      doc.rel = "prefetch";
-      doc.as = "document";
-      doc.href = href;
-      doc.fetchPriority = "low";
-      const css = document.createElement("link");
-      css.rel = "prefetch";
-      css.as = "style";
-      css.href = style;
-      css.fetchPriority = "low";
-      const js = document.createElement("link");
-      js.rel = "modulepreload";
-      js.href = script;
-      js.fetchPriority = "low";
-      document.head.append(doc, css, js);
-    }
-    const rules = document.createElement("script");
-    rules.type = "speculationrules";
-    rules.textContent = JSON.stringify({
-      prerender: [{ source: "list", urls: others.map(([href]) => href), eagerness: "moderate" }],
-    });
-    document.head.append(rules);
-  };
-  if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 1200 });
-  else setTimeout(run, 200);
-}
-
 function paintAvatarInitial(avatar, name, initial) {
   if (!avatar) return;
   avatar.classList.remove("sessions-avatar--image");
@@ -148,10 +69,18 @@ function paintSignedInAccount(root) {
 }
 
 export function linkPrimaryNav(root, { selected } = {}) {
-  warmScreens();
-  bindNavPrefetch(root);
   bindLogout(root);
   setupGlobalSearch(root);
+  // Dismiss the frontmost navigation panel before a drawer underneath handles Escape.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const trigger = [...root.querySelectorAll('.top-nav [aria-expanded="true"], [data-mobile-menu-toggle][aria-expanded="true"]')]
+      .find((button) => button.getClientRects().length);
+    if (!trigger) return;
+    event.stopPropagation();
+    trigger.click();
+    trigger.focus({ preventScroll: true });
+  }, true);
   setupScrollCues();
   setupNameCapitalization();
   paintSignedInAccount(root);

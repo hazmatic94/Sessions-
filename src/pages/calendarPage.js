@@ -6,6 +6,7 @@ import {
 } from "/ds/src/components/navigation/index.js";
 import { applySessionsCalendarSelection, renderSessionsCalendar } from "/ds/src/components/calendar/calendar.js";
 import { renderSessionsAvatar } from "/ds/src/components/avatar/avatar.js";
+import { escapeHtml } from "/ds/src/utils.js";
 import { renderSessionsCloseButton } from "/ds/src/components/button/button.js";
 import { renderSessionsModal } from "/ds/src/components/modal/modal.js";
 import { setupSessionsCalendars } from "/ds/src/components/calendar/interactions.js";
@@ -43,7 +44,6 @@ import { loadShopBlockedTimes } from "/src/data/blockedTimes.js";
 import { listTeam, loadShopTeam } from "/src/data/team.js";
 import { loadShopClients } from "/src/data/clients.js";
 import { loadShopServices } from "/src/data/services.js";
-import { bindCalendarClientPicker, renderCalendarClientPicker } from "/src/pages/calendarClientPicker.js?v=slide1";
 import {
   renderCalendarAppointmentHoverHost,
   renderCalendarAppointmentsLayer,
@@ -69,8 +69,7 @@ const OPEN_FROM_HOUR = 9;
 const OPEN_UNTIL_HOUR = 18;
 const CLOSED_QUARTERS = [0, 15, 30, 45];
 
-function outsideMinutesForHour(name, date, hour) {
-  const block = shiftOn(name, date);
+function outsideMinutesForHour(block, hour) {
   const shopOpen = hour >= OPEN_FROM_HOUR && hour < OPEN_UNTIL_HOUR;
   if (!block || block.kind === "empty") return shopOpen ? [] : CLOSED_QUARTERS;
   if (block.kind === "time-off" && block.start != null && block.end != null) {
@@ -80,9 +79,8 @@ function outsideMinutesForHour(name, date, hour) {
   return outsideQuarters(block, hour);
 }
 
-function renderTimeOffLayer(staff, date) {
-  const chips = staff.flatMap((person, index) => {
-    const block = shiftOn(person.name, date);
+function renderTimeOffLayer(shifts) {
+  const chips = shifts.flatMap((block, index) => {
     if (!block || block.kind !== "time-off" || block.start == null || block.end == null) return [];
     const duration = block.end - block.start;
     if (duration <= 0) return [];
@@ -101,24 +99,25 @@ function isDayView(root) {
 }
 
 function renderDaySpan(staff, date) {
-  const today = toNavigatorDateValue(new Date());
+  const shifts = staff.map(({ name }) => shiftOn(name, date));
+  const colors = staff.map(({ name }) => memberColor(name));
   const hours = Array.from({ length: HOUR_COUNT }, (_, hour) => {
-    const columns = staff.map((person) => {
+    const columns = staff.map((person, index) => {
       const column = renderSessionsHourColumn({
         hour,
-        outsideMinutes: outsideMinutesForHour(person.name, date, hour),
+        outsideMinutes: outsideMinutesForHour(shifts[index], hour),
       });
       return column
-        .replace("<div ", `<div style="--member-color: ${memberColor(person.name)}" `)
+        .replace("<div ", `<div style="--member-color: ${colors[index]}" `)
         .replace(
           "data-sessions-hour-column",
-          `data-sessions-hour-column data-calendar-staff="${person.name}"`,
+          () => `data-sessions-hour-column data-calendar-staff="${escapeHtml(person.name)}"`,
         );
     }).join("");
     return `<div class="calendar-hour">${renderSessionsHourLabel({ hour, minute: 0 })}${columns}</div>`;
   }).join("");
-  const now = date === today ? renderSessionsCurrentTimeIndicator() : "";
-  return `<section class="calendar-day-span" data-calendar-span="${date}">${hours}${renderCalendarAppointmentsLayer(staff, date)}${renderBlockedTimesLayer(staff, date)}${renderTimeOffLayer(staff, date)}${now}</section>`;
+  const now = date === toNavigatorDateValue(new Date()) ? renderSessionsCurrentTimeIndicator() : "";
+  return `<section class="calendar-day-span" data-calendar-span="${date}">${hours}${renderCalendarAppointmentsLayer(staff, date)}${renderBlockedTimesLayer(staff, date)}${renderTimeOffLayer(shifts)}${now}</section>`;
 }
 
 function gridTop(root) {
@@ -154,6 +153,11 @@ function scrollDayInto(root, date, into = 0) {
   const span = root.querySelector(`[data-calendar-span="${date}"]`);
   if (!scroller || !span) return;
   scroller.scrollTop += span.getBoundingClientRect().top + into - gridTop(root);
+  // A jump to midnight may not fire a scroll event; late hours may hit the end of the day.
+  if (scroller.scrollTop <= 0 || scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1) {
+    extendCalendarDays(root);
+    scroller.scrollTop += span.getBoundingClientRect().top + into - gridTop(root);
+  }
 }
 
 function extendCalendarDays(root) {
@@ -161,7 +165,7 @@ function extendCalendarDays(root) {
   const scroller = calendarDayScroller(root);
   const hours = root.querySelector("#hour-column");
   if (!scroller || !hours) return;
-  const staff = visibleStaff(root);
+  let staff;
   let added = false;
   let guard = 0;
   while (guard++ < 6) {
@@ -172,6 +176,7 @@ function extendCalendarDays(root) {
     const viewTop = gridTop(root);
     const viewBottom = Math.min(scroller.getBoundingClientRect().bottom, window.innerHeight);
     if (first.getBoundingClientRect().top > viewTop - 720) {
+      staff ??= visibleStaff(root);
       first.insertAdjacentHTML("beforebegin", renderDaySpan(staff, addNavigatorDays(first.dataset.calendarSpan, -1)));
       const grew = first.previousElementSibling?.offsetHeight ?? 0;
       if (grew < 40) {
@@ -183,6 +188,7 @@ function extendCalendarDays(root) {
       continue;
     }
     if (last.getBoundingClientRect().bottom < viewBottom + 720) {
+      staff ??= visibleStaff(root);
       last.insertAdjacentHTML("afterend", renderDaySpan(staff, addNavigatorDays(last.dataset.calendarSpan, 1)));
       if ((hours.querySelector("[data-calendar-span]:last-child")?.offsetHeight ?? 0) < 40) {
         hours.querySelector("[data-calendar-span]:last-child")?.remove();
@@ -193,8 +199,10 @@ function extendCalendarDays(root) {
     }
     break;
   }
-  trimCalendarDays(root);
-  if (added) placeCurrentTime(root);
+  if (added) {
+    trimCalendarDays(root);
+    placeCurrentTime(root);
+  }
 }
 
 function trimCalendarDays(root) {
@@ -220,49 +228,20 @@ function trimCalendarDays(root) {
 }
 
 function paintCalendarHours(root, { preserveScroll = false } = {}) {
+  if (!isDayView(root)) return;
   const staff = visibleStaff(root);
   const date = calendarStartDate(root);
   const hours = root.querySelector("#hour-column");
   if (!hours) return;
   const scroller = calendarDayScroller(root);
-  const scrollTop = scroller?.scrollTop ?? 0;
   const scrollLeft = scroller?.scrollLeft ?? 0;
-  if (!isDayView(root)) {
-    hours.innerHTML = `${Array.from({ length: HOUR_COUNT }, (_, hour) => {
-      const columns = staff.map((person) => {
-        const column = renderSessionsHourColumn({
-          hour,
-          outsideMinutes: outsideMinutesForHour(person.name, date, hour),
-        });
-        return column
-          .replace("<div ", `<div style="--member-color: ${memberColor(person.name)}" `)
-          .replace(
-            "data-sessions-hour-column",
-            `data-sessions-hour-column data-calendar-staff="${person.name}"`,
-          );
-      }).join("");
-      return `<div class="calendar-hour">${renderSessionsHourLabel({
-        hour,
-        minute: 0,
-      })}${columns}</div>`;
-    }).join("")}${renderCalendarAppointmentsLayer(staff, date)}${renderBlockedTimesLayer(staff, date)}${renderTimeOffLayer(staff, date)}${renderSessionsCurrentTimeIndicator()}`;
-    if (scroller) {
-      scroller.scrollTop = scrollTop;
-      scroller.scrollLeft = scrollLeft;
-    }
-    setupSessionsCurrentTimeIndicators(root);
-    placeCurrentTime(root);
-    return;
-  }
-
   const anchor = preserveScroll ? dayScrollAnchor(root) : null;
   const focus = anchor?.date || date;
-  const dates = [addNavigatorDays(focus, -1), focus, addNavigatorDays(focus, 1)];
   root.dataset.calendarExtending = "1";
-  hours.innerHTML = dates.map((day) => renderDaySpan(staff, day)).join("");
+  hours.innerHTML = renderDaySpan(staff, focus);
   if (scroller) scroller.scrollLeft = scrollLeft;
   if (anchor) scrollDayInto(root, anchor.date, anchor.into);
-  else scrollDayInto(root, focus, 0);
+  else scrollCalendarToDate(root);
   root.dataset.calendarExtending = "";
   setupSessionsCurrentTimeIndicators(root);
   placeCurrentTime(root);
@@ -275,7 +254,7 @@ export function renderCalendarPage() {
       <div id="top-nav" class="home-shell__desktop"></div>
       <div class="home-shell__body">
         <div class="home-shell__rail" id="rail"></div>
-          <div class="calendar-stage" style="--sessions-staff-count: ${calendarStaff().length}">
+        <div class="calendar-stage">
           <div class="calendar-block-banner" data-calendar-block-banner hidden><h3>Select a time to block</h3>${renderSessionsCloseButton({ label: "Cancel", attributes: { "data-calendar-block-cancel": "" } })}</div>
           <div id="calendar-header"></div>
           <div id="calendar-days" hidden></div>
@@ -293,7 +272,6 @@ export function renderCalendarPage() {
         </div>
       </div>
       ${renderCalendarDateSheet()}
-      ${renderCalendarClientPicker()}
       ${renderCalendarBlockEditor()}
     </div>
   `;
@@ -432,12 +410,8 @@ function bindSlotMenuHeader(root) {
 }
 
 export async function mountCalendarPage(root) {
-  const signedIn = !!loadAuthSession();
-  const shopData = Promise.all(
-    [loadShopServices, loadShopClients, loadShopTeam, loadShopAppointments, loadShopBlockedTimes].map((load) =>
-      load().catch(() => {}),
-    ),
-  );
+  const schedule = Promise.all([loadShopTeam(), loadShopAppointments(), loadShopBlockedTimes()]);
+  const bookingReady = Promise.all([loadShopServices(), loadShopClients()]).then(() => true, () => false);
   root.innerHTML = renderCalendarPage();
   root.querySelector("#top-nav").innerHTML = renderTopNav(navOptions);
   setupSessionsProfileMenu(root);
@@ -447,9 +421,19 @@ export async function mountCalendarPage(root) {
   root.querySelector("#mobile-nav").innerHTML = renderMobileMenu(navOptions);
   linkPrimaryNav(root, { selected: "Calendar" });
   bindMobileMenu(root);
-  root.querySelector("#calendar-header").innerHTML = renderSessionsCalendarHeaderRow({
-    team: calendarStaff(),
-    youName: calendarStaff().find((person) => person.role === "Workspace Owner")?.name || calendarStaff()[0]?.name || "",
+  const header = root.querySelector("#calendar-header");
+  header.innerHTML = '<p class="calendar-status" role="status">Loading calendar…</p>';
+  try {
+    await schedule;
+  } catch {
+    header.innerHTML = '<p class="calendar-status" role="alert">Couldn’t load the calendar. <a href="/calendar">Try again</a></p>';
+    return;
+  }
+  if (!root.contains(header)) return;
+  const team = calendarStaff();
+  header.innerHTML = renderSessionsCalendarHeaderRow({
+    team,
+    youName: team.find((person) => person.role === "Workspace Owner")?.name || team[0]?.name || "",
     date: toNavigatorDateValue(new Date()),
   });
   syncCalendarHeaderLayout(root);
@@ -457,8 +441,6 @@ export async function mountCalendarPage(root) {
     syncCalendarHeaderLayout(root);
     applySelectedStaff(root);
   });
-  setupSessionsCurrentTimeIndicators(root);
-  placeCurrentTime(root);
   setupSessionsNavigators(root);
   bindNavigatorChevrons(root);
   setupSessionsCalendars();
@@ -473,18 +455,35 @@ export async function mountCalendarPage(root) {
   bindCalendarBlockTimeStart(root);
   bindCalendarBlockedTime(root);
   bindMobileDateSheet(root);
-  bindCalendarClientPicker(root);
   setupCalendarAppointmentHovers(root);
   restoreCalendarStaff(root);
   applySelectedStaff(root);
-  applyCalendarLayout(root, "day");
   paintTeamMenuAvatars(root);
-  if (signedIn) {
-    shopData.then(() => {
-      if (!root.isConnected) return;
-      applySelectedStaff(root);
-    });
+  // Keep date navigation and scrolling available while the booking tools load.
+  const stage = root.querySelector(".calendar-stage");
+  stage.insertAdjacentHTML("afterend", '<p class="calendar-status calendar-status--booking" role="status" hidden>Loading booking details…</p>');
+  const status = stage.nextElementSibling;
+  let pendingAction;
+  const waitForBooking = (event) => {
+    pendingAction = event;
+    status.hidden = false;
+  };
+  root.addEventListener("sessions:slot-booking", waitForBooking);
+  root.addEventListener("sessions:appointment-checkout", waitForBooking);
+  const [ready, picker] = await Promise.all([
+    bookingReady, import("/src/pages/calendarClientPicker.js?v=slide1").catch(() => null),
+  ]);
+  root.removeEventListener("sessions:slot-booking", waitForBooking);
+  root.removeEventListener("sessions:appointment-checkout", waitForBooking);
+  if (!ready || !picker) {
+    status.hidden = false;
+    status.innerHTML = 'Couldn’t load booking details. <a href="/calendar">Try again</a>';
+    return;
   }
+  status.remove();
+  root.querySelector(".home-shell").insertAdjacentHTML("beforeend", picker.renderCalendarClientPicker({ deferLists: true }));
+  picker.bindCalendarClientPicker(root);
+  if (pendingAction) root.dispatchEvent(pendingAction);
 }
 
 function markScheduledTeamTitle(root) {
@@ -631,7 +630,7 @@ function applyCalendarLayout(root, view, { keepScroll = false } = {}) {
   if (!days) return;
   days.hidden = !isStaffDays;
   if (!isStaffDays) {
-    scrollCalendarToDate(root);
+    paintCalendarHours(root);
     return;
   }
   const selected = calendarStartDate(root);
@@ -976,9 +975,8 @@ function bindCalendarLayout(root) {
       : stage?.classList.contains("is-view-3day")
         ? "3day"
         : "";
-    paintCalendarHours(root);
     if (view) applyCalendarLayout(root, view);
-    else scrollCalendarToDate(root);
+    else paintCalendarHours(root);
   });
 }
 
@@ -1220,10 +1218,9 @@ function scrollCalendarToBooking(root, appointment) {
   const scope = root.querySelector(`[data-calendar-span="${date}"]`) || root;
   const label = scope.querySelector(`[data-sessions-hour-label][data-hour="${safeHour}"]`);
   const row = label?.closest(".calendar-hour");
-  const scroller = calendarDayScroller(root);
-  if (!row || !scroller) return;
+  if (!row) return;
   root.dataset.calendarExtending = "1";
-  scroller.scrollTop += row.getBoundingClientRect().top - gridTop(root);
+  scrollDayInto(root, date, row.getBoundingClientRect().top - scope.getBoundingClientRect().top);
   root.dataset.calendarExtending = "";
 }
 

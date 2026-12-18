@@ -17,7 +17,7 @@ function isScroller(el) {
 function bookingStepDock(scroller) {
   if (!scroller.classList.contains("calendar-booking-step__scroll")) return null;
   const step = scroller.closest(".calendar-booking-step");
-  if (!step || step.querySelector(".calendar-booking-checkout")) return null;
+  if (!step || step.querySelector(".calendar-booking-checkout, .calendar-booking-step__actions")) return null;
   return step;
 }
 
@@ -41,13 +41,8 @@ function cueElement(scroller) {
 }
 
 function contentMetrics(scroller) {
-  const cue = cueElement(scroller);
-  const wasHidden = !cue || cue.classList.contains("is-hidden");
-  if (cue && !wasHidden) cue.classList.add("is-hidden");
   const overflow = scroller.scrollHeight - scroller.clientHeight;
-  const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8;
-  if (cue && !wasHidden) cue.classList.remove("is-hidden");
-  return { overflow, atEnd };
+  return { overflow, atEnd: scroller.scrollTop >= overflow - 8 };
 }
 
 function drawerScrollers(drawer) {
@@ -58,7 +53,7 @@ function drawerScrollers(drawer) {
 
 function retireAddClientCue(scroller) {
   for (const cue of scroller.querySelectorAll("[data-sessions-add-client-scroll-cue]")) {
-    cue.hidden = true;
+    if (!cue.hidden) cue.hidden = true;
     cue.classList.add("is-hidden");
   }
 }
@@ -120,11 +115,13 @@ function placeCue(scroller) {
   return cue;
 }
 
-function updateCue(scroller, metrics = contentMetrics(scroller)) {
-  const cue = placeCue(scroller);
+function updateCue(scroller, existingCue) {
+  const metrics = contentMetrics(scroller);
+  const hidden = metrics.overflow <= 32 || metrics.atEnd;
+  if (existingCue && existingCue.classList.contains("is-hidden") === hidden) return;
+  const cue = existingCue || placeCue(scroller);
   const docked = cue.classList.contains("sessions-scroll-cue--docked");
   const visibleHeight = docked ? dockCueHeight(scroller) : CUE_HEIGHT;
-  const hidden = metrics.overflow <= 32 || metrics.atEnd;
   cue.classList.toggle("is-hidden", hidden);
   cue.style.height = hidden ? "0" : `${visibleHeight}px`;
   cue.style.minHeight = hidden ? "0" : `${visibleHeight}px`;
@@ -199,7 +196,7 @@ export function setupScrollCues() {
         scheduleScrollCues();
         return;
       }
-      updateCue(scroller);
+      updateCue(scroller, cue);
     },
     true,
   );

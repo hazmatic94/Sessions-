@@ -2,6 +2,11 @@
 
 const ACTIVE_TENANT_KEY = "sessions.tenant.id";
 
+export function localMockHost() {
+  const host = globalThis.location?.hostname;
+  return host === "localhost" || host === "127.0.0.1";
+}
+
 export const TENANT_LOCAL_PREFIXES = [
   "sessions.clients",
   "sessions.services",

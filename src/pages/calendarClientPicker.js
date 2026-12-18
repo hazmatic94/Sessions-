@@ -17,14 +17,15 @@ import { escapeHtml } from "/ds/src/utils.js";
 import { appendClient, clientFromForm, clientPickKey, listClientsForBooking } from "/src/data/clients.js";
 import {
   addAppointmentFromBooking,
+  appointmentById,
   appointmentToPendingBooking,
-  listAppointments,
   normalizeBookingForSave,
 } from "/src/data/appointments.js";
 import {
   renderBookingCheckoutFooter,
   renderBookingPayRow,
   renderBookingStep,
+  renderBookingStepActionsFooter,
 } from "/src/pages/calendarBookingShell.js";
 import {
   bookingStaff,
@@ -143,8 +144,8 @@ function paintStaffPickerList(root) {
   });
 }
 
-function renderStaffPickerPanel() {
-  const body = `<div class="calendar-client-picker__list-wrap">${renderStaffPickerList()}</div>`;
+function renderStaffPickerPanel(deferLists) {
+  const body = `<div class="calendar-client-picker__list-wrap">${deferLists ? "" : renderStaffPickerList()}</div>`;
   return `<div class="calendar-client-picker__panel sessions-surface-step-panel" data-calendar-staff-picker-panel hidden>${renderBookingStep({
     backTo: "close",
     title: BOOKING_STEP_COPY.staff.title,
@@ -183,10 +184,6 @@ function compactDuration(duration) {
     .replace(/(\d+)\s*min/gi, "$1min");
 }
 
-function serviceCardRemove(removeAttribute) {
-  return `<button type="button" class="calendar-booking-summary__remove" ${removeAttribute} aria-label="Remove"><img src="/assets/IconClose.svg" width="16" height="16" alt="" /></button>`;
-}
-
 function renderServiceCard(service, index, selected = false) {
   return renderSessionsSelector({
     id: String(index),
@@ -203,8 +200,7 @@ function renderServiceList(selected = new Set()) {
   return `<div class="sessions-selector-list">${services.map((service, index) => renderServiceCard(service, index, selected.has(String(index)))).join("")}</div>`;
 }
 
-function renderServicePanel() {
-  const services = listServicesForBooking();
+function renderServicePanel(deferLists) {
   const add = renderSessionsButton({
     variant: "secondary",
     label: "Create new",
@@ -215,14 +211,18 @@ function renderServicePanel() {
     label: "Add service",
     fullWidth: true,
   }).replace("<button ", '<button data-calendar-service-continue ');
-  const addRow = services.length ? `<div class="calendar-service-picker__add">${add}</div>` : "";
-  const body = `<div class="calendar-service-picker__body" data-calendar-booking-service-list-host>${renderServiceList()}</div>${addRow}<div class="calendar-service-picker__continue" data-calendar-service-continue-bar hidden>${next}</div>`;
+  const body = `<div class="calendar-service-picker__body" data-calendar-booking-service-list-host>${deferLists ? "" : renderServiceList()}</div><div class="calendar-service-picker__add">${add}</div>`;
 
   return `<div class="calendar-client-picker__panel sessions-surface-step-panel" data-calendar-booking-service-panel hidden>${renderBookingStep({
     backTo: "client",
     title: BOOKING_STEP_COPY.service.title,
     subtitle: BOOKING_STEP_COPY.service.subtitle,
     body,
+    footer: renderBookingStepActionsFooter({
+      actionsHtml: next,
+      actionsHidden: true,
+      actionsBarAttribute: "data-calendar-service-continue-bar",
+    }),
   })}</div>`;
 }
 
@@ -364,13 +364,20 @@ function renderSummaryBody(booking) {
   });
   const selected = services
     .map((service, index) => {
-      const card = renderSessionsSelector({
+      const remove = renderSessionsButton({
+        variant: "ghost",
+        icon: "close",
+        ariaLabel: `Remove ${service.name} from booking`,
+        className: "calendar-booking-summary__remove",
+      }).replace("<button ", `<button data-calendar-summary-service-remove="${index}" `);
+      return renderSessionsSelector({
         name: service.name,
         duration: compactDuration(service.duration),
         priceLabel: formatServicePrice(service.priceType, service.price),
         interactive: false,
+        actionHtml: remove,
+        className: "calendar-booking-summary__service-row",
       });
-      return `<div class="calendar-booking-summary__service-row">${card}${serviceCardRemove(`data-calendar-summary-service-remove="${index}"`)}</div>`;
     })
     .join("");
   const add = renderSessionsButton({
@@ -514,7 +521,7 @@ function renderSummaryPanel() {
   })}</div>`;
 }
 
-function renderListPanel() {
+function renderListPanel(deferLists) {
   const search = renderSessionsSearch({
     placeholder: "Name, email or phone",
     name: "client-search",
@@ -529,7 +536,7 @@ function renderListPanel() {
     '<button data-calendar-client-walk-in ',
   );
 
-  const body = `<div class="calendar-client-picker__intro">${search}</div><div class="calendar-client-picker__actions">${addNew}${walkIn}</div>${renderSessionsMenuDivider()}<div class="calendar-client-picker__list-wrap">${renderPickerList()}</div>`;
+  const body = `<div class="calendar-client-picker__intro">${search}</div><div class="calendar-client-picker__actions">${addNew}${walkIn}</div>${renderSessionsMenuDivider()}<div class="calendar-client-picker__list-wrap">${deferLists ? "" : renderPickerList()}</div>`;
 
   return `<div class="calendar-client-picker__panel sessions-surface-step-panel is-step-active" data-calendar-client-picker-list-panel>${renderBookingStep({
     backTo: "close",
@@ -539,7 +546,7 @@ function renderListPanel() {
   })}</div>`;
 }
 
-export function renderCalendarClientPicker() {
+export function renderCalendarClientPicker({ deferLists = false } = {}) {
   const close = renderSessionsButton({
     variant: "secondary",
     icon: "close",
@@ -554,7 +561,7 @@ export function renderCalendarClientPicker() {
     primaryLabel: "Delete",
   })}</div>`;
 
-  return `<div class="sessions-surface-scrim" data-calendar-client-picker-scrim hidden></div><div class="sessions-surface-drawer is-sessions-inner-page" data-calendar-client-picker role="dialog" aria-label="Select a client" hidden>${close}${renderSessionsSurface({ children: `<div class="sessions-surface-steps">${renderStaffPickerPanel()}${renderListPanel()}${renderAddClientPanel()}${renderBookingTimePanel()}${renderServicePanel()}${renderAddServicePanel()}${renderSummaryPanel()}${renderTipPanel()}</div>` })}</div>${removeService}${renderTipKeypad()}`;
+  return `<div class="sessions-surface-scrim" data-calendar-client-picker-scrim hidden></div><div class="sessions-surface-drawer is-sessions-inner-page" data-calendar-client-picker role="dialog" aria-label="Select a client" hidden>${close}${renderSessionsSurface({ children: `<div class="sessions-surface-steps">${renderStaffPickerPanel(deferLists)}${renderListPanel(deferLists)}${renderAddClientPanel()}${renderBookingTimePanel()}${renderServicePanel(deferLists)}${renderAddServicePanel()}${renderSummaryPanel()}${renderTipPanel()}</div>` })}</div>${removeService}${renderTipKeypad()}`;
 }
 
 let pickerStepAnimating = false;
@@ -625,10 +632,11 @@ async function goToBookingPanel(root, panel, { animate = true, direction } = {})
   const drawer = root.querySelector("[data-calendar-client-picker]");
   if (!to || !drawer) return;
   if (from === to) return;
+  if (pickerStepAnimating) return;
 
   drawer.setAttribute("aria-label", PANEL_LABELS[panel] || PANEL_LABELS.client);
-
-  if (pickerStepAnimating) return;
+  if (panel === "client" && !to.querySelector("[data-calendar-client-picker-list]")) paintPickerList(root);
+  if (panel === "service" && to.querySelector("[data-calendar-booking-service-list-host]:empty")) paintServiceList(root);
 
   const forward =
     direction === "forward" ||
@@ -754,8 +762,8 @@ function resetPickerChrome(root, { resetPending = false } = {}) {
   resetAddServiceForm(root);
   const search = root.querySelector("[data-calendar-client-picker-search]");
   if (search) search.value = "";
-  const list = root.querySelector("[data-calendar-client-picker-list]");
-  if (list) list.outerHTML = renderPickerList();
+  root.querySelector("[data-calendar-client-picker-list]")?.remove();
+  root.querySelector("[data-calendar-booking-service-list-host]")?.replaceChildren();
 }
 
 function setPickerOpen(root, open, { resetPending = false, initialPanel = "client" } = {}) {
@@ -788,9 +796,9 @@ function setPickerOpen(root, open, { resetPending = false, initialPanel = "clien
 }
 
 function paintPickerList(root, query = "") {
-  const host = root.querySelector("[data-calendar-client-picker-list]");
+  const host = root.querySelector("[data-calendar-client-picker-list-panel] .calendar-client-picker__list-wrap");
   if (!host) return;
-  host.outerHTML = renderPickerList(query);
+  host.innerHTML = renderPickerList(query);
 }
 
 function paintServiceList(root, extraSelected = []) {
@@ -885,7 +893,7 @@ function paintSummary(root) {
   syncCheckoutPay(root);
 }
 
-function showServicePicker(root) {
+function syncServiceSelection(root) {
   const names = new Set(bookingServices(pendingBooking(root)).map((service) => service.name));
   const indexes = listServicesForBooking()
     .map((service, index) => (names.has(service.name) ? String(index) : ""))
@@ -893,6 +901,10 @@ function showServicePicker(root) {
   const host = root.querySelector("[data-calendar-booking-service-list-host]");
   if (host) host.innerHTML = renderServiceList(new Set(indexes));
   syncServiceContinue(root);
+}
+
+function showServicePicker(root) {
+  syncServiceSelection(root);
   const back = root.querySelector("[data-calendar-booking-service-panel] [data-calendar-booking-back]");
   if (back) back.dataset.calendarBookingBackTo = "summary";
   root.dataset.calendarServiceReturn = "summary";
@@ -900,13 +912,16 @@ function showServicePicker(root) {
 }
 
 function removeSummaryService(root, index) {
+  if (pickerStepAnimating) return;
   const services = bookingServices(pendingBooking(root)).filter((_, item) => item !== index);
   mergePendingBooking(root, { services, service: services[0] || null });
+  syncServiceSelection(root);
   if (!services.length) {
-    showServicePicker(root);
+    goToBookingPanel(root, "service", { direction: "back" });
     return;
   }
   paintSummary(root);
+  root.querySelectorAll("[data-calendar-summary-service-remove]")[Math.min(index, services.length - 1)]?.focus({ preventScroll: true });
 }
 
 function continueWithServices(root) {
@@ -940,7 +955,6 @@ function continueWithServices(root) {
 function selectClient(root, client) {
   const nextClient = client.walkIn ? { name: "Walk in", email: "" } : client;
   mergePendingBooking(root, { client: nextClient });
-  paintServiceList(root);
   goToBookingPanel(root, "service", { direction: "forward" });
 }
 
@@ -995,8 +1009,6 @@ async function savePendingAppointment(root, button) {
 function openBookingCheckout(root, appointment) {
   delete root.dataset.calendarBookingFromAdd;
   root.dataset.calendarPendingBooking = JSON.stringify(appointmentToPendingBooking(appointment));
-  paintPickerList(root, "");
-  paintServiceList(root);
   setPickerOpen(root, true, { initialPanel: "summary" });
 }
 
@@ -1012,8 +1024,6 @@ function openAddStaffGate(root, detail, { intent = "appointment" } = {}) {
   if (intent === "appointment") {
     root.dataset.calendarBookingFromAdd = "true";
     root.dataset.calendarPendingBooking = JSON.stringify(normalizeBookingForSave({ date }));
-    paintPickerList(root, "");
-    paintServiceList(root);
   }
   paintStaffPickerList(root);
   setPickerOpen(root, true, { initialPanel: "staff" });
@@ -1039,7 +1049,6 @@ export function bindCalendarClientPicker(root) {
       normalizeBookingForSave({ ...(detail ?? {}), date }),
     );
     paintPickerList(root, "");
-    paintServiceList(root);
     const search = root.querySelector("[data-calendar-client-picker-search]");
     if (search) search.value = "";
     setPickerOpen(root, true);
@@ -1066,7 +1075,7 @@ export function bindCalendarClientPicker(root) {
   });
 
   root.addEventListener("sessions:appointment-checkout", (event) => {
-    const appointment = listAppointments().find((row) => row.id === event.detail?.appointmentId);
+    const appointment = appointmentById(event.detail?.appointmentId);
     if (appointment) openBookingCheckout(root, appointment);
   });
 
@@ -1641,7 +1650,8 @@ function openPreviewStep(root) {
     });
     paintBookingTimePanel(root, pendingBooking(root));
   }
-  paintServiceList(root);
+  if (panel === "client") paintPickerList(root);
+  if (panel === "staff") paintStaffPickerList(root);
   setPickerOpen(root, true, { initialPanel: panel }).then(() => {
     if (panel !== "tip") return;
     paintSummary(root);

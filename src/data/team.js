@@ -1,6 +1,6 @@
-import { addShiftMember, memberColor, moveShiftMember, nextMemberColor, rememberMemberColors, setRemoteShiftWeek, SHIFT_TEAM, writeShiftDay } from "/src/pages/shiftStore.js";
+import { addShiftMember, demoShiftWeek, memberColor, moveShiftMember, nextMemberColor, rememberMemberColors, setRemoteShiftWeek, SHIFT_TEAM, writeShiftDay } from "/src/pages/shiftStore.js";
 import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
-import { tenantLocalKey } from "/src/data/tenantScope.js";
+import { localMockHost, tenantLocalKey } from "/src/data/tenantScope.js";
 
 const SHIFT_START = 10 * 60;
 const SHIFT_END = 19 * 60;
@@ -160,6 +160,14 @@ export function listTeam() {
 }
 
 export async function loadShopTeam() {
+  // ponytail: localhost shows the demo roster and seeded week so this machine isn't an empty shop. Any other host still loads the signed-in staff.
+  if (localMockHost()) {
+    usingRemote = false;
+    businessId = "";
+    publishTeamRows(DEMO_TEAM.map((member) => ({ ...member })));
+    setRemoteShiftWeek(demoShiftWeek());
+    return members;
+  }
   if (!loadAuthSession()) {
     usingRemote = false;
     businessId = "";
@@ -178,25 +186,15 @@ export async function loadShopTeam() {
   usingRemote = true;
   businessId = business.id;
   const rows = await shopRequest(
-    `staff?select=id,name,email,phone,role&business_id=eq.${business.id}&order=created_at.asc`,
+    `staff?select=id,name,email,phone,role,staff_shifts(weekday,kind,start_minutes,end_minutes)&business_id=eq.${business.id}&order=created_at.asc`,
   );
-  publishTeamRows((Array.isArray(rows) ? rows : []).map(fromStaffRow));
-  const ids = members.map((member) => member.id).filter(Boolean);
-  let saved = [];
-  if (ids.length) {
-    try {
-      saved = await shopRequest(
-        `staff_shifts?select=staff_id,weekday,kind,start_minutes,end_minutes&staff_id=in.(${ids.join(",")})`,
-      );
-    } catch {
-      saved = [];
-    }
-  }
+  const staff = Array.isArray(rows) ? rows : [];
+  publishTeamRows(staff.map(fromStaffRow));
   const week = Object.fromEntries(members.map((member) => [member.name, defaultDays()]));
-  for (const row of Array.isArray(saved) ? saved : []) {
-    const member = members.find((person) => person.id === row.staff_id);
-    if (!member || row.weekday < 0 || row.weekday > 6) continue;
-    week[member.name][row.weekday] = blockFromShift(row);
+  for (const member of staff) {
+    for (const shift of member.staff_shifts ?? []) {
+      if (shift.weekday >= 0 && shift.weekday <= 6) week[member.name][shift.weekday] = blockFromShift(shift);
+    }
   }
   setRemoteShiftWeek(week);
   return members;

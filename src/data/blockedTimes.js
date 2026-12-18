@@ -1,7 +1,7 @@
 import { toNavigatorDateValue } from "/ds/src/components/patterns/navigator.js";
 import { staffIdForName, startsAtIso } from "/src/data/appointments.js";
 import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
-import { tenantLocalKey } from "/src/data/tenantScope.js";
+import { localMockHost, tenantLocalKey } from "/src/data/tenantScope.js";
 
 const STORAGE_KEY = "sessions.blockedTimes";
 
@@ -45,11 +45,13 @@ export function listBlockedTimes() {
 }
 
 export function blockedTimesForStaffDay(date, staffName) {
-  return listBlockedTimes().filter((row) => row.date === date && row.staffName === staffName);
+  return (cache ?? readLocalBlocks())
+    .filter((row) => row.date === date && row.staffName === staffName)
+    .map((row) => ({ ...row }));
 }
 
 export async function loadShopBlockedTimes() {
-  if (!loadAuthSession()) {
+  if (localMockHost() || !loadAuthSession()) {
     usingRemote = false;
     businessId = "";
     cache = readLocalBlocks();

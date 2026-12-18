@@ -1,6 +1,6 @@
 import { capitalizeLeading } from "/src/utils/nameCase.js";
-import { currentBusiness, loadAuthSession, shopRequest } from "./supabaseAuth.js";
-import { tenantLocalKey } from "./tenantScope.js";
+import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
+import { localMockHost, tenantLocalKey } from "/src/data/tenantScope.js";
 
 const SERVICES_KEY = "sessions.services";
 
@@ -30,11 +30,6 @@ const DEFAULT_SERVICES = [
   { name: "Colour", description: "", duration: "1 hr", priceType: "from", price: "80.00" },
   { name: "Wash & style", description: "", duration: "30 min", priceType: "fixed", price: "30.00" },
 ];
-
-function localMockHost() {
-  const host = globalThis.location?.hostname || "";
-  return host === "localhost" || host === "127.0.0.1";
-}
 
 function demoServices() {
   return DEFAULT_SERVICES.map((service) => ({ ...service }));

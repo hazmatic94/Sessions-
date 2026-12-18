@@ -5,7 +5,7 @@ import { renderSessionsClientForm, syncSessionsAddClientScrollCues } from "/ds/s
 import { sessionsAsset } from "/ds/src/assetBase.js";
 import { renderSessionsPageHeader } from "/ds/src/components/patterns/pageHeader.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
-import { appendTeamMember } from "/src/data/team.js?v=add1";
+import { appendTeamMember } from "/src/data/team.js";
 import {
   formatShiftWeekTotal,
   memberColor,

@@ -1,6 +1,6 @@
 import { capitalizeWords } from "/src/utils/nameCase.js";
-import { currentBusiness, loadAuthSession, shopRequest } from "./supabaseAuth.js";
-import { tenantLocalKey } from "./tenantScope.js";
+import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
+import { localMockHost, tenantLocalKey } from "/src/data/tenantScope.js";
 
 const CLIENTS_KEY = "sessions.clients";
 
@@ -150,11 +150,6 @@ let cache = [];
 export const CLIENTS = cache;
 let usingRemote = false;
 let businessId = "";
-
-function localMockHost() {
-  const host = globalThis.location?.hostname || "";
-  return host === "localhost" || host === "127.0.0.1";
-}
 
 function demoClients() {
   return DEMO_CLIENTS.map((client) => ({ ...client }));

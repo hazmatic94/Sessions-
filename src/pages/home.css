@@ -11,6 +11,9 @@ body {
 }
 
 .home-shell {
+  --motion-medium: 200ms;
+  --motion-slow: 240ms;
+  --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -24,9 +27,10 @@ body {
   display: none;
 }
 
-.home-shell__desktop {
+.home-shell__desktop,
+.home-shell__desktop > .top-nav {
   position: relative;
-  z-index: 30;
+  z-index: var(--z-nav);
   flex-shrink: 0;
   width: 100%;
 }
@@ -70,64 +74,52 @@ body {
   min-height: 0;
 }
 
-.home-shell__rail,
-.home-shell__desktop,
-.home-shell__mobile {
-  view-transition-name: sessions-chrome;
-}
-
 .home-shell__main {
   view-transition-name: sessions-main;
   min-width: 0;
   min-height: 0;
 }
 
-@view-transition {
-  navigation: auto;
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
 }
 
-::view-transition-group(sessions-chrome) {
-  animation-duration: 0ms;
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
-::view-transition-old(sessions-main),
-::view-transition-new(sessions-main) {
-  animation-duration: var(--sessions-page-motion, 140ms);
-  animation-timing-function: var(--ease-emphasized);
+::view-transition-group(*) {
+  animation-duration: var(--motion-fast);
 }
 
 ::view-transition-old(sessions-main) {
-  animation-name: sessions-main-out;
+  animation: sessions-main-out var(--motion-instant) var(--ease-out) both;
 }
 
 ::view-transition-new(sessions-main) {
-  animation-name: sessions-main-in;
+  animation: sessions-main-in var(--motion-base) var(--ease-emphasized) both;
 }
 
 @keyframes sessions-main-in {
   from {
     opacity: 0;
-    transform: translateY(var(--spacing-8));
+    transform: translateY(var(--spacing-4));
   }
 }
 
 @keyframes sessions-main-out {
   to {
     opacity: 0;
-    transform: translateY(-6px);
   }
 }
 
 @supports not (view-transition-name: none) {
   .home-shell__main {
-    animation: sessions-page-in var(--sessions-page-motion, 140ms) var(--ease-emphasized);
-  }
-}
-
-@keyframes sessions-page-in {
-  from {
-    opacity: 0;
-    transform: translateY(var(--spacing-8));
+    animation: sessions-main-in var(--motion-base) var(--ease-emphasized);
   }
 }
 
@@ -151,14 +143,13 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-shell__main,
-  .home-card-stack .sessions-chart-grid__bar-group {
-    animation: none;
-  }
-
-  ::view-transition-old(sessions-main),
-  ::view-transition-new(sessions-main) {
-    animation: none;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -168,28 +159,14 @@ body {
     display var(--motion-medium) allow-discrete;
 }
 
-.sessions-surface-drawer.is-sessions-inner-page:not([hidden]):not(.is-closing):not(.is-offscreen) {
-  transform: none;
-}
-
-.sessions-surface-drawer.is-sessions-inner-page.is-offscreen,
 .sessions-surface-drawer.is-sessions-inner-page.is-closing {
   transform: translateX(100%);
-}
-
-.sessions-surface-drawer.is-sessions-inner-page.is-closing {
   pointer-events: none;
 }
 
 .sessions-surface-scrim.is-closing {
   opacity: 0;
   pointer-events: none;
-}
-
-@starting-style {
-  .sessions-surface-drawer.is-sessions-inner-page:not([hidden]):not(.is-closing) {
-    transform: translateX(100%);
-  }
 }
 
 @media (max-width: 768px) {
@@ -199,16 +176,24 @@ body {
   }
 
   .sessions-surface-drawer.is-sessions-inner-page {
-    transition: transform var(--motion-medium) var(--ease-emphasized);
-  }
-
-  .sessions-surface-drawer.is-sessions-inner-page:not([hidden]):not(.is-closing):not(.is-offscreen) {
-    transform: none;
-  }
-
-  .sessions-surface-drawer.is-sessions-inner-page {
+    transition:
+      transform var(--motion-medium) var(--ease-emphasized),
+      opacity var(--motion-base) var(--ease-out);
     align-items: stretch;
     background: var(--black-900);
+  }
+
+  .sessions-surface-drawer.is-sessions-inner-page.is-closing {
+    opacity: 0;
+    transform: translateX(var(--spacing-24));
+    transition-duration: var(--motion-fast);
+  }
+
+  @starting-style {
+    .sessions-surface-drawer.is-sessions-inner-page:not([hidden]) {
+      opacity: 0;
+      transform: translateX(var(--spacing-24));
+    }
   }
 
   .sessions-surface-drawer.is-sessions-inner-page .sessions-surface {
@@ -222,13 +207,6 @@ body {
 
   .sessions-surface-drawer.is-sessions-inner-page .sessions-surface-step-panel {
     background: var(--black-900);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sessions-surface-drawer.is-sessions-inner-page,
-  .sessions-surface-scrim.is-closing {
-    transition: none;
   }
 }
 
@@ -281,7 +259,7 @@ body {
 
 .home-shell__rail {
   position: relative;
-  z-index: 56;
+  z-index: var(--z-nav-rail);
   display: flex;
   flex-shrink: 0;
   align-self: stretch;
@@ -313,22 +291,16 @@ body {
   max-width: none;
 }
 
-.home-card-stack .sessions-chart-grid__bar-group {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: sessions-chart-bar-in var(--motion-medium) var(--ease-emphasized) both;
+@media (prefers-reduced-motion: no-preference) {
+  .home-card-stack .sessions-chart-grid__bar-group {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: sessions-chart-bar-in var(--motion-medium) var(--ease-emphasized) both;
+  }
 }
 
-.home-card-stack .sessions-chart-grid__bar-group:nth-child(2) { animation-delay: 16ms; }
-.home-card-stack .sessions-chart-grid__bar-group:nth-child(3) { animation-delay: 32ms; }
-.home-card-stack .sessions-chart-grid__bar-group:nth-child(4) { animation-delay: 48ms; }
-.home-card-stack .sessions-chart-grid__bar-group:nth-child(5) { animation-delay: 64ms; }
-.home-card-stack .sessions-chart-grid__bar-group:nth-child(6) { animation-delay: 80ms; }
-.home-card-stack .sessions-chart-grid__bar-group:nth-child(7) { animation-delay: 96ms; }
-
 @keyframes sessions-chart-bar-in {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
+  from { opacity: 0; transform: scaleY(0.9); }
 }
 
 @media (max-width: 1024px) {
@@ -381,6 +353,11 @@ body {
 }
 
 @media (max-width: 768px) {
+  .home-shell {
+    --mobile-gutter: var(--spacing-16);
+    padding-top: var(--mobile-menu-height);
+  }
+
   .home-shell__desktop,
   .home-shell__rail {
     display: none;
@@ -393,35 +370,28 @@ body {
   }
 
   .home-shell .page-wrapper {
-    padding: var(--spacing-24);
-    padding-top: calc(var(--mobile-menu-height) + var(--spacing-24));
+    padding: var(--mobile-gutter);
   }
 
-  .sessions-client-profile,
-  [data-sessions-client-profile] .sessions-client-edit__actions {
-    padding-bottom: var(--spacing-24);
+  .home-card-stack,
+  .home-card-row {
+    gap: var(--spacing-16);
   }
 
-  .sessions-notifications,
-  .sessions-client-profile__header,
-  [data-sessions-client-profile] .sessions-client-edit .sessions-notifications,
-  [data-sessions-add-client] .sessions-notifications,
-  [data-sessions-add-team] .sessions-notifications,
-  [data-sessions-add-service] .sessions-notifications {
-    padding: var(--spacing-24) var(--spacing-24) 0;
+  .home-card-stack {
+    --sessions-metric-card-section-gap: var(--spacing-24);
+    --sessions-metric-card-summary-gap: var(--spacing-16);
+    --sessions-metric-card-height: clamp(360px, 65dvh, 520px);
   }
 
-  [data-sessions-add-service] .sessions-notifications {
-    padding-bottom: var(--spacing-24);
+  .home-card-stack :is(.sessions-recent-sales-card, .sessions-upcoming-appointments-card) {
+    height: auto;
+    min-height: 0;
+    max-height: none;
   }
 
-  .sessions-client-profile .sessions-client-card,
-  .sessions-client-profile__list {
-    margin-inline: var(--spacing-24);
-  }
-
-  [data-sessions-add-client] .sessions-add-client__actions {
-    padding-inline: var(--spacing-24);
+  .home-card-stack .sessions-metric-card__chart {
+    flex: none;
   }
 
   .home-shell__mobile {
@@ -871,7 +841,7 @@ body {
 }
 
 .sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-service] .sessions-notifications {
-  gap: var(--form-section-gap);
+  gap: 0;
 }
 
 .sessions-surface-drawer.is-sessions-inner-page[data-sessions-add-service] .sessions-add-client__form > .sessions-add-client__actions {
@@ -925,20 +895,31 @@ body {
 }
 
 @media (max-width: 768px) {
-  .sessions-surface-drawer.is-sessions-inner-page .sessions-notifications,
-  .sessions-surface-drawer.is-sessions-inner-page .sessions-client-profile__header,
-  .sessions-surface-drawer.is-sessions-inner-page .team-shift-edit__page,
-  .sessions-surface-drawer.is-sessions-inner-page .calendar-block-edit__page,
-  .sessions-surface-drawer.is-sessions-inner-page .sessions-surface > .sessions-add-client__actions {
-    padding-inline: var(--spacing-24);
+  .sessions-surface-drawer,
+  .sessions-modal {
+    --form-pad: var(--mobile-gutter, var(--spacing-16));
+    --form-section-gap: var(--spacing-24);
+    --form-inline-gap: var(--spacing-12);
   }
 
-  .sessions-surface-drawer.is-sessions-inner-page .sessions-client-profile .sessions-client-card,
-  .sessions-surface-drawer.is-sessions-inner-page .sessions-client-profile__list {
-    margin-inline: var(--spacing-24);
+  .sessions-surface-drawer,
+  .sessions-surface-step,
+  [data-sessions-client-profile] {
+    --sessions-step-nav-gap: var(--spacing-16);
+    --sessions-inner-gap: var(--spacing-16);
   }
 
-  .sessions-surface-drawer.is-sessions-inner-page .sessions-add-client__scroll-cue {
-    margin-inline: calc(var(--spacing-24) * -1);
+  .sessions-surface-drawer .sessions-surface {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overscroll-behavior: contain;
+  }
+
+  .sessions-surface-drawer .sessions-page-header__body {
+    text-wrap: pretty;
+  }
+
+  .sessions-surface-drawer :is(.sessions-client-profile__back, .sessions-client-edit__back).sessions-button {
+    margin-inline-start: 0;
+    padding-inline-start: 0;
   }
 }

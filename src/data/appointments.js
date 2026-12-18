@@ -3,7 +3,7 @@ import { toNavigatorDateValue } from "/ds/src/components/patterns/navigator.js";
 import { listClients } from "/src/data/clients.js";
 import { durationLabel, durationMinutes, listServicesForBooking, priceCents, totalServicePrice } from "/src/data/services.js";
 import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
-import { tenantLocalKey } from "/src/data/tenantScope.js";
+import { localMockHost, tenantLocalKey } from "/src/data/tenantScope.js";
 import { listTeam } from "/src/data/team.js";
 import { SHIFT_TEAM } from "/src/pages/shiftStore.js";
 
@@ -12,7 +12,7 @@ const STORAGE_KEY = "sessions.appointments";
 let cache = null;
 let usingRemote = false;
 let businessId = "";
-let staffByName = new Map();
+const staffByName = new Map();
 
 function readLocalAppointments() {
   try {
@@ -31,12 +31,29 @@ function writeLocalAppointments(rows) {
   }
 }
 
-export function listAppointments() {
-  const rows = cache ?? readLocalAppointments();
-  return rows.map((row) => ({
+function copyAppointment(row) {
+  return {
     ...row,
     services: (row.services || []).map((service) => ({ ...service })),
-  }));
+  };
+}
+
+export function listAppointments() {
+  return (cache ?? readLocalAppointments()).map(copyAppointment);
+}
+
+export function appointmentById(id) {
+  const row = (cache ?? readLocalAppointments()).find((item) => item.id === id);
+  if (!row) return null;
+  const appointment = copyAppointment(row);
+  // Clients can finish loading after the grid. Resolve contact details only when opening a booking.
+  const client = row.clientId && listClients().find((item) => item.id === row.clientId);
+  if (client) {
+    appointment.clientEmail = client.email;
+    appointment.avatarSrc = client.avatarSrc || appointment.avatarSrc;
+    appointment.avatarInitial = client.avatarInitial || appointment.avatarInitial;
+  }
+  return appointment;
 }
 
 function resolveBookingStart(booking) {
@@ -194,7 +211,6 @@ function fromAppointmentRow(row) {
     .slice()
     .sort((left, right) => left.position - right.position)
     .map(serviceFromRow);
-  const client = listClients().find((item) => item.id && item.id === row.client_id);
   const duration = Number(row.duration_minutes) || 15;
   return {
     id: row.id,
@@ -208,9 +224,7 @@ function fromAppointmentRow(row) {
     customerName: row.customer_name,
     walkIn: !!row.walk_in,
     clientId: row.client_id || "",
-    avatarSrc: client?.avatarSrc || "",
-    avatarInitial: client?.avatarInitial || String(row.customer_name || "").slice(0, 1),
-    clientEmail: client?.email || "",
+    avatarInitial: String(row.customer_name || "").slice(0, 1),
     services,
     serviceType: services.map((service) => service.name).filter(Boolean).join(", ") || "Appointment",
     priceLabel: totalServicePrice(services),
@@ -221,6 +235,8 @@ function fromAppointmentRow(row) {
 export async function staffIdForName(name) {
   const staffName = String(name || "").trim();
   if (!staffName) return null;
+  const member = listTeam().find((person) => person.name === staffName);
+  if (member?.id) return member.id;
   if (staffByName.has(staffName)) return staffByName.get(staffName);
   // ponytail: the staff table only allows Workspace Owner or No Access, so a barber name is pegged as No Access until team roles exist
   const created = await shopRequest("staff", {
@@ -276,7 +292,7 @@ async function persistAppointment(appointment) {
 }
 
 export async function loadShopAppointments() {
-  if (!loadAuthSession()) {
+  if (localMockHost() || !loadAuthSession()) {
     usingRemote = false;
     businessId = "";
     cache = readLocalAppointments();
@@ -291,14 +307,8 @@ export async function loadShopAppointments() {
   }
   usingRemote = true;
   businessId = business.id;
-  const [staff, rows] = await Promise.all([
-    shopRequest(`staff?select=id,name&business_id=eq.${business.id}`),
-    shopRequest(
-      `appointments?select=id,client_id,customer_name,walk_in,starts_at,duration_minutes,status,staff(name),appointment_services(service_id,name,duration_minutes,price_type,price_cents,position)&business_id=eq.${business.id}&order=starts_at.asc`,
-    ),
-  ]);
-  staffByName = new Map(
-    (Array.isArray(staff) ? staff : []).filter((row) => row?.name && row.id).map((row) => [row.name, row.id]),
+  const rows = await shopRequest(
+    `appointments?select=id,client_id,customer_name,walk_in,starts_at,duration_minutes,status,staff(name),appointment_services(service_id,name,duration_minutes,price_type,price_cents,position)&business_id=eq.${business.id}&order=starts_at.asc`,
   );
   cache = (Array.isArray(rows) ? rows : []).map(fromAppointmentRow);
   return listAppointments();
@@ -321,6 +331,7 @@ export async function addAppointmentFromBooking(booking) {
 }
 
 globalThis.addEventListener?.("sessions:tenant-changed", () => {
+  staffByName.clear();
   usingRemote = false;
   businessId = "";
   cache = null;
@@ -360,5 +371,7 @@ export function appointmentsSelfCheck() {
 }
 
 export function appointmentsForStaffDay(date, staffName) {
-  return listAppointments().filter((row) => row.date === date && row.staffName === staffName);
+  return (cache ?? readLocalAppointments())
+    .filter((row) => row.date === date && row.staffName === staffName)
+    .map(copyAppointment);
 }

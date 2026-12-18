@@ -3,10 +3,10 @@ import { renderSessionsHourBooking } from "/ds/src/components/patterns/hourBooki
 import { formatHourBookingTimeRange } from "/ds/src/components/patterns/hourTime.js";
 import { escapeHtml } from "/ds/src/utils.js";
 import {
+  appointmentById,
   appointmentsForStaffDay,
   formatAppointmentDuration,
   formatAppointmentTimeHeader,
-  listAppointments,
 } from "/src/data/appointments.js";
 import { memberColor } from "/src/pages/shiftStore.js";
 
@@ -90,7 +90,7 @@ export function setupCalendarAppointmentHovers(root) {
 
   const show = (anchor) => {
     const id = anchor.dataset.calendarAppointment;
-    const appointment = listAppointments().find((row) => row.id === id);
+    const appointment = appointmentById(id);
     const node = host();
     if (!appointment || !node) return;
     const color =

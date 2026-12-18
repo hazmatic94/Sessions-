@@ -85,6 +85,10 @@ function seedWeek() {
   );
 }
 
+export function demoShiftWeek() {
+  return seedWeek();
+}
+
 export function loadShiftWeek() {
   if (remoteWeek) return remoteWeek;
   try {

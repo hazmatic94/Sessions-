@@ -19,13 +19,16 @@
   border-radius: var(--spacing-12);
   background: var(--color-surface-elevated);
   color: inherit;
-  cursor: pointer;
   transition:
     background-color var(--motion-fast) var(--ease-out),
     border-color var(--motion-fast) var(--ease-out);
 }
 
-.sessions-selector:hover,
+[data-sessions-selector] {
+  cursor: pointer;
+}
+
+[data-sessions-selector]:hover,
 .sessions-selector--hover {
   background: var(--color-surface-hover);
 }
@@ -119,7 +122,7 @@
   opacity: 0.55;
 }
 
-.sessions-selector:hover .sessions-selector__price,
+[data-sessions-selector]:hover .sessions-selector__price,
 .sessions-selector--hover .sessions-selector__price,
 .sessions-selector:focus-visible .sessions-selector__price {
   transform: translateX(calc((20px + var(--spacing-4)) * -1));

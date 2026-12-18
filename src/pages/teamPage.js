@@ -19,12 +19,11 @@ import { renderSessionsTeamList, setupSessionsTeamLists } from "/ds/src/componen
 import { renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
 import { refreshMobileSheetMenus, setupMobileSheetMenus } from "/src/components/mobileSheet.js";
-import { renderAddTeamMemberDrawer, renderTeamMemberProfileDrawer, setupTeamMemberProfiles } from "/src/components/teamMemberProfile.js?v=profile1";
+import { renderAddTeamMemberDrawer, renderTeamMemberProfileDrawer, setupTeamMemberProfiles } from "/src/components/teamMemberProfile.js?v=mocklocal1";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
-import { loadShopTeam, TEAM } from "/src/data/team.js?v=add1";
+import { loadShopTeam, saveShiftDay, TEAM } from "/src/data/team.js";
 import { tenantLocalKey } from "/src/data/tenantScope.js";
 import { loadShiftWeek, shiftLabel, tintMemberAvatar } from "/src/pages/shiftStore.js";
-import { saveShiftDay } from "/src/data/team.js";
 
 const navOptions = {
   href: "/",
