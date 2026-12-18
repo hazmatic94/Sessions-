@@ -8,7 +8,7 @@ import {
   formatAppointmentDuration,
   formatAppointmentTimeHeader,
 } from "/src/data/appointments.js";
-import { memberColor } from "/src/pages/shiftStore.js";
+import { clientColor, memberColor } from "/src/pages/shiftStore.js";
 
 function appointmentPreviewFields(appointment) {
   const walkIn =
@@ -164,7 +164,7 @@ export function renderCalendarAppointmentsLayer(staff, date) {
           customerName: appointment.walkIn ? "Walk-In" : appointment.customerName,
           serviceType: appointment.serviceType,
         });
-        const color = memberColor(person.name);
+        const color = appointment.walkIn ? memberColor(person.name) : clientColor(appointment.customerName);
         return `<div class="calendar-appointment" data-calendar-appointment="${escapeHtml(appointment.id)}" style="--appt-start: ${start}; --appt-duration: ${appointment.durationMinutes}; --appt-staff-index: ${index}; --member-color: ${color}">${booking}</div>`;
       });
     })

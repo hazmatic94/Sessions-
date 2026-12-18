@@ -977,6 +977,19 @@
   color-scheme: dark;
 }
 
+.calendar-booking-time__clash {
+  margin: var(--spacing-8) 0 0;
+  color: var(--color-status-error);
+  font-family: var(--font);
+  font-size: var(--text-body-12);
+  line-height: var(--text-body-line-height);
+}
+
+.calendar-booking-summary__time-option:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .calendar-booking-time__month-nav {
   display: inline-flex;
   align-items: center;
@@ -1887,6 +1900,21 @@
   pointer-events: none;
 }
 
+.calendar-appointment,
+.sessions-calendar-appointment-card {
+  --booking-client-line: var(--member-color, var(--green-400));
+  --booking-client-bar: color-mix(in srgb, var(--booking-client-line) 48%, var(--black-900));
+  --booking-client-bar: oklch(from var(--booking-client-line) 0.55 c h);
+}
+
+.sessions-calendar-appointment-card {
+  --sessions-calendar-appointment-header-bg: var(--booking-client-bar);
+}
+
+.sessions-calendar-appointment-card .sessions-avatar {
+  --avatar-outline-color: var(--booking-client-line);
+}
+
 .calendar-appointment {
   position: absolute;
   box-sizing: border-box;
@@ -1902,8 +1930,9 @@
 
 .calendar-appointment .sessions-hour-booking {
   height: 100%;
-  border-color: color-mix(in srgb, var(--member-color, var(--green-300)) 48%, var(--black-900));
-  background: color-mix(in srgb, var(--member-color, var(--green-300)) 34%, var(--black-900));
+  border-color: var(--booking-client-bar);
+  background: color-mix(in srgb, var(--booking-client-line) 32%, var(--black-900));
+  background: oklch(from var(--booking-client-line) 0.4 c h);
   color: var(--joker-white-50);
 }
 
@@ -1949,7 +1978,7 @@
   }
 
   .calendar-appointment:hover .sessions-hour-booking {
-    border-color: color-mix(in srgb, var(--member-color, var(--green-300)) 62%, var(--joker-white-50));
+    border-color: color-mix(in srgb, var(--booking-client-bar) 82%, var(--joker-white-50));
   }
 }
 
@@ -1986,13 +2015,23 @@
   background: var(--color-surface-elevated);
 }
 
+.calendar-hour .sessions-hour-column__slot.is-taken {
+  cursor: default;
+}
+
+.calendar-hour .sessions-hour-column__slot.is-taken:hover .sessions-hour-column__hover,
+.calendar-hour .sessions-hour-column__slot.is-taken.is-selected .sessions-hour-column__hover {
+  display: none;
+}
+
 .calendar-hour > .sessions-hour-column[data-calendar-staff] .sessions-hour-column__hover {
   box-sizing: border-box;
   inset: var(--spacing-4);
-  border: var(--border-width-default) solid color-mix(in srgb, var(--member-color) 5%, var(--black-900));
+  border: var(--border-width-default) solid var(--member-color, var(--green-400));
   background-clip: padding-box;
   border-radius: var(--input-control-radius);
-  background: color-mix(in srgb, var(--member-color) 55%, transparent);
+  background: color-mix(in srgb, var(--member-color, var(--green-400)) 32%, var(--black-900));
+  background: oklch(from var(--member-color, var(--green-400)) 0.4 c h);
   color: var(--joker-white-50);
 }
 
@@ -2063,6 +2102,64 @@
   font-weight: var(--text-body-b1-medium-weight);
   line-height: var(--text-body-line-height);
   pointer-events: none;
+}
+
+.calendar-stage.is-view-3day .sessions-staff-day__cell,
+.calendar-stage.is-view-week .sessions-staff-day__cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.calendar-day-appointments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  min-width: 0;
+  padding: 0 var(--spacing-8) var(--spacing-8);
+  pointer-events: none;
+}
+
+.calendar-day-appointment {
+  --booking-client-line: var(--member-color, var(--green-400));
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  min-width: 0;
+  padding: 2px var(--spacing-8);
+  border-radius: var(--spacing-4);
+  background: color-mix(in srgb, var(--booking-client-line) 32%, var(--black-900));
+  background: oklch(from var(--booking-client-line) 0.4 c h);
+  color: var(--joker-white-50);
+  font-family: var(--font);
+  font-size: var(--text-body-12);
+  font-weight: var(--text-body-weight);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.calendar-day-appointment__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calendar-day-appointment--more {
+  background: transparent;
+  color: var(--black-50);
+}
+
+.calendar-stage.is-view-3day .sessions-staff-day,
+.calendar-stage.is-view-week .sessions-staff-day {
+  --booking-client-line: var(--member-color, var(--green-400));
+}
+
+.calendar-stage.is-view-3day .sessions-staff-day__cell:not(.is-closed):hover,
+.calendar-stage.is-view-week .sessions-staff-day__cell:not(.is-closed):hover {
+  background: color-mix(in srgb, var(--booking-client-line) 32%, var(--black-900));
+  background: oklch(from var(--booking-client-line) 0.4 c h);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--booking-client-line);
 }
 
 .calendar-stage.is-view-3day .sessions-calendar-days__gutter {
@@ -2223,20 +2320,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-12);
-  min-height: var(--spacing-48);
-  padding: var(--spacing-8) var(--spacing-12) var(--spacing-8) var(--spacing-16);
-  color: var(--joker-white-50);
+  gap: var(--spacing-8);
+  min-height: 0;
+  padding: var(--spacing-8) var(--spacing-12);
+  color: var(--black-50);
   font-family: var(--font);
-  font-size: var(--text-body-b1);
-  font-weight: var(--text-body-b1-medium-weight);
-  line-height: var(--text-body-b1-line-height);
+  font-size: var(--text-body-14);
+  font-weight: var(--text-body-weight);
+  line-height: 1.3;
 }
 
 @media (min-width: 769px) {
   .calendar-day-menu__title {
-    min-height: var(--spacing-40);
-    padding: var(--spacing-4) var(--spacing-12);
+    min-height: 0;
+    padding: var(--spacing-8) var(--spacing-12) var(--spacing-4);
   }
 }
 

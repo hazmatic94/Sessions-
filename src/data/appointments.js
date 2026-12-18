@@ -314,10 +314,36 @@ export async function loadShopAppointments() {
   return listAppointments();
 }
 
+export function findAppointmentConflict(candidate, rows = []) {
+  const start = Number(candidate.hour) * 60 + Number(candidate.minute);
+  const end = start + Math.max(1, Number(candidate.durationMinutes) || 15);
+  const ignoreId = candidate.ignoreId || "";
+  return (
+    rows.find((row) => {
+      if (!row || (ignoreId && row.id === ignoreId)) return false;
+      if (row.date !== candidate.date || row.staffName !== candidate.staffName) return false;
+      if (String(row.status || "Booked").toLowerCase() === "cancelled") return false;
+      const rowStart = Number(row.hour) * 60 + Number(row.minute);
+      const rowEnd = rowStart + Math.max(1, Number(row.durationMinutes) || 15);
+      return start < rowEnd && end > rowStart;
+    }) || null
+  );
+}
+
+export function appointmentConflict(candidate) {
+  return findAppointmentConflict(candidate, appointmentsForStaffDay(candidate.date, candidate.staffName));
+}
+
 export async function addAppointmentFromBooking(booking) {
   const normalized = normalizeBookingForSave(booking);
   const appointment = createAppointmentFromBooking(normalized);
   if (!appointment.date || !appointment.staffName) return null;
+  const clash = appointmentConflict({ ...appointment, ignoreId: booking.appointmentId || "" });
+  if (clash) {
+    const when = clash.time || formatHourBookingLabel(clash.hour, clash.minute);
+    const who = clash.customerName || "another client";
+    throw new Error(`${when} overlaps ${who}. Pick another time.`);
+  }
   if (!usingRemote) {
     const rows = readLocalAppointments();
     rows.push(appointment);
@@ -368,6 +394,13 @@ export function appointmentsSelfCheck() {
   assert(row.staffName === "Larry June" && row.hour === 14 && row.date === "2026-11-20", "row");
   assert(row.services[0].price === "55.00" && row.services[0].duration === "45 min", "service");
   assert(row.status === "Booked" && row.serviceType === "Skin fade", "label");
+  const booked = [
+    { id: "a", date: "2026-12-19", staffName: "Harry Maher", hour: 10, minute: 30, durationMinutes: 45, status: "Booked", customerName: "Marcus Bell" },
+  ];
+  assert(findAppointmentConflict({ date: "2026-12-19", staffName: "Harry Maher", hour: 11, minute: 0, durationMinutes: 45 }, booked)?.id === "a", "overlap");
+  assert(!findAppointmentConflict({ date: "2026-12-19", staffName: "Harry Maher", hour: 11, minute: 15, durationMinutes: 45 }, booked), "back to back");
+  assert(!findAppointmentConflict({ date: "2026-12-19", staffName: "Harry Maher", hour: 11, minute: 0, durationMinutes: 45, ignoreId: "a" }, booked), "ignore self");
+  assert(!findAppointmentConflict({ date: "2026-12-19", staffName: "Kale Emery", hour: 11, minute: 0, durationMinutes: 15 }, booked), "other staff");
 }
 
 export function appointmentsForStaffDay(date, staffName) {

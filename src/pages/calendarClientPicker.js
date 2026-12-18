@@ -34,6 +34,7 @@ import {
   renderBookingTimePanel,
   setBookingTimeStaffMenuOpen,
   shiftBookingMonth,
+  slotClashLabel,
 } from "/src/pages/calendarBookingTimePanel.js";
 import { tintMemberAvatar } from "/src/pages/shiftStore.js";
 import {
@@ -345,8 +346,10 @@ function renderSummaryTimeMenu(booking) {
   const selected = booking.time || "";
   const options = bookingTimeSlots
     .map((slot) => {
-      const on = slot.label === selected;
-      return `<button type="button" class="sessions-menu-item calendar-booking-summary__time-option${on ? " is-selected" : ""}" role="option" data-calendar-summary-time-pick="${escapeHtml(slot.label)}" data-hour="${slot.hour}" data-minute="${slot.minute}" aria-selected="${on ? "true" : "false"}"><span class="sessions-menu-item__label">${escapeHtml(slot.label)}</span>${on ? SUMMARY_TIME_CHECK : '<span class="calendar-booking-summary__time-check" aria-hidden="true"></span>'}</button>`;
+      const clash = slotClashLabel(booking, slot);
+      const on = !clash && slot.label === selected;
+      const label = clash ? `${slot.label} · ${clash}` : slot.label;
+      return `<button type="button" class="sessions-menu-item calendar-booking-summary__time-option${on ? " is-selected" : ""}" role="option" data-calendar-summary-time-pick="${escapeHtml(slot.label)}" data-hour="${slot.hour}" data-minute="${slot.minute}" aria-selected="${on ? "true" : "false"}"${clash ? " disabled" : ""}><span class="sessions-menu-item__label">${escapeHtml(label)}</span>${on ? SUMMARY_TIME_CHECK : '<span class="calendar-booking-summary__time-check" aria-hidden="true"></span>'}</button>`;
     })
     .join("");
   return `<div class="calendar-booking-summary__time-menu" data-calendar-summary-time-menu><button type="button" class="calendar-booking-summary__time" data-calendar-summary-time aria-haspopup="listbox" aria-expanded="false">${escapeHtml(selected || "Select a time")}</button><div class="calendar-booking-summary__time-panel" data-calendar-summary-time-panel role="listbox" hidden>${renderSessionsMenuPanel({ children: options, className: "calendar-booking-summary__time-panel-inner" })}</div></div>`;
@@ -931,8 +934,10 @@ function continueWithServices(root) {
     root,
     normalizeBookingForSave({ ...pendingBooking(root), services, service: services[0] }),
   );
+  const pending = pendingBooking(root);
+  const timeTaken = slotClashLabel(pending, { hour: pending.hour, minute: pending.minute });
   const backToSummary = root.dataset.calendarServiceReturn === "summary";
-  if (backToSummary) {
+  if (backToSummary && !timeTaken) {
     if (pickerStepAnimating) return;
     delete root.dataset.calendarServiceReturn;
     const back = root.querySelector("[data-calendar-booking-service-panel] [data-calendar-booking-back]");
@@ -943,8 +948,9 @@ function continueWithServices(root) {
   }
   const back = root.querySelector("[data-calendar-booking-service-panel] [data-calendar-booking-back]");
   if (back) back.dataset.calendarBookingBackTo = "client";
-  if (root.dataset.calendarBookingFromAdd === "true") {
-    paintBookingTimePanel(root, pendingBooking(root));
+  if (root.dataset.calendarBookingFromAdd === "true" || timeTaken) {
+    delete root.dataset.calendarServiceReturn;
+    paintBookingTimePanel(root, pending);
     goToBookingPanel(root, "time", { direction: "forward" });
     return;
   }
@@ -981,6 +987,14 @@ async function savePendingAppointment(root, button) {
   try {
     const pending = normalizeBookingForSave(pendingBooking(root));
     mergePendingBooking(root, pending);
+    const clash = slotClashLabel(pending, { hour: pending.hour, minute: pending.minute });
+    if (clash) {
+      showAppointmentSaveError(
+        root,
+        clash === "Blocked" ? "That time is blocked." : "That time overlaps another appointment.",
+      );
+      return;
+    }
     if (!pending.appointmentId) {
       let appointment = null;
       try {
@@ -1057,6 +1071,16 @@ export function bindCalendarClientPicker(root) {
   root.addEventListener("sessions:slot-booking", (event) => {
     const detail = event.detail ?? {};
     if (detail.action === "appointment") {
+      const hasTime = detail.hour != null && detail.hour !== "" && detail.minute != null && detail.minute !== "";
+      if (
+        hasTime &&
+        slotClashLabel(
+          { date: detail.date, staffName: detail.staffName },
+          { hour: Number(detail.hour), minute: Number(detail.minute) },
+        )
+      ) {
+        return;
+      }
       openPicker(detail);
       return;
     }
@@ -1357,9 +1381,14 @@ export function bindCalendarClientPicker(root) {
 
     if (event.target.closest("[data-calendar-time-continue]")) {
       event.preventDefault();
-      const booking = pendingBooking(root);
+      const booking = normalizeBookingForSave(pendingBooking(root));
       if (!booking.time) return;
-      mergePendingBooking(root, normalizeBookingForSave(booking));
+      if (slotClashLabel(booking, { hour: booking.hour, minute: booking.minute })) {
+        mergePendingBooking(root, booking);
+        paintBookingTimePanel(root, booking);
+        return;
+      }
+      mergePendingBooking(root, booking);
       paintSummary(root);
       goToBookingPanel(root, "summary", { direction: "forward" });
       return;

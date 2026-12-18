@@ -30,7 +30,7 @@ import {
 } from "/ds/src/components/patterns/currentTimeIndicator.js";
 import { renderSessionsHourColumn } from "/ds/src/components/patterns/hourColumn.js";
 import { renderSessionsHourBooking } from "/ds/src/components/patterns/hourBooking.js";
-import { formatHourBookingTimeRange } from "/ds/src/components/patterns/hourTime.js";
+import { formatHourBookingLabel, formatHourBookingTimeRange } from "/ds/src/components/patterns/hourTime.js";
 import { setupSessionsSlotMenus } from "/ds/src/components/patterns/slotMenu.js";
 import { renderSessionsHourLabel } from "/ds/src/components/patterns/hourLabel.js";
 import { HOUR_COUNT } from "/ds/src/components/patterns/hourTime.js";
@@ -39,8 +39,8 @@ import {
   setupSessionsStaffHeaders,
 } from "/ds/src/components/patterns/staffHeader.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
-import { loadShopAppointments } from "/src/data/appointments.js";
-import { loadShopBlockedTimes } from "/src/data/blockedTimes.js";
+import { appointmentsForStaffDay, loadShopAppointments } from "/src/data/appointments.js";
+import { blockedTimesForStaffDay, loadShopBlockedTimes } from "/src/data/blockedTimes.js";
 import { listTeam, loadShopTeam } from "/src/data/team.js";
 import { loadShopClients } from "/src/data/clients.js";
 import { loadShopServices } from "/src/data/services.js";
@@ -52,7 +52,7 @@ import {
 import { bindCalendarBlockedTime, renderBlockedTimesLayer, renderCalendarBlockEditor } from "/src/pages/calendarBlockedTime.js?v=booking1";
 import { tenantLocalKey } from "/src/data/tenantScope.js";
 import { loadAuthSession } from "/src/data/supabaseAuth.js";
-import { memberColor, outsideQuarters, SHIFT_TEAM, shiftLabel, shiftOn, tintMemberAvatar } from "/src/pages/shiftStore.js";
+import { clientColor, memberColor, outsideQuarters, SHIFT_TEAM, shiftLabel, shiftOn, tintMemberAvatar } from "/src/pages/shiftStore.js";
 
 function calendarStaff() {
   const team = listTeam();
@@ -202,6 +202,7 @@ function extendCalendarDays(root) {
   if (added) {
     trimCalendarDays(root);
     placeCurrentTime(root);
+    markTakenSlots(root);
   }
 }
 
@@ -245,6 +246,41 @@ function paintCalendarHours(root, { preserveScroll = false } = {}) {
   root.dataset.calendarExtending = "";
   setupSessionsCurrentTimeIndicators(root);
   placeCurrentTime(root);
+  markTakenSlots(root);
+}
+
+function markTakenSlots(root) {
+  const takenFor = new Map();
+  const occupy = (name, date, hour, minute, duration) => {
+    const key = `${date}:${name}`;
+    if (!takenFor.has(key)) takenFor.set(key, new Set());
+    const start = Number(hour) * 60 + Number(minute);
+    const end = start + Math.max(1, Number(duration) || 15);
+    const minutes = takenFor.get(key);
+    for (let at = start; at < end; at += 15) minutes.add(at);
+  };
+  root.querySelectorAll("[data-calendar-span]").forEach((span) => {
+    const date = span.dataset.calendarSpan || "";
+    span.querySelectorAll("[data-calendar-staff]").forEach((column) => {
+      const name = column.dataset.calendarStaff || "";
+      const key = `${date}:${name}`;
+      if (!takenFor.has(key)) {
+        appointmentsForStaffDay(date, name).forEach((row) => {
+          if (String(row.status || "").toLowerCase() === "cancelled") return;
+          occupy(name, date, row.hour, row.minute, row.durationMinutes);
+        });
+        blockedTimesForStaffDay(date, name).forEach((row) => {
+          occupy(name, date, row.hour, row.minute, row.durationMinutes);
+        });
+      }
+    });
+    span.querySelectorAll(".sessions-hour-column__slot").forEach((slot) => {
+      const column = slot.closest("[data-sessions-hour-column]");
+      const name = column?.dataset.calendarStaff || "";
+      const at = Number(column?.dataset.hour) * 60 + Number(slot.dataset.minute);
+      slot.classList.toggle("is-taken", Boolean(takenFor.get(`${date}:${name}`)?.has(at)));
+    });
+  });
 }
 
 export function renderCalendarPage() {
@@ -650,6 +686,26 @@ function applyCalendarLayout(root, view, { keepScroll = false } = {}) {
   }
 }
 
+function renderDayAppointmentRows(appointments, staffName) {
+  const sorted = appointments
+    .slice()
+    .sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
+  const shown = sorted.slice(0, 4);
+  const extra = sorted.length - shown.length;
+  const rows = shown
+    .map((appointment) => {
+      const walkIn =
+        appointment.walkIn ?? /walk[\s-]?in/i.test(String(appointment.customerName || ""));
+      const color = walkIn ? memberColor(staffName) : clientColor(appointment.customerName);
+      const time = formatHourBookingLabel(appointment.hour, appointment.minute);
+      const name = walkIn ? "Walk-In" : appointment.customerName || "Appointment";
+      return `<div class="calendar-day-appointment" style="--member-color: ${color}"><span class="calendar-day-appointment__time">${escapeHtml(time)}</span><span class="calendar-day-appointment__name">${escapeHtml(name)}</span></div>`;
+    })
+    .join("");
+  const more = extra > 0 ? `<div class="calendar-day-appointment calendar-day-appointment--more">+${extra} more</div>` : "";
+  return `<div class="calendar-day-appointments">${rows}${more}</div>`;
+}
+
 function markShiftDays(board, staff, selected) {
   [...board.querySelectorAll(".sessions-staff-day")].forEach((row, index) => {
     const person = staff[index];
@@ -659,14 +715,20 @@ function markShiftDays(board, staff, selected) {
     row.querySelectorAll("[data-sessions-staff-day]").forEach((cell) => {
       cell.classList.toggle("is-selected", cell.dataset.sessionsStaffDay === selected);
       const block = shiftOn(person.name, cell.dataset.sessionsStaffDay);
-      if (!block) return;
-      cell.classList.toggle("is-closed", block.kind !== "shift");
       cell.querySelector(".calendar-shift-hours")?.remove();
-      if (block.kind !== "shift") return;
-      const label = document.createElement("span");
-      label.className = "calendar-shift-hours";
-      label.textContent = shiftLabel(block);
-      cell.append(label);
+      cell.querySelector(".calendar-day-appointments")?.remove();
+      if (block) {
+        cell.classList.toggle("is-closed", block.kind !== "shift");
+        if (block.kind === "shift") {
+          const label = document.createElement("span");
+          label.className = "calendar-shift-hours";
+          label.textContent = shiftLabel(block);
+          cell.append(label);
+        }
+      }
+      const appointments = appointmentsForStaffDay(cell.dataset.sessionsStaffDay, person.name);
+      if (!appointments.length) return;
+      cell.insertAdjacentHTML("beforeend", renderDayAppointmentRows(appointments, person.name));
     });
   });
 }
@@ -794,6 +856,16 @@ function openDayMenu(root, { date, staffName, x, y }) {
 }
 
 function bindCalendarLayout(root) {
+  root.addEventListener(
+    "click",
+    (event) => {
+      const slot = event.target.closest(".sessions-hour-column__slot.is-taken");
+      if (!slot || event.target.closest(".calendar-appointment, .calendar-block")) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    true,
+  );
   root.addEventListener("click", (event) => {
     const menu = root.querySelector("[data-calendar-day-menu]");
     if (event.target.closest("[data-calendar-day-menu-close]")) {
@@ -965,6 +1037,13 @@ function bindCalendarLayout(root) {
       return;
     }
     paintCalendarHours(root, { preserveScroll: true });
+    const stage = root.querySelector(".calendar-stage");
+    const view = stage?.classList.contains("is-view-week")
+      ? "week"
+      : stage?.classList.contains("is-view-3day")
+        ? "3day"
+        : "";
+    if (view) applyCalendarLayout(root, view, { keepScroll: true });
   });
   root.addEventListener("sessions:navigator-date", (event) => {
     const date = event.detail?.date ?? calendarStartDate(root);

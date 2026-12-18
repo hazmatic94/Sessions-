@@ -63,6 +63,25 @@ export function memberColor(name) {
   return MEMBER_COLORS[slot % MEMBER_COLORS.length];
 }
 
+const CLIENT_COLORS = [
+  "var(--green-300)",
+  "var(--joker-alert-400)",
+  "var(--joker-gold-500)",
+  "var(--joker-red-300)",
+  "var(--joker-alert-200)",
+  "var(--green-200)",
+  "var(--joker-gold-600)",
+  "var(--joker-red-200)",
+];
+
+// ponytail: staff keep their roster colour; everyone else gets a stable colour from their name
+export function clientColor(name) {
+  if (SHIFT_TEAM.some((person) => person.name === name)) return memberColor(name);
+  let slot = 0;
+  for (const char of String(name || "")) slot = (slot * 33 + char.charCodeAt(0)) >>> 0;
+  return CLIENT_COLORS[slot % CLIENT_COLORS.length];
+}
+
 export function tintMemberAvatar(avatar, name) {
   if (!avatar || !name) return;
   avatar.style.setProperty("--member-color", memberColor(name));

@@ -12,7 +12,9 @@ import {
 } from "/ds/src/components/patterns/navigator.js";
 import { renderSessionsMenuPanel } from "/ds/src/components/menu/index.js";
 import { escapeHtml } from "/ds/src/utils.js";
-import { totalServicePrice } from "/src/data/services.js";
+import { appointmentConflict } from "/src/data/appointments.js";
+import { blockedTimesForStaffDay } from "/src/data/blockedTimes.js";
+import { durationMinutes, totalServicePrice } from "/src/data/services.js";
 import { listTeam } from "/src/data/team.js";
 import { loadAuthSession } from "/src/data/supabaseAuth.js";
 import { memberColor, SHIFT_TEAM } from "/src/pages/shiftStore.js";
@@ -35,6 +37,35 @@ export const bookingTimeSlots = Array.from({ length: 9 * 4 }, (_, index) => {
 function bookingServices(booking) {
   if (Array.isArray(booking.services) && booking.services.length) return booking.services;
   return booking.service?.name ? [booking.service] : [];
+}
+
+function pendingDurationMinutes(booking) {
+  const services = bookingServices(booking);
+  return services.reduce((sum, service) => sum + durationMinutes(service.duration), 0) || 15;
+}
+
+export function slotClashLabel(booking, slot) {
+  const staffName = booking.staffName || bookingStaff()[0]?.name || "";
+  const date = booking.date || "";
+  if (!date || !staffName || slot?.hour == null) return "";
+  const duration = pendingDurationMinutes(booking);
+  const appointment = appointmentConflict({
+    date,
+    staffName,
+    hour: slot.hour,
+    minute: slot.minute,
+    durationMinutes: duration,
+    ignoreId: booking.appointmentId || "",
+  });
+  if (appointment) return "Booked";
+  const start = slot.hour * 60 + slot.minute;
+  const end = start + duration;
+  const blocked = blockedTimesForStaffDay(date, staffName).some((block) => {
+    const blockStart = block.hour * 60 + block.minute;
+    const blockEnd = blockStart + Math.max(1, Number(block.durationMinutes) || 15);
+    return start < blockEnd && end > blockStart;
+  });
+  return blocked ? "Blocked" : "";
 }
 
 function staffMember(name) {
@@ -93,7 +124,9 @@ export function paintBookingTimePanel(root, booking = {}) {
   const person = staffMember(staffName);
   const dateValue = booking.date || toNavigatorDateValue(new Date());
   const month = parseNavigatorDate(dateValue).toLocaleDateString("en-US", { month: "long" });
-  const selectedTime = booking.time || "";
+  const chosen = bookingTimeSlots.find((slot) => slot.label === (booking.time || ""));
+  const chosenClash = chosen ? slotClashLabel(booking, chosen) : "";
+  const selectedTime = chosen && !chosenClash ? chosen.label : "";
   const price = totalServicePrice(bookingServices(booking)) || "A$ 0";
   const avatar = staffAvatar(person);
   const staffMenu = `<div class="calendar-booking-time__staff-menu" data-calendar-time-staff-menu><button type="button" class="calendar-booking-time__staff" data-calendar-time-staff-trigger aria-haspopup="listbox" aria-expanded="false" title="${escapeHtml(person.name)}">${avatar}<span class="calendar-booking-time__staff-name">${escapeHtml(person.name)}</span><img src="/assets/IconChevronDown.svg" width="20" height="20" alt="" /></button><div class="calendar-booking-time__staff-panel" data-calendar-time-staff-panel role="listbox" hidden>${renderSessionsMenuPanel({ children: renderStaffMenuOptions(staffName), className: "calendar-booking-time__staff-panel-inner" })}</div></div>`;
@@ -114,8 +147,10 @@ export function paintBookingTimePanel(root, booking = {}) {
   const timeOptions = [
     `<option value="" disabled${selectedTime ? "" : " selected"}>Select a time</option>`,
     ...bookingTimeSlots.map((slot) => {
-      const selected = selectedTime === slot.label ? " selected" : "";
-      return `<option value="${escapeHtml(slot.label)}" data-hour="${slot.hour}" data-minute="${slot.minute}"${selected}>${escapeHtml(slot.label)}</option>`;
+      const clash = slotClashLabel(booking, slot);
+      const selected = !clash && selectedTime === slot.label ? " selected" : "";
+      const label = clash ? `${slot.label} · ${clash}` : slot.label;
+      return `<option value="${escapeHtml(slot.label)}" data-hour="${slot.hour}" data-minute="${slot.minute}"${clash ? " disabled" : ""}${selected}>${escapeHtml(label)}</option>`;
     }),
   ].join("");
   const times = `<label class="sessions-input sessions-input--full-width calendar-booking-time__field"><span class="sessions-input__label">Time</span><span class="sessions-input__control"><select class="sessions-input__field" data-calendar-time-select>${timeOptions}</select><span class="sessions-input__icon sessions-input__icon--trailing" aria-hidden="true"><img src="/assets/IconChevronDown.svg" width="20" height="20" alt="" /></span></span></label>`;
@@ -128,7 +163,10 @@ export function paintBookingTimePanel(root, booking = {}) {
   }).replace("<button ", '<button type="button" data-calendar-time-continue ');
 
   const monthRow = `<div class="calendar-booking-time__month"><span class="calendar-booking-time__month-label">${escapeHtml(month)}</span><div class="calendar-booking-time__month-navs"><button type="button" class="calendar-booking-time__month-nav" data-calendar-time-month="-1" aria-label="Previous month"><img src="/assets/IconChevronLeft.svg" width="20" height="20" alt="" /></button><button type="button" class="calendar-booking-time__month-nav" data-calendar-time-month="1" aria-label="Next month"><img src="/assets/IconCehvronRight.svg" width="20" height="20" alt="" /></button></div></div>`;
-  const body = `<div class="calendar-booking-time__staff-row">${staffMenu}</div><div class="calendar-booking-time__date">${monthRow}<div class="calendar-booking-time__days">${days}</div></div>${times}`;
+  const clashNote = chosenClash
+    ? `<p class="calendar-booking-time__clash">That time is ${chosenClash.toLowerCase()}. Pick another.</p>`
+    : "";
+  const body = `<div class="calendar-booking-time__staff-row">${staffMenu}</div><div class="calendar-booking-time__date">${monthRow}<div class="calendar-booking-time__days">${days}</div></div>${times}${clashNote}`;
   const footer = renderBookingCheckoutFooter({
     price,
     payAttribute: "data-calendar-booking-to-pay",
