@@ -1,29 +1,32 @@
 import { parseNavigatorDate } from "/ds/src/components/patterns/navigator.js";
 import { loadAuthSession } from "/src/data/supabaseAuth.js";
-import { tenantLocalKey } from "/src/data/tenantScope.js";
+import { activeTenantId, tenantLocalKey } from "/src/data/tenantScope.js";
 
 const STORAGE_KEY = "sessions.shifts";
 const SHIFT_START = 10 * 60;
 const SHIFT_END = 19 * 60;
 
 let remoteWeek = null;
+let remoteBusinessId = "";
 
-export function setRemoteShiftWeek(week) {
+export function setRemoteShiftWeek(week, businessId = activeTenantId()) {
   remoteWeek = week;
+  remoteBusinessId = businessId;
+}
+
+function persistWeek(week) {
+  if (week === remoteWeek) return;
+  if (loadAuthSession()) throw new Error("Reload your team before saving shifts.");
+  localStorage.setItem(tenantLocalKey(STORAGE_KEY), JSON.stringify(week));
 }
 
 export function moveShiftMember(from, to) {
   if (!from || from === to) return;
   const week = loadShiftWeek();
-  if (!week[from]) return;
+  if (!Object.hasOwn(week, from)) return;
   week[to] = week[from];
   delete week[from];
-  if (remoteWeek) return;
-  try {
-    localStorage.setItem(tenantLocalKey(STORAGE_KEY), JSON.stringify(week));
-  } catch {
-    // ponytail: storage can be blocked
-  }
+  persistWeek(week);
 }
 
 export const SHIFT_TEAM = [
@@ -32,13 +35,10 @@ export const SHIFT_TEAM = [
   { name: "Connor Braddock", avatarSrc: "/assets/demo/connor.jpg" },
 ];
 
+// Booking tokens in storage format: green, alert, blue, red, gold, violet, teal, pink.
 const MEMBER_COLORS = [
-  "var(--green-300)",
-  "var(--joker-alert-400)",
-  "var(--green-200)",
-  "var(--joker-red-200)",
-  "var(--joker-alert-200)",
-  "var(--green-400)",
+  "#a5bc9f", "#db783e", "#6ea8e8", "#db3e3e",
+  "#bba072", "#b08ae6", "#3db8b0", "#e07aa6",
 ];
 const memberColors = new Map();
 
@@ -48,38 +48,31 @@ export function rememberMemberColors(people) {
     const color = String(person?.color || "").toLowerCase();
     if (person?.name && /^#[0-9a-f]{6}$/.test(color)) memberColors.set(person.name, color);
   }
+  const used = new Set(memberColors.values());
+  for (const [index, person] of (people || []).entries()) {
+    if (!person?.name || memberColors.has(person.name)) continue;
+    const color = nextMemberColor(index, used);
+    memberColors.set(person.name, color);
+    used.add(color);
+  }
 }
 
-export function nextMemberColor(count) {
-  return MEMBER_COLORS[Math.max(0, Number(count) || 0) % MEMBER_COLORS.length];
+export function nextMemberColor(count, used = new Set()) {
+  const slot = Math.max(0, Number(count) || 0) % MEMBER_COLORS.length;
+  for (let i = 0; i < MEMBER_COLORS.length; i++) {
+    const color = MEMBER_COLORS[(slot + i) % MEMBER_COLORS.length];
+    if (!used.has(color)) return color;
+  }
+  return MEMBER_COLORS[slot];
 }
 
-// ponytail: a saved colour wins; otherwise roster order keeps the first colours distinct, and any other name hashes into the same 6
+// ponytail: a saved colour wins; otherwise roster order keeps the first colours distinct, and any other name hashes into the same set
 export function memberColor(name) {
   const picked = memberColors.get(name);
   if (picked) return picked;
   const index = SHIFT_TEAM.findIndex((person) => person.name === name);
   const slot = index >= 0 ? index : [...String(name)].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   return MEMBER_COLORS[slot % MEMBER_COLORS.length];
-}
-
-const CLIENT_COLORS = [
-  "var(--green-300)",
-  "var(--joker-alert-400)",
-  "var(--joker-gold-500)",
-  "var(--joker-red-300)",
-  "var(--joker-alert-200)",
-  "var(--green-200)",
-  "var(--joker-gold-600)",
-  "var(--joker-red-200)",
-];
-
-// ponytail: staff keep their roster colour; everyone else gets a stable colour from their name
-export function clientColor(name) {
-  if (SHIFT_TEAM.some((person) => person.name === name)) return memberColor(name);
-  let slot = 0;
-  for (const char of String(name || "")) slot = (slot * 33 + char.charCodeAt(0)) >>> 0;
-  return CLIENT_COLORS[slot % CLIENT_COLORS.length];
 }
 
 export function tintMemberAvatar(avatar, name) {
@@ -92,6 +85,16 @@ const SEED_KINDS = {
   "Kale Emery": ["shift", "shift", "shift", "time-off", "shift", "shift", "closed"],
   "Connor Braddock": ["shift", "shift", "shift", "shift", "shift", "shift", "shift"],
 };
+
+let localNames = SHIFT_TEAM.map(({ name }) => name);
+
+export function setLocalShiftRoster(people = SHIFT_TEAM) {
+  localNames = people.map(({ name }) => name);
+}
+
+export function defaultDays() {
+  return Array.from({ length: 7 }, (_, index) => blockFor(index === 6 ? "closed" : "shift"));
+}
 
 function blockFor(kind) {
   if (kind === "shift") return { kind, start: SHIFT_START, end: SHIFT_END };
@@ -109,15 +112,21 @@ export function demoShiftWeek() {
 }
 
 export function loadShiftWeek() {
-  if (remoteWeek) return remoteWeek;
+  if (loadAuthSession()) return remoteBusinessId === activeTenantId() && remoteWeek ? remoteWeek : {};
+  let saved;
   try {
-    const saved = JSON.parse(localStorage.getItem(tenantLocalKey(STORAGE_KEY)) || "");
-    if (saved && typeof saved === "object") return saved;
+    saved = JSON.parse(localStorage.getItem(tenantLocalKey(STORAGE_KEY)) || "null");
   } catch {
     // ponytail: storage can be blocked; the roster still shows for this page view
   }
-  if (loadAuthSession()) return {};
-  return seedWeek();
+  // Earlier demo builds saved added members without ever storing their week.
+  const week = Object.create(null);
+  for (const name of localNames) {
+    const defaults = Object.hasOwn(SEED_KINDS, name) ? SEED_KINDS[name].map(blockFor) : defaultDays();
+    const days = saved?.[name];
+    week[name] = Array.isArray(days) ? defaults.map((day, index) => days[index] ?? day) : defaults;
+  }
+  return week;
 }
 
 export function shiftLabel(block) {
@@ -144,15 +153,16 @@ export function memberWeekDays(name) {
   }));
 }
 
-export function memberWeekMinutes(name) {
-  const days = loadShiftWeek()[name];
+export function shiftMinutes(block) {
+  if (block?.kind !== "shift") return 0;
+  const delta = block.end - block.start;
+  return delta < 0 ? delta + 24 * 60 : delta;
+}
+
+export function memberWeekMinutes(name, week = loadShiftWeek()) {
+  const days = week[name];
   if (!Array.isArray(days)) return 0;
-  return days.reduce((sum, block) => {
-    if (block?.kind !== "shift") return sum;
-    let delta = block.end - block.start;
-    if (delta < 0) delta += 24 * 60;
-    return sum + delta;
-  }, 0);
+  return days.reduce((sum, block) => sum + shiftMinutes(block), 0);
 }
 
 export function formatShiftWeekTotal(minutes) {
@@ -175,14 +185,9 @@ function compactClock(minutes) {
 export function addShiftMember(name, days) {
   if (!name || !days) return;
   const week = loadShiftWeek();
-  if (week[name]) return;
+  if (Object.hasOwn(week, name)) return;
   week[name] = days;
-  if (remoteWeek) return;
-  try {
-    localStorage.setItem(tenantLocalKey(STORAGE_KEY), JSON.stringify(week));
-  } catch {
-    // ponytail: storage can be blocked
-  }
+  persistWeek(week);
 }
 
 export function writeShiftDay(name, dayIndex, block) {
@@ -190,12 +195,7 @@ export function writeShiftDay(name, dayIndex, block) {
   const days = week[name] ? week[name].slice() : [];
   days[dayIndex] = block;
   week[name] = days;
-  if (remoteWeek) return week;
-  try {
-    localStorage.setItem(tenantLocalKey(STORAGE_KEY), JSON.stringify(week));
-  } catch {
-    // ponytail: storage can be blocked; the cell still updates for this page view
-  }
+  persistWeek(week);
   return week;
 }
 

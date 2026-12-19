@@ -1,13 +1,12 @@
 import { toNavigatorDateValue } from "/ds/src/components/patterns/navigator.js";
-import { staffIdForName, startsAtIso } from "/src/data/appointments.js";
-import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
-import { localMockHost, tenantLocalKey } from "/src/data/tenantScope.js";
+import { listAppointments, staffIdForName, startsAtIso } from "/src/data/appointments.js";
+import { availabilityIssue } from "/src/data/availability.js";
+import { currentBusiness, loadAuthSession, requireLoadedShop, shopRequest, shopRows } from "/src/data/supabaseAuth.js";
+import { tenantLocalKey } from "/src/data/tenantScope.js";
 
 const STORAGE_KEY = "sessions.blockedTimes";
 
-let cache = null;
-let usingRemote = false;
-let businessId = "";
+let shop = null;
 
 function readLocalBlocks() {
   try {
@@ -22,8 +21,19 @@ function writeLocalBlocks(rows) {
   try {
     localStorage.setItem(tenantLocalKey(STORAGE_KEY), JSON.stringify(rows));
   } catch {
-    // ponytail: storage can be blocked
+    throw new Error("Couldn’t save blocked times on this device.");
   }
+}
+
+function currentBlocks() {
+  return loadAuthSession() ? shop?.rows ?? [] : readLocalBlocks();
+}
+
+function shopForWrite() {
+  requireLoadedShop(shop?.id);
+  if (!loadAuthSession()) return null;
+  if (!shop) throw new Error("No shop loaded. Reload the calendar and try again.");
+  return shop;
 }
 
 function fromBlockRow(row) {
@@ -40,40 +50,34 @@ function fromBlockRow(row) {
 }
 
 export function listBlockedTimes() {
-  const rows = cache ?? readLocalBlocks();
-  return rows.map((row) => ({ ...row }));
+  return currentBlocks().map((row) => ({ ...row }));
 }
 
 export function blockedTimesForStaffDay(date, staffName) {
-  return (cache ?? readLocalBlocks())
+  return currentBlocks()
     .filter((row) => row.date === date && row.staffName === staffName)
     .map((row) => ({ ...row }));
 }
 
 export async function loadShopBlockedTimes() {
-  if (localMockHost() || !loadAuthSession()) {
-    usingRemote = false;
-    businessId = "";
-    cache = readLocalBlocks();
-    return listBlockedTimes();
-  }
+  shop = null;
+  if (!loadAuthSession()) return listBlockedTimes();
   const business = await currentBusiness();
-  if (!business?.id) {
-    usingRemote = false;
-    businessId = "";
-    cache = readLocalBlocks();
-    return listBlockedTimes();
-  }
-  usingRemote = true;
-  businessId = business.id;
-  const rows = await shopRequest(
-    `blocked_times?select=id,title,starts_at,duration_minutes,staff(name)&business_id=eq.${business.id}&order=starts_at.asc`,
+  if (!business?.id) throw new Error("No shop found for blocked times.");
+  const rows = await shopRows(
+    `blocked_times?select=id,title,starts_at,duration_minutes,staff(name)&business_id=eq.${business.id}&order=starts_at.asc,id.asc`,
   );
-  cache = (Array.isArray(rows) ? rows : []).map(fromBlockRow);
+  requireLoadedShop(business.id);
+  shop = { id: business.id, rows: rows.map(fromBlockRow) };
   return listBlockedTimes();
 }
 
 export async function addBlockedTime({ date, staffName, start, duration, title }) {
+  const target = shopForWrite();
+  if (!date || !staffName || !Number.isInteger(start) || start < 0 ||
+      !Number.isInteger(duration) || duration <= 0 || start + duration > 24 * 60) {
+    throw new Error("Choose a team member, date and valid time range.");
+  }
   const block = {
     id: globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
     date,
@@ -83,41 +87,51 @@ export async function addBlockedTime({ date, staffName, start, duration, title }
     durationMinutes: duration,
     title: title || "",
   };
-  if (!date || !staffName || !(duration > 0)) return null;
-  if (!usingRemote) {
-    const rows = [...readLocalBlocks(), block];
-    writeLocalBlocks(rows);
-    cache = rows;
+  const rows = target ? target.rows : readLocalBlocks();
+  const issue = availabilityIssue(block, listAppointments(), rows);
+  if (issue === "Booked") throw new Error("This time overlaps an appointment.");
+  if (issue === "Blocked") throw new Error("This time overlaps another block.");
+  if (issue) throw new Error("Choose a time within the team member’s shift.");
+  if (!target) {
+    writeLocalBlocks([...rows, block]);
     return block;
   }
-  const created = await shopRequest("blocked_times", {
+  const staffId = await staffIdForName(staffName);
+  if (!staffId) throw new Error("Choose an existing team member.");
+  const created = await shopRequest("rpc/add_blocked_time", {
     method: "POST",
     body: {
-      business_id: businessId,
-      staff_id: await staffIdForName(staffName),
-      starts_at: startsAtIso(block),
-      duration_minutes: Math.max(1, Number(duration) || 15),
-      title: block.title,
+      p_business_id: target.id,
+      p_staff_id: staffId,
+      p_starts_at: startsAtIso(block),
+      p_minutes: duration,
+      p_title: block.title,
+      p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     },
   });
   const row = Array.isArray(created) ? created[0] : created;
+  if (!row?.id) throw new Error("Couldn’t save blocked time. Reload the calendar.");
   const saved = fromBlockRow({ ...row, staff: { name: staffName } });
-  cache = [...(cache || []), saved];
+  target.rows.push(saved);
   return saved;
 }
 
 export async function removeBlockedTime(id) {
-  if (!id) return;
-  if (usingRemote) await shopRequest(`blocked_times?id=eq.${id}`, { method: "DELETE" });
-  const rows = (cache ?? readLocalBlocks()).filter((row) => row.id !== id);
-  if (!usingRemote) writeLocalBlocks(rows);
-  cache = rows;
+  const target = shopForWrite();
+  if (!id) throw new Error("Select a blocked time.");
+  if (!target) {
+    writeLocalBlocks(readLocalBlocks().filter((row) => row.id !== id));
+    return;
+  }
+  const deleted = await shopRequest(`blocked_times?id=eq.${encodeURIComponent(id)}&business_id=eq.${target.id}`, {
+    method: "DELETE",
+  });
+  if (!deleted?.length) throw new Error("Couldn’t remove blocked time. Reload the calendar.");
+  target.rows = target.rows.filter((row) => row.id !== id);
 }
 
 globalThis.addEventListener?.("sessions:tenant-changed", () => {
-  usingRemote = false;
-  businessId = "";
-  cache = null;
+  shop = null;
 });
 
 export function blockedTimesSelfCheck() {

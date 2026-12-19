@@ -1,7 +1,5 @@
-import {
-  renderSessionsPageHeader,
-  renderSessionsTopServiceRowList,
-} from "../patterns/index.js";
+import { renderSessionsPageHeader } from "../patterns/pageHeader.js";
+import { renderSessionsTopServiceRowList } from "../rows/topServiceRow.js";
 import { escapeHtml } from "../../utils.js";
 import { renderMetricCardScrollRegion } from "./metricCardScrollHint.js";
 

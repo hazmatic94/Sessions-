@@ -1,6 +1,6 @@
 import { capitalizeWords } from "/src/utils/nameCase.js";
-import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
-import { localMockHost, tenantLocalKey } from "/src/data/tenantScope.js";
+import { currentBusiness, loadAuthSession, requireLoadedShop, shopRequest, shopRows } from "/src/data/supabaseAuth.js";
+import { tenantLocalKey } from "/src/data/tenantScope.js";
 
 const CLIENTS_KEY = "sessions.clients";
 
@@ -175,7 +175,7 @@ function writeLocalClients(clients) {
   try {
     localStorage.setItem(tenantLocalKey(CLIENTS_KEY), JSON.stringify(clients));
   } catch {
-    // ponytail: storage can be blocked
+    throw new Error("Couldn’t save clients on this device.");
   }
 }
 
@@ -245,30 +245,27 @@ export function listClientsForBooking() {
 }
 
 export function clientPickKey(client) {
-  return client?.id || client?.email || "";
+  return client?.id || client?.email || client?.name || "";
 }
 
 export async function loadShopClients() {
-  if (localMockHost() || !loadAuthSession()) {
-    usingRemote = false;
-    businessId = "";
-    const stored = localMockHost() ? null : readLocalClients();
+  usingRemote = false;
+  businessId = "";
+  if (!loadAuthSession()) {
+    const stored = readLocalClients();
     replaceCache(stored ?? demoClients());
     return listClients();
   }
+  replaceCache([]);
   const business = await currentBusiness();
-  if (!business?.id) {
-    usingRemote = false;
-    businessId = "";
-    replaceCache(readLocalClients() ?? DEMO_CLIENTS.map((client) => ({ ...client })));
-    return listClients();
-  }
+  if (!business?.id) throw new Error("No shop found for clients.");
+  const rows = await shopRows(
+    `clients?select=id,name,email,phone,created_at&business_id=eq.${business.id}&order=created_at.asc,id.asc`,
+  );
+  requireLoadedShop(business.id);
   usingRemote = true;
   businessId = business.id;
-  const rows = await shopRequest(
-    `clients?select=id,name,email,phone,created_at&business_id=eq.${business.id}&order=created_at.asc`,
-  );
-  replaceCache((Array.isArray(rows) ? rows : []).map(fromClientRow));
+  replaceCache(rows.map(fromClientRow));
   return listClients();
 }
 
@@ -277,6 +274,7 @@ function findClientIndex(idOrName) {
 }
 
 export async function appendClient(input) {
+  requireLoadedShop(businessId);
   const draft = {
     name: capitalizeWords(String(input?.name || "").trim()),
     email: String(input?.email || "").trim(),
@@ -289,8 +287,9 @@ export async function appendClient(input) {
   if (!draft.name) return null;
   if (!draft.avatarSrc) delete draft.avatarSrc;
   if (!usingRemote) {
+    draft.id = globalThis.crypto?.randomUUID?.() || String(Date.now());
+    writeLocalClients([...cache, draft]);
     cache.push(draft);
-    writeLocalClients(cache);
     return draft;
   }
   const created = await shopRequest("clients", {
@@ -303,6 +302,7 @@ export async function appendClient(input) {
 }
 
 export async function updateClient(idOrName, input) {
+  requireLoadedShop(businessId);
   const index = findClientIndex(idOrName);
   if (index < 0) return null;
   const current = cache[index];
@@ -320,7 +320,8 @@ export async function updateClient(idOrName, input) {
       writeLocalClients(cache);
       return current;
     }
-    await shopRequest(`clients?id=eq.${current.id}`, { method: "PATCH", body: toClientRow(current) });
+    const updated = await shopRequest(`clients?id=eq.${current.id}&business_id=eq.${businessId}`, { method: "PATCH", body: toClientRow(current) });
+    if (!updated?.length) throw new Error("Client no longer available. Reload your clients.");
     return current;
   } catch (error) {
     Object.assign(current, previous);
@@ -329,18 +330,23 @@ export async function updateClient(idOrName, input) {
 }
 
 export async function removeClient(idOrName) {
+  requireLoadedShop(businessId);
   const index = findClientIndex(idOrName);
   if (index < 0) return;
   const current = cache[index];
-  if (usingRemote && current.id) await shopRequest(`clients?id=eq.${current.id}`, { method: "DELETE" });
+  if (usingRemote) {
+    const deleted = await shopRequest(`clients?id=eq.${current.id}&business_id=eq.${businessId}`, { method: "DELETE" });
+    if (!deleted?.length) throw new Error("Client no longer available. Reload your clients.");
+  } else {
+    writeLocalClients(cache.filter((row) => row !== current));
+  }
   cache.splice(index, 1);
-  if (!usingRemote) writeLocalClients(cache);
 }
 
 globalThis.addEventListener?.("sessions:tenant-changed", () => {
   usingRemote = false;
   businessId = "";
-  replaceCache(readLocalClients() ?? DEMO_CLIENTS.map((client) => ({ ...client })));
+  replaceCache(loadAuthSession() ? [] : readLocalClients() ?? demoClients());
 });
 
 export function clientsSelfCheck() {

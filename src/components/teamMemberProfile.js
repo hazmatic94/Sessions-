@@ -5,7 +5,7 @@ import { renderSessionsClientForm, syncSessionsAddClientScrollCues } from "/ds/s
 import { sessionsAsset } from "/ds/src/assetBase.js";
 import { renderSessionsPageHeader } from "/ds/src/components/patterns/pageHeader.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
-import { appendTeamMember } from "/src/data/team.js";
+import { appendTeamMember, updateTeamMember } from "/src/data/team.js";
 import {
   formatShiftWeekTotal,
   memberColor,
@@ -23,7 +23,7 @@ function splitName(name = "") {
 }
 
 function splitPhone(phone = "") {
-  const match = phone.trim().match(/^(\+\d+)\s*(.*)$/);
+  const match = phone.trim().match(/^(\+(?:61|64|44|1))\s*(.+)$/);
   if (!match) return { countryCode: "+61", phone: phone.trim() };
   return { countryCode: match[1], phone: match[2] };
 }
@@ -94,7 +94,7 @@ function switchToTeamShifts(root, memberName = "") {
 }
 
 function renderRoleSelect(selected = "", id = "edit-team-role") {
-  const value = TEAM_PERMISSION_ROLES.includes(selected) ? selected : TEAM_PERMISSION_ROLES[0];
+  const value = teamRoleLabel(selected);
   const options = TEAM_PERMISSION_ROLES.map(
     (role) => `<option value="${escapeHtml(role)}"${role === value ? " selected" : ""}>${escapeHtml(role)}</option>`,
   ).join("");
@@ -119,7 +119,8 @@ function renderTeamMemberForm(member, ids = {}) {
     note: "",
   });
 
-  return base.replace(/<label class="sessions-input sessions-input--multiline[\s\S]*?<\/label>\s*/, roleField);
+  const error = '<p role="alert" data-team-error hidden></p>';
+  return base.replace(/<label class="sessions-input sessions-input--multiline[\s\S]*?<\/label>\s*/, roleField + error);
 }
 
 export function renderTeamMemberEdit(member) {
@@ -268,22 +269,6 @@ function memberFromRow(row, members) {
   return members.find((member) => member.name === name);
 }
 
-function paintTeamRow(row, member) {
-  const name = row.querySelector(".sessions-team-list__name");
-  if (name) name.textContent = member.name;
-  const email = row.querySelector(".sessions-team-list__email");
-  if (email) email.textContent = member.email;
-  const phone = row.querySelector(".sessions-team-list__phone");
-  if (phone) phone.textContent = member.phone;
-  const role = row.querySelector(".sessions-team-list__role");
-  if (role) role.textContent = member.role;
-  row.querySelectorAll(".sessions-avatar").forEach((avatar) => {
-    const img = avatar.querySelector("img");
-    if (img && member.avatarSrc) img.src = member.avatarSrc;
-    avatar.setAttribute("aria-label", member.name);
-  });
-}
-
 function setAddTeamOpen(root, open) {
   const surface = root.querySelector("[data-sessions-add-team]");
   const scrim = root.querySelector("[data-sessions-add-team-scrim]");
@@ -315,7 +300,7 @@ function loadPhoto(src) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("photo"));
+    image.onerror = () => reject(new Error("Could not read that photo."));
     image.src = src;
   });
 }
@@ -330,6 +315,7 @@ function jpegPhoto(image, size, quality) {
 }
 
 async function fitTeamPhoto(file) {
+  if (!file.type.startsWith("image/")) throw new Error("Choose an image.");
   const image = await loadPhoto(await readPhotoFile(file));
   let size = 320;
   let quality = 0.8;
@@ -340,7 +326,7 @@ async function fitTeamPhoto(file) {
     size = Math.round(size * 0.75);
     quality = Math.max(0.5, quality - 0.1);
   }
-  return result.length <= 180000 ? result : "";
+  throw new Error("That photo is too large.");
 }
 
 function paintAddTeamInitial(root, value) {
@@ -364,21 +350,9 @@ function paintAddTeamInitial(root, value) {
   mark.textContent = letter;
 }
 
-function showStoredPhoto(avatar, dataUrl) {
-  let image = avatar.querySelector(".sessions-avatar__image");
-  if (image?.dataset.objectUrl) {
-    URL.revokeObjectURL(image.dataset.objectUrl);
-    delete image.dataset.objectUrl;
-  }
-  if (!image) {
-    avatar.classList.remove("sessions-avatar--initials");
-    avatar.classList.add("sessions-avatar--image");
-    image = document.createElement("img");
-    image.className = "sessions-avatar__image";
-    image.alt = "";
-    avatar.querySelector(".sessions-avatar__inner")?.replaceChildren(image);
-  }
-  image.src = dataUrl;
+function releasePhotoPreview(container) {
+  const url = container.querySelector(".sessions-avatar__image[data-object-url]")?.dataset.objectUrl;
+  if (url) URL.revokeObjectURL(url);
 }
 
 export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded } = {}) {
@@ -387,13 +361,12 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
   setupSessionsAvatarEdits(root);
 
   let currentMember = null;
-  let currentRow = null;
   let profileStepAnimating = false;
-  let addTeamPhoto = Promise.resolve("");
 
   const mountProfileBody = (html) => {
     const body = root.querySelector("[data-sessions-client-profile-body]");
     if (!body) return;
+    releasePhotoPreview(body);
     body.classList.remove("is-fading");
     body.innerHTML = `<div class="sessions-surface-steps"><div class="sessions-surface-step-panel is-step-active">${html}</div></div>`;
     setupSessionsAvatarEdits(root);
@@ -426,6 +399,7 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
 
     profileStepAnimating = true;
     await runSurfaceStepTransition(steps, from, to, direction);
+    releasePhotoPreview(from);
     from.remove();
     profileStepAnimating = false;
     setupSessionsAvatarEdits(root);
@@ -437,11 +411,10 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
     swapProfileView(renderTeamMemberProfile(currentMember), "back");
   };
 
-  const openMember = (member, row, { edit = false } = {}) => {
+  const openMember = (member, { edit = false } = {}) => {
     if (!member) return;
     closeTeamActionMenus(root);
     currentMember = member;
-    currentRow = row;
     mountProfileBody(edit ? renderTeamMemberEdit(member) : renderTeamMemberProfile(member));
     setTeamProfileOpen(root, true);
   };
@@ -451,10 +424,9 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
       event.preventDefault();
       setTeamProfileOpen(root, false);
       currentMember = null;
-      currentRow = null;
       root.querySelector("[data-sessions-add-team-form]")?.reset();
+      root.querySelector("[data-sessions-add-team-form] [data-team-error]").hidden = true;
       resetAddTeamPhoto(root);
-      addTeamPhoto = Promise.resolve("");
       setAddTeamOpen(root, true).then(() => requestAnimationFrame(() => syncSessionsAddClientScrollCues(root)));
       return;
     }
@@ -477,7 +449,6 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
       const name = currentMember?.name || "";
       setTeamProfileOpen(root, false);
       currentMember = null;
-      currentRow = null;
       switchToTeamShifts(root, name);
       return;
     }
@@ -491,7 +462,6 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
     if (event.target.closest("[data-sessions-client-profile-close], [data-sessions-client-profile-scrim]")) {
       setTeamProfileOpen(root, false);
       currentMember = null;
-      currentRow = null;
       return;
     }
 
@@ -507,7 +477,6 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
       const member = memberFromRow(row, members);
       if (!member) return;
       currentMember = member;
-      currentRow = row;
       closeTeamActionMenus(root);
       const body = root.querySelector("[data-sessions-client-profile-body]");
       if (action.dataset.sessionsTeamAction === "edit" && body) {
@@ -515,7 +484,7 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
         if (drawerOpen && currentMember) {
           swapProfileView(renderTeamMemberEdit(currentMember), "forward");
         } else {
-          openMember(member, row, { edit: true });
+          openMember(member, { edit: true });
         }
       }
       return;
@@ -524,7 +493,7 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
     const row = event.target.closest(".sessions-team-list__row:not(.sessions-team-list__head)");
     if (row && !event.target.closest("[data-sessions-team-actions]")) {
       const member = memberFromRow(row, members);
-      if (member) openMember(member, row);
+      if (member) openMember(member);
     }
   }, true);
 
@@ -545,27 +514,6 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
     }
     setTeamProfileOpen(root, false);
     currentMember = null;
-    currentRow = null;
-  });
-
-  root.addEventListener("submit", (event) => {
-    const form = event.target.closest("[data-sessions-edit-team-form]");
-    if (!form || !currentMember) return;
-    event.preventDefault();
-    const data = new FormData(form);
-    const firstName = String(data.get("firstName") || "").trim();
-    const lastName = String(data.get("lastName") || "").trim();
-    const name = [firstName, lastName].filter(Boolean).join(" ");
-    const countryCode = String(data.get("countryCode") || "").trim();
-    const phoneDigits = String(data.get("phone") || "").trim();
-    currentMember.name = name || currentMember.name;
-    currentMember.email = String(data.get("email") || "").trim();
-    currentMember.phone = phoneDigits ? `${countryCode} ${phoneDigits}` : currentMember.phone;
-    currentMember.role = String(data.get("role") || "").trim() || currentMember.role;
-
-    if (currentRow) paintTeamRow(currentRow, currentMember);
-    onUpdated?.(currentMember);
-    showProfile();
   });
 
   root.addEventListener("input", (event) => {
@@ -573,36 +521,53 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
     paintAddTeamInitial(root, event.target.value);
   });
 
-  root.addEventListener("change", (event) => {
-    const input = event.target.closest?.("[data-sessions-add-team] .sessions-avatar-edit__input");
-    const file = input?.files?.[0];
-    const avatar = input?.closest("[data-sessions-avatar-edit]")?.querySelector(".sessions-avatar");
-    if (!file || !avatar || !file.type.startsWith("image/")) return;
-    addTeamPhoto = fitTeamPhoto(file).then((dataUrl) => {
-      if (dataUrl) showStoredPhoto(avatar, dataUrl);
-      return dataUrl;
-    }).catch(() => "");
-  });
-
   root.addEventListener("submit", async (event) => {
-    const form = event.target.closest("[data-sessions-add-team-form]");
+    const form = event.target.closest("[data-sessions-add-team-form], [data-sessions-edit-team-form]");
     if (!form) return;
     event.preventDefault();
+    const editing = form.hasAttribute("data-sessions-edit-team-form");
+    const previous = editing ? currentMember : null;
+    if ((editing && !previous) || form.dataset.saving) return;
+    const error = form.querySelector("[data-team-error]");
+    const button = root.querySelector(`button[form="${form.id}"]`);
+    const file = form.parentElement.querySelector(".sessions-avatar-edit__input")?.files?.[0];
     const data = new FormData(form);
     const name = [data.get("firstName"), data.get("lastName")].map((value) => String(value || "").trim()).filter(Boolean).join(" ");
-    if (!name) return;
     const countryCode = String(data.get("countryCode") || "").trim();
     const phoneDigits = String(data.get("phone") || "").trim();
-    const created = await appendTeamMember({
-      name,
-      email: String(data.get("email") || "").trim(),
-      phone: phoneDigits ? `${countryCode} ${phoneDigits}` : "",
-      role: String(data.get("role") || "").trim(),
-      avatarSrc: await addTeamPhoto,
-    });
-    if (!created) return;
-    form.reset();
-    setAddTeamOpen(root, false);
-    onAdded?.(created);
+    const original = splitPhone(previous?.phone);
+    const unchanged = editing && phoneDigits === original.phone && countryCode === original.countryCode;
+    error.hidden = true;
+    form.dataset.saving = "true";
+    if (button) button.disabled = true;
+    let saved;
+    try {
+      const input = {
+        name,
+        email: String(data.get("email") || "").trim(),
+        phone: unchanged ? previous.phone : phoneDigits && !phoneDigits.startsWith("+") ? `${countryCode} ${phoneDigits}` : phoneDigits,
+        role: data.get("role"),
+        avatarSrc: file ? await fitTeamPhoto(file) : previous?.avatarSrc || "",
+      };
+      saved = editing ? await updateTeamMember(input, previous) : await appendTeamMember(input);
+    } catch (reason) {
+      error.textContent = reason.message || "Could not save this team member. Please try again.";
+      error.hidden = false;
+      error.scrollIntoView({ block: "nearest" });
+      return;
+    } finally {
+      delete form.dataset.saving;
+      if (button) button.disabled = false;
+    }
+    if (editing) {
+      onUpdated?.(saved);
+      if (currentMember !== previous) return;
+      currentMember = saved;
+      showProfile();
+    } else {
+      form.reset();
+      setAddTeamOpen(root, false);
+      onAdded?.(saved);
+    }
   });
 }

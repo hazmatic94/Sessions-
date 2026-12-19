@@ -43,10 +43,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .clients-page .sessions-client-list__row {
-    padding-inline: var(--spacing-12);
-  }
-
   .clients-page .sessions-client-list__row > :nth-child(n + 2) {
     display: none;
   }

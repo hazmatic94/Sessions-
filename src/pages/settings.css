@@ -5,6 +5,7 @@
 }
 
 .settings-card {
+  --settings-pad: var(--spacing-24);
   overflow: hidden;
   box-sizing: border-box;
   border: var(--border-width-default) solid var(--color-border-default);
@@ -18,7 +19,7 @@
 
 .settings-card__title {
   margin: 0;
-  padding: var(--spacing-24) var(--spacing-24) 0;
+  padding: var(--settings-pad) var(--settings-pad) 0;
 }
 
 .settings-card .sessions-page-header__title {
@@ -39,20 +40,16 @@
   justify-content: space-between;
   gap: var(--spacing-16);
   box-sizing: border-box;
-  padding: var(--spacing-24);
+  padding: var(--settings-pad);
 }
 
 .settings-card__row + .settings-card__row::before {
   content: "";
   position: absolute;
   top: 0;
-  right: var(--spacing-24);
-  left: var(--spacing-24);
+  right: var(--settings-pad);
+  left: var(--settings-pad);
   border-top: var(--border-width-default) solid var(--color-border-subtle);
-}
-
-.settings-card__body > .settings-card__row:last-child .settings-card__row-inner {
-  padding-bottom: var(--spacing-24);
 }
 
 .settings-card__main {
@@ -583,6 +580,18 @@
 }
 
 @media (max-width: 768px) {
+  .settings-page {
+    gap: var(--spacing-16);
+  }
+
+  .settings-card {
+    --settings-pad: var(--mobile-gutter);
+  }
+
+  .settings-card__value {
+    overflow-wrap: anywhere;
+  }
+
   [data-sessions-settings-edit].sessions-surface-drawer {
     top: var(--mobile-menu-height);
     left: 0;
@@ -614,7 +623,7 @@
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
-    padding: var(--spacing-24) var(--spacing-24) 0;
+    padding: var(--form-pad) var(--form-pad) 0;
     -webkit-overflow-scrolling: touch;
   }
 
@@ -627,7 +636,7 @@
   .sessions-surface-drawer.is-sessions-inner-page[data-sessions-settings-edit] .sessions-surface > .sessions-add-client__actions {
     flex: 0 0 auto;
     margin-top: 0;
-    padding: var(--form-section-gap) var(--spacing-24) var(--form-pad);
+    padding: var(--form-section-gap) var(--form-pad) var(--form-pad);
     background: transparent;
   }
 
@@ -643,7 +652,7 @@
   .settings-card--business .settings-card__row-inner {
     flex-wrap: nowrap;
     align-items: center;
-    gap: var(--spacing-16);
+    gap: var(--spacing-8);
   }
 
   .settings-card--account .settings-card__main,

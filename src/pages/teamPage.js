@@ -22,8 +22,8 @@ import { refreshMobileSheetMenus, setupMobileSheetMenus } from "/src/components/
 import { renderAddTeamMemberDrawer, renderTeamMemberProfileDrawer, setupTeamMemberProfiles } from "/src/components/teamMemberProfile.js?v=mocklocal1";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 import { loadShopTeam, saveShiftDay, TEAM } from "/src/data/team.js";
-import { tenantLocalKey } from "/src/data/tenantScope.js";
-import { loadShiftWeek, shiftLabel, tintMemberAvatar } from "/src/pages/shiftStore.js";
+import { loadAuthSession } from "/src/data/supabaseAuth.js";
+import { formatShiftWeekTotal, loadShiftWeek, memberWeekMinutes, shiftLabel, shiftMinutes, tintMemberAvatar } from "/src/pages/shiftStore.js";
 
 const navOptions = {
   href: "/",
@@ -35,7 +35,7 @@ const TEAM_ROLE_OWNER = "Workspace Owner";
 function teamShiftActor() {
   // ponytail: demo defaults to workspace owner; set localStorage "sessions.teamActor" to a member name to test No Access
   try {
-    const name = localStorage.getItem("sessions.teamActor");
+    const name = !loadAuthSession() && localStorage.getItem("sessions.teamActor");
     if (name) {
       const match = TEAM.find((member) => member.name === name);
       if (match) return match;
@@ -48,6 +48,7 @@ function teamShiftActor() {
 
 function canEditMemberShifts(memberName) {
   const actor = teamShiftActor();
+  if (!actor) return false;
   if (actor.role === TEAM_ROLE_OWNER) return true;
   return actor.name === memberName;
 }
@@ -73,12 +74,10 @@ const VIEW_COPY = {
   },
 };
 
-const DAY_HOURS = ["18h", "18h", "18h", "18h", "18h", "18h", "0h"];
-const MEMBER_HOURS = {
-  "Harry Maher": "90h",
-  "Kale Emery": "90h",
-  "Connor Braddock": "108h",
-};
+function dayHours(week, index) {
+  return formatShiftWeekTotal(TEAM.reduce((sum, person) => sum + shiftMinutes(week[person.name]?.[index]), 0));
+}
+
 const SHIFT_COPY = {
   "time-off": "Time Off",
   closed: "Not working",
@@ -155,7 +154,7 @@ function shiftControl(block, interactive = true) {
 
 function renderShiftCell(block, index, interactive, date) {
   const dayMeta = date
-    ? `<div class="team-shifts__day-meta"><span class="team-shifts__day-label">${escapeHtml(formatDay(date))}</span><span class="team-shifts__day-hours">${escapeHtml(DAY_HOURS[index] || "")}</span></div>`
+    ? `<div class="team-shifts__day-meta"><span class="team-shifts__day-label">${escapeHtml(formatDay(date))}</span><span class="team-shifts__day-hours">${formatShiftWeekTotal(shiftMinutes(block))}</span></div>`
     : "";
   let attrs = ` data-shift-day="${index}"`;
   if (block?.kind === "shift") attrs += ` data-shift-start="${block.start}" data-shift-end="${block.end}"`;
@@ -163,7 +162,7 @@ function renderShiftCell(block, index, interactive, date) {
   return `<div class="team-shifts__cell"${attrs}>${dayMeta}${shiftControl(block, interactive)}</div>`;
 }
 
-function renderShiftRow(member, dates) {
+function renderShiftRow(member, dates, week) {
   const editable = canEditMemberShifts(member.name);
   const avatar = renderSessionsAvatar({
     src: member.avatarSrc,
@@ -171,17 +170,17 @@ function renderShiftRow(member, dates) {
     initial: member.avatarInitial || member.name,
     size: "small",
   });
-  const shifts = (loadShiftWeek()[member.name] || [])
+  const shifts = (week[member.name] || [])
     .map((block, index) => renderShiftCell(block, index, editable, dates[index]))
     .join("");
   const edit = editable
     ? `<button class="team-shifts__edit" type="button" aria-label="Set repeating shifts" aria-haspopup="dialog"><img src="/assets/IconEdit.svg" width="20" height="20" alt="" /></button>`
     : "";
   const readonlyAttr = editable ? "" : ' data-shifts-readonly="true"';
-  return `<div class="team-shifts__row" data-shift-member="${escapeHtml(member.name)}"${readonlyAttr}><div class="sessions-list__person team-shifts__member"><div class="team-shifts__member-card">${avatar}<div class="team-shifts__who"><p class="sessions-team-list__name">${escapeHtml(member.name)}</p><p class="team-shifts__total">${MEMBER_HOURS[member.name] || ""}</p></div>${edit}</div></div><div class="team-shifts__mobile-stack"><div class="team-shifts__days">${shifts}</div></div></div>`;
+  return `<div class="team-shifts__row" data-shift-member="${escapeHtml(member.name)}"${readonlyAttr}><div class="sessions-list__person team-shifts__member"><div class="team-shifts__member-card">${avatar}<div class="team-shifts__who"><p class="sessions-team-list__name">${escapeHtml(member.name)}</p><p class="team-shifts__total">${formatShiftWeekTotal(memberWeekMinutes(member.name, week))}</p></div>${edit}</div></div><div class="team-shifts__mobile-stack"><div class="team-shifts__days">${shifts}</div></div></div>`;
 }
 
-function renderShiftMobileItem(member, dates) {
+function renderShiftMobileItem(member, dates, week) {
   const editable = canEditMemberShifts(member.name);
   const avatar = renderSessionsAvatar({
     src: member.avatarSrc,
@@ -189,14 +188,14 @@ function renderShiftMobileItem(member, dates) {
     initial: member.avatarInitial || member.name,
     size: "small",
   });
-  const shifts = (loadShiftWeek()[member.name] || [])
+  const shifts = (week[member.name] || [])
     .map((block, index) => renderShiftCell(block, index, editable, dates[index]))
     .join("");
   const readonlyAttr = editable ? "" : ' data-shifts-readonly="true"';
   const edit = editable
     ? `<button class="team-shifts__edit team-shifts-mobile__edit" type="button" aria-label="Set repeating shifts" aria-haspopup="dialog"><img src="/assets/IconEdit.svg" width="20" height="20" alt="" /></button>`
     : "";
-  return `<div class="team-shifts-mobile__item"${readonlyAttr} data-shift-member="${escapeHtml(member.name)}"><div class="team-shifts-mobile__bar"><button type="button" class="team-shifts-mobile__trigger sessions-list__row" aria-expanded="false"><span class="sessions-list__person team-shifts-mobile__person">${avatar}<span class="team-shifts-mobile__who"><span class="sessions-team-list__name">${escapeHtml(member.name)}</span><span class="team-shifts__total">${MEMBER_HOURS[member.name] || ""}</span></span></span><span class="team-shifts-mobile__toggle sessions-button sessions-button--secondary" aria-hidden="true"></span></button>${edit}</div><div class="team-shifts-mobile__panel" hidden><div class="team-shifts-mobile__panel-inner"><div class="team-shifts__days">${shifts}</div></div></div></div>`;
+  return `<div class="team-shifts-mobile__item"${readonlyAttr} data-shift-member="${escapeHtml(member.name)}"><div class="team-shifts-mobile__bar"><button type="button" class="team-shifts-mobile__trigger sessions-list__row" aria-expanded="false"><span class="sessions-list__person team-shifts-mobile__person">${avatar}<span class="team-shifts-mobile__who"><span class="sessions-team-list__name">${escapeHtml(member.name)}</span><span class="team-shifts__total">${formatShiftWeekTotal(memberWeekMinutes(member.name, week))}</span></span></span><span class="team-shifts-mobile__toggle sessions-button sessions-button--secondary" aria-hidden="true"></span></button>${edit}</div><div class="team-shifts-mobile__panel" hidden><div class="team-shifts-mobile__panel-inner"><div class="team-shifts__days">${shifts}</div></div></div></div>`;
 }
 
 function shiftAccordionPanel(item) {
@@ -230,8 +229,8 @@ function openShiftAccordionItem(item) {
   item.querySelector(".team-shifts-mobile__trigger")?.setAttribute("aria-expanded", "true");
 }
 
-function renderShiftMobileList(days) {
-  return `<div class="team-shifts-mobile sessions-list">${TEAM.map((member) => renderShiftMobileItem(member, days)).join("")}</div>`;
+function renderShiftMobileList(days, week) {
+  return `<div class="team-shifts-mobile sessions-list">${TEAM.map((member) => renderShiftMobileItem(member, days, week)).join("")}</div>`;
 }
 
 function renderShiftMenu() {
@@ -400,25 +399,6 @@ function setShiftEditOpen(open) {
 }
 
 const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const REPEAT_KEY = "sessions.shiftRepeats";
-
-function readRepeatStore() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(tenantLocalKey(REPEAT_KEY)) || "");
-    if (saved && typeof saved === "object") return saved;
-  } catch {
-    // ponytail: storage can be blocked; the drawer still opens from this week's shifts
-  }
-  return {};
-}
-
-function writeRepeatStore(store) {
-  try {
-    localStorage.setItem(tenantLocalKey(REPEAT_KEY), JSON.stringify(store));
-  } catch {
-    // ponytail: storage can be blocked; the visible week still updates
-  }
-}
 
 function renderRepeatDay(index, range) {
   const on = Boolean(range);
@@ -481,14 +461,12 @@ function paintRepeat(host) {
 }
 
 export function fillRepeatEdit(host, name) {
-  const saved = readRepeatStore()[name] || {};
   const week = loadShiftWeek()[name] || [];
   host.dataset.repeatMember = name;
   host.querySelector("[data-repeat-title]").textContent = `${name}’s repeating shifts.`;
   host.querySelector("[data-repeat-days]").innerHTML = WEEKDAY_NAMES.map((_, index) => {
-    const stored = saved.days?.[index]?.ranges?.[0];
     const block = week[index];
-    const range = stored || (block?.kind === "shift" ? [block.start, block.end] : null);
+    const range = block?.kind === "shift" ? [block.start, block.end] : null;
     return renderRepeatDay(index, range);
   }).join("");
   host.querySelectorAll(".team-repeat__range").forEach((range) => {
@@ -498,7 +476,7 @@ export function fillRepeatEdit(host, name) {
   });
   paintRepeat(host);
   if (!host.dataset.repeatToggleBound) {
-    host.dataset.repeatToggleBound = "";
+    host.dataset.repeatToggleBound = "true";
     host.addEventListener("change", (event) => {
       if (event.target.matches("[data-repeat-on]")) paintRepeat(host);
     });
@@ -531,37 +509,28 @@ async function saveRepeatEdit() {
   const days = [...host.querySelectorAll("[data-repeat-day]")].map((day) => ({
     ranges: day.querySelector("[data-repeat-on]").checked ? repeatRanges(day) : [],
   }));
-  const store = readRepeatStore();
-  // ponytail: the roster is one week, so Save writes each day's single range onto that week.
-  store[name] = { days };
-  writeRepeatStore(store);
-  const dates = weekDates();
+  const week = loadShiftWeek()[name];
   for (let index = 0; index < days.length; index += 1) {
     const range = days[index].ranges[0];
+    const current = week?.[index];
+    // An unchecked day may already hold time off. Only write changes to working hours.
+    if (!range && current?.kind !== "shift") continue;
+    if (range && current?.kind === "shift" && current.start === range[0] && current.end === range[1]) continue;
     const block = range ? { kind: "shift", start: range[0], end: range[1] } : { kind: "closed" };
-    try {
-      await saveShiftDay(name, index, block);
-    } catch {
-      return;
-    }
-    const html = renderShiftCell(block, index, true, dates[index]);
-    document.querySelectorAll(`[data-shift-member="${CSS.escape(name)}"] [data-shift-day="${CSS.escape(String(index))}"]`).forEach((target) => {
-      const fresh = document.createElement("div");
-      fresh.innerHTML = html;
-      target.replaceWith(fresh.firstElementChild);
-    });
+    if (!await saveAndPaintShift(name, index, block)) return;
   }
   showShiftToast();
-  closeRepeatEdit();
+  if (host.dataset.repeatMember === name) closeRepeatEdit();
 }
 
 function renderShifts() {
   const days = weekDates();
+  const week = loadShiftWeek();
   const headings = days
-    .map((date, index) => `<span class="team-shifts__day">${formatDay(date)}<span class="team-shifts__hours">${DAY_HOURS[index]}</span></span>`)
+    .map((date, index) => `<span class="team-shifts__day">${formatDay(date)}<span class="team-shifts__hours">${dayHours(week, index)}</span></span>`)
     .join("");
 
-  return `<div class="team-shifts" data-team-panel="shifts" hidden><div class="team-shifts__scroll team-shifts__scroll--desktop"><div class="team-shifts__grid" style="--team-shift-days: ${days.length}"><div class="team-shifts__row team-shifts__head"><span></span>${headings}</div><div class="team-shifts__body">${TEAM.map((member) => renderShiftRow(member, days)).join("")}</div></div></div>${renderShiftMobileList(days)}${renderShiftMenu()}${renderMemberShiftMenu()}</div>`;
+  return `<div class="team-shifts" data-team-panel="shifts" hidden><div class="team-shifts__scroll team-shifts__scroll--desktop"><div class="team-shifts__grid" style="--team-shift-days: ${days.length}"><div class="team-shifts__row team-shifts__head"><span></span>${headings}</div><div class="team-shifts__body">${TEAM.map((member) => renderShiftRow(member, days, week)).join("")}</div></div></div>${renderShiftMobileList(days, week)}${renderShiftMenu()}${renderMemberShiftMenu()}</div>`;
 }
 
 function renderShiftToast() {
@@ -598,12 +567,17 @@ export function renderTeamPage() {
 }
 
 export async function mountTeamPage(root) {
+  let loadError = "";
   try {
     await loadShopTeam();
-  } catch {
-    // ponytail: page still opens; roster may be empty until retry
+  } catch (error) {
+    loadError = error.message || "Could not load your team. Reload to try again.";
   }
   root.innerHTML = renderTeamPage();
+  if (loadError) {
+    root.querySelector('[data-team-panel="members"]').innerHTML = `<p role="alert">${escapeHtml(loadError)}</p>`;
+    root.querySelector("[data-sessions-add-team-open]").disabled = true;
+  }
   root.querySelector("#top-nav").innerHTML = renderTopNav(navOptions);
   setupSessionsProfileMenu(root);
   root.querySelector("#rail").innerHTML = renderSessionsLeftRail({
@@ -615,12 +589,7 @@ export async function mountTeamPage(root) {
   setupSessionsTeamLists(root);
   setupTeamMemberProfiles(root, {
     members: TEAM,
-    onUpdated: (member) => {
-      root.querySelectorAll(".sessions-team-list__row").forEach((row) => {
-        if (row.querySelector(".sessions-team-list__name")?.textContent?.trim() !== member.name) return;
-        row.querySelectorAll(".sessions-avatar").forEach((avatar) => tintMemberAvatar(avatar, member.name));
-      });
-    },
+    onUpdated: () => refreshTeamRoster(root),
     onAdded: () => refreshTeamRoster(root),
   });
   setupMobileSheetMenus(root);
@@ -632,8 +601,6 @@ export async function mountTeamPage(root) {
   bindShiftMenu(root);
   bindShiftAccordion(root);
   bindShiftToast(root);
-  bindShiftTimeMenus(root.querySelector("[data-team-shift-edit]"));
-  bindShiftTimeMenus(root.querySelector("[data-team-repeat-edit]"));
   paintTeamAvatars(root);
 }
 
@@ -760,9 +727,10 @@ function bindTeamView(root) {
   });
 }
 
-function showShiftToast() {
+function showShiftToast(message = "Working hours updated") {
   const toast = document.querySelector(".team-toast");
   if (!toast) return;
+  toast.querySelector(".team-toast__label").textContent = message;
   toast.classList.add("is-visible");
   toast.setAttribute("aria-hidden", "false");
   window.clearTimeout(showShiftToast.timer);
@@ -1015,20 +983,8 @@ function openMemberShiftMenu(button) {
 
 async function clearMemberShifts(name) {
   if (!canEditMemberShifts(name)) return;
-  const dates = weekDates();
-  for (let index = 0; index < dates.length; index += 1) {
-    const block = { kind: "closed" };
-    try {
-      await saveShiftDay(name, index, block);
-    } catch {
-      return;
-    }
-    const html = renderShiftCell(block, index, true, dates[index]);
-    document.querySelectorAll(`[data-shift-member="${CSS.escape(name)}"] [data-shift-day="${CSS.escape(String(index))}"]`).forEach((target) => {
-      const fresh = document.createElement("div");
-      fresh.innerHTML = html;
-      target.replaceWith(fresh.firstElementChild);
-    });
+  for (let index = 0; index < WEEKDAY_NAMES.length; index += 1) {
+    if (!await saveAndPaintShift(name, index, { kind: "closed" })) return;
   }
   showShiftToast();
 }
@@ -1119,15 +1075,11 @@ function closeShiftDelete() {
   if (host) host.hidden = true;
 }
 
-function confirmShiftDelete() {
+async function confirmShiftDelete() {
   const cell = pendingShiftDeleteCell;
   closeShiftDelete();
   if (!cell?.isConnected) return;
-  commitShift(cell, { kind: "closed" });
-  if (shiftEditCell === cell) {
-    shiftEditCell = null;
-    closeShiftEdit();
-  }
+  if (await commitShift(cell, { kind: "closed" }) && shiftEditCell === cell) closeShiftEdit();
 }
 
 function bindShiftDelete(root) {
@@ -1203,44 +1155,48 @@ function closeShiftEdit() {
   shiftEditCell = null;
 }
 
-async function commitShift(cell, block) {
-  const name = cell.closest("[data-shift-member]")?.dataset.shiftMember;
-  if (!name || !canEditMemberShifts(name)) return false;
-  const dayIndex = Number(cell.dataset.shiftDay);
+async function saveAndPaintShift(name, dayIndex, block) {
+  let saved;
   try {
-    await saveShiftDay(name, dayIndex, block);
+    saved = await saveShiftDay(name, dayIndex, block);
   } catch {
+    showShiftToast(`Could not save ${WEEKDAY_NAMES[dayIndex]}’s shift. Try again.`);
     return false;
   }
-  const html = renderShiftCell(block, dayIndex, canEditMemberShifts(name), weekDates()[dayIndex]);
+  const week = loadShiftWeek();
+  const hours = document.querySelectorAll(".team-shifts__hours")[dayIndex];
+  if (hours) hours.textContent = dayHours(week, dayIndex);
+  const html = renderShiftCell(saved, dayIndex, canEditMemberShifts(name), weekDates()[dayIndex]);
   document.querySelectorAll(`[data-shift-member="${CSS.escape(name)}"] [data-shift-day="${CSS.escape(String(dayIndex))}"]`).forEach((target) => {
+    target.closest("[data-shift-member]").querySelector(".team-shifts__total").textContent = formatShiftWeekTotal(memberWeekMinutes(name, week));
     const fresh = document.createElement("div");
     fresh.innerHTML = html;
     target.replaceWith(fresh.firstElementChild);
   });
+  return true;
+}
+
+async function commitShift(cell, block) {
+  const name = shiftRowMemberName(cell);
+  if (!name || !canEditMemberShifts(name)) return false;
+  if (!await saveAndPaintShift(name, Number(cell.dataset.shiftDay), block)) return false;
   showShiftToast();
   return true;
 }
 
-function applyShiftEdit(kind) {
+async function applyShiftEdit() {
   const host = document.querySelector("[data-team-shift-edit]");
-  if (shiftEditCell && kind === "save") {
-    const start = Number(host.querySelector('[name="start"]').value);
-    const end = Number(host.querySelector('[name="end"]').value);
-    const kind = host.dataset.shiftEditMode === "time-off" ? "time-off" : "shift";
-    commitShift(shiftEditCell, { kind, start, end });
-    shiftEditCell = null;
-  }
-  if (shiftEditCell && kind === "delete") {
-    commitShift(shiftEditCell, { kind: "closed" });
-    shiftEditCell = null;
-  }
-  closeShiftEdit();
+  const cell = shiftEditCell;
+  if (!cell) return;
+  const start = Number(host.querySelector('[name="start"]').value);
+  const end = Number(host.querySelector('[name="end"]').value);
+  const kind = host.dataset.shiftEditMode === "time-off" ? "time-off" : "shift";
+  if (await commitShift(cell, { kind, start, end }) && shiftEditCell === cell) closeShiftEdit();
 }
 
 export function bindShiftTimeMenus(host) {
   if (!host || host.dataset.shiftTimesBound) return;
-  host.dataset.shiftTimesBound = "";
+  host.dataset.shiftTimesBound = "true";
   host.addEventListener("click", (event) => {
     const option = event.target.closest(".team-shift-edit__time-option");
     if (option) {
@@ -1273,29 +1229,8 @@ export function bindShiftTimeMenus(host) {
 function bindShiftEdit(root) {
   const host = root.querySelector("[data-team-shift-edit]");
   if (!host) return;
-  host.addEventListener("click", (event) => {
-    const option = event.target.closest(".team-shift-edit__time-option");
-    if (option) {
-      const field = option.closest(".team-shift-edit__time");
-      setShiftTime(host, field.dataset.shiftTime, Number(option.dataset.minutes));
-      closeTimeLists(host);
-      paintShiftDuration(host);
-      return;
-    }
-    const button = event.target.closest(".team-shift-edit__time-button");
-    if (button) {
-      const list = button.parentElement.querySelector(".team-shift-edit__time-list");
-      const opening = list.hidden;
-      closeTimeLists(host);
-      if (opening) {
-        unlockShiftTimeOptions(host);
-        list.hidden = false;
-        button.setAttribute("aria-expanded", "true");
-        const selected = list.querySelector('[aria-selected="true"]');
-        if (selected) list.scrollTop = Math.max(0, selected.offsetTop - (list.clientHeight - selected.offsetHeight) / 2);
-      }
-      return;
-    }
+  bindShiftTimeMenus(host);
+  host.addEventListener("click", async (event) => {
     if (event.target.closest(".team-shift-edit__delete")) {
       event.preventDefault();
       openShiftDelete(shiftEditCell);
@@ -1306,12 +1241,16 @@ function bindShiftEdit(root) {
       closeShiftEdit();
       return;
     }
-    if (event.target.closest(".sessions-modal__actions .sessions-button--primary")) {
+    const save = event.target.closest(".sessions-modal__actions .sessions-button--primary");
+    if (save) {
       event.preventDefault();
-      applyShiftEdit("save");
-      return;
+      save.disabled = true;
+      try {
+        await applyShiftEdit();
+      } finally {
+        save.disabled = false;
+      }
     }
-    closeTimeLists(host);
   });
   bindRepeatEdit(root);
 }
@@ -1319,44 +1258,24 @@ function bindShiftEdit(root) {
 function bindRepeatEdit(root) {
   const host = root.querySelector("[data-team-repeat-edit]");
   if (!host) return;
+  bindShiftTimeMenus(host);
   root.querySelector("[data-team-repeat-scrim]")?.addEventListener("click", () => closeRepeatEdit());
-  host.addEventListener("click", (event) => {
-    const option = event.target.closest(".team-shift-edit__time-option");
-    if (option) {
-      const field = option.closest(".team-shift-edit__time");
-      setShiftTime(host, field.dataset.shiftTime, Number(option.dataset.minutes));
-      closeTimeLists(host);
-      paintRepeat(host);
-      return;
-    }
-    const button = event.target.closest(".team-shift-edit__time-button");
-    if (button) {
-      const list = button.parentElement.querySelector(".team-shift-edit__time-list");
-      const opening = list.hidden;
-      closeTimeLists(host);
-      if (opening) {
-        unlockShiftTimeOptions(host);
-        list.hidden = false;
-        button.setAttribute("aria-expanded", "true");
-        const selected = list.querySelector('[aria-selected="true"]');
-        if (selected) list.scrollTop = Math.max(0, selected.offsetTop - (list.clientHeight - selected.offsetHeight) / 2);
-      }
-      return;
-    }
+  host.addEventListener("click", async (event) => {
     if (event.target.closest("[data-team-repeat-back], [data-team-repeat-close], .sessions-modal__close, .sessions-modal__actions .sessions-button--secondary")) {
       event.preventDefault();
       closeRepeatEdit();
       return;
     }
-    if (event.target.closest(".sessions-modal__actions .sessions-button--primary")) {
+    const save = event.target.closest(".sessions-modal__actions .sessions-button--primary");
+    if (save) {
       event.preventDefault();
-      saveRepeatEdit();
-      return;
+      save.disabled = true;
+      try {
+        await saveRepeatEdit();
+      } finally {
+        save.disabled = false;
+      }
     }
-    closeTimeLists(host);
-  });
-  host.addEventListener("change", (event) => {
-    if (event.target.matches("[data-repeat-on]")) paintRepeat(host);
   });
 }
 

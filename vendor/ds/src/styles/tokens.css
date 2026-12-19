@@ -52,6 +52,10 @@
   --joker-alert-700: #572f17;
   --joker-alert-800: #452411;
   --joker-alert-900: #1f0f06;
+  --ink-blue-400: #6ea8e8;
+  --ink-violet-400: #b08ae6;
+  --ink-teal-400: #3db8b0;
+  --ink-pink-400: #e07aa6;
 
   /* Semantic surface tokens */
   --color-surface-background: var(--black-900);

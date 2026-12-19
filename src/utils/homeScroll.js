@@ -1,7 +1,7 @@
 import {
   setupSessionsMetricCardScrollHints,
   updateSessionsMetricCardScrollHints,
-} from "/ds/src/components/cards/index.js";
+} from "/ds/src/components/cards/metricCardScrollHint.js";
 import { refreshScrollCues } from "/src/utils/scrollCue.js?v=teamdock1";
 
 /** Home dashboard scroll cues (main column + metric list cards). */

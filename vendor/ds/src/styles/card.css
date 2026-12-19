@@ -295,7 +295,7 @@
   background: var(--color-action-primary);
   -webkit-mask: var(--sessions-metric-card-scroll-chevron) center / contain no-repeat;
   mask: var(--sessions-metric-card-scroll-chevron) center / contain no-repeat;
-  animation: sessions-metric-card-scroll-cue-drop 1.6s ease-in-out infinite;
+  animation: sessions-metric-card-scroll-cue-drop 1.2s ease-in-out 2;
 }
 
 @keyframes sessions-metric-card-scroll-cue-drop {
@@ -398,7 +398,7 @@
       var(--color-border-default) 30% 100%
     )
     border-box;
-  animation: sessions-client-card-trace calc(var(--motion-slow) * 12) linear infinite;
+  animation: sessions-client-card-trace calc(var(--motion-slow) * 6) var(--ease-out);
 }
 
 @keyframes sessions-client-card-trace {
@@ -613,13 +613,11 @@
 }
 
 @keyframes client-sheet-in {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
+  from { opacity: 0; transform: translateY(var(--spacing-24)); }
 }
 
 @keyframes client-sheet-out {
-  from { transform: translateY(0); }
-  to { transform: translateY(100%); }
+  to { opacity: 0; transform: translateY(var(--spacing-24)); }
 }
 
 @keyframes client-sheet-scrim-in {

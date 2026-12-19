@@ -2118,7 +2118,6 @@
   gap: var(--spacing-4);
   min-width: 0;
   padding: 0 var(--spacing-8) var(--spacing-8);
-  pointer-events: none;
 }
 
 .calendar-day-appointment {
@@ -2126,8 +2125,11 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
+  width: 100%;
   min-width: 0;
+  margin: 0;
   padding: 2px var(--spacing-8);
+  border: 0;
   border-radius: var(--spacing-4);
   background: color-mix(in srgb, var(--booking-client-line) 32%, var(--black-900));
   background: oklch(from var(--booking-client-line) 0.4 c h);
@@ -2136,7 +2138,16 @@
   font-size: var(--text-body-12);
   font-weight: var(--text-body-weight);
   line-height: 1.4;
+  text-align: left;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.calendar-day-appointment[data-calendar-appointment]:hover,
+.calendar-day-appointment[data-calendar-appointment]:focus-visible {
+  background: oklch(from var(--booking-client-line) 0.48 c h);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--booking-client-line);
+  outline: none;
 }
 
 .calendar-day-appointment__name {
@@ -2155,7 +2166,11 @@
   --booking-client-line: var(--member-color, var(--green-400));
 }
 
-.calendar-stage.is-view-3day .sessions-staff-day__cell:not(.is-closed):hover,
+.calendar-stage.is-view-3day .sessions-staff-day__cell:not(.is-closed):hover {
+  background: transparent;
+  box-shadow: none;
+}
+
 .calendar-stage.is-view-week .sessions-staff-day__cell:not(.is-closed):hover {
   background: color-mix(in srgb, var(--booking-client-line) 32%, var(--black-900));
   background: oklch(from var(--booking-client-line) 0.4 c h);

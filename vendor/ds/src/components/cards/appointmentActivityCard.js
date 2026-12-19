@@ -1,7 +1,5 @@
-import {
-  renderSessionsAppointmentRowList,
-  renderSessionsPageHeader,
-} from "../patterns/index.js";
+import { renderSessionsAppointmentRowList } from "../rows/appointmentRow.js";
+import { renderSessionsPageHeader } from "../patterns/pageHeader.js";
 import { escapeHtml } from "../../utils.js";
 import { renderMetricCardScrollRegion } from "./metricCardScrollHint.js";
 

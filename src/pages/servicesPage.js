@@ -34,7 +34,7 @@ let serviceQuery = "";
 let serviceSort = "name-az";
 
 function serviceKey(service) {
-  return [service.name, service.description, service.duration, service.priceType, service.price].join("\0");
+  return service.id || [service.name, service.description.trim(), service.duration, service.priceType, service.price].join("\0");
 }
 
 function serviceMatches(service, query) {
@@ -134,7 +134,8 @@ export async function mountServicesPage(root) {
   try {
     await loadShopServices();
   } catch {
-    // ponytail: empty services list until shop data loads
+    root.innerHTML = '<p role="alert">Couldn’t load services. <a href="/services">Try again</a></p>';
+    return;
   }
   root.innerHTML = renderServicesPage();
   const serviceSearch = root.querySelector('[name="service-search"]');
@@ -166,9 +167,10 @@ export async function mountServicesPage(root) {
 }
 
 function bindServiceCreate(root) {
-  root.addEventListener("click", (event) => {
+  root.addEventListener("click", async (event) => {
     const save = event.target.closest("[data-sessions-add-service-continue]");
     if (!save || save.disabled) return;
+    event.preventDefault();
     const form = root.querySelector("[data-sessions-add-service-form]");
     if (!form) return;
     const data = new FormData(form);
@@ -184,13 +186,21 @@ function bindServiceCreate(root) {
     if (editingRow?.isConnected) {
       const current = readServiceRow(editingRow);
       const index = services.findIndex((item) => serviceKey(item) === serviceKey(current));
-      if (index >= 0) services[index] = service;
-      else services.push(service);
-      editingRow = null;
+      if (index < 0) return showServiceError(root, "Service not found. Reload your services.");
+      services[index] = { ...services[index], ...service };
     } else {
       services.push(service);
     }
-    saveServices(services);
+    save.disabled = true;
+    try {
+      await saveServices(services);
+    } catch (error) {
+      showServiceError(root, error.message);
+      return;
+    } finally {
+      save.disabled = false;
+    }
+    editingRow = null;
     refreshServices(root);
     form.reset();
     root.querySelectorAll("[data-sessions-add-service] .sessions-add-service__counted").forEach((counted) => {
@@ -198,7 +208,9 @@ function bindServiceCreate(root) {
       const count = counted.querySelector("[data-sessions-add-service-count]");
       if (field && count && field.maxLength >= 0) count.textContent = `0/${field.maxLength}`;
     });
+    allowServiceClose = true;
     root.querySelector("[data-sessions-add-service-close]")?.click();
+    allowServiceClose = false;
   });
 }
 
@@ -255,7 +267,7 @@ function bindServiceModal(root) {
     openServiceEditor(root, row);
   });
 
-  host?.addEventListener("click", (event) => {
+  host?.addEventListener("click", async (event) => {
     if (event.target === host || event.target.closest(".sessions-modal__close, .sessions-modal__actions .sessions-button--secondary")) {
       host.hidden = true;
       pendingDeleteRow = null;
@@ -265,7 +277,12 @@ function bindServiceModal(root) {
     host.hidden = true;
     if (host.dataset.modalKind === "delete") {
       const fromEditor = root.querySelector("[data-sessions-add-service]") && !root.querySelector("[data-sessions-add-service]").hidden;
-      removeServiceRow(root, pendingDeleteRow);
+      try {
+        await removeServiceRow(root, pendingDeleteRow);
+      } catch (error) {
+        showServiceError(root, error.message);
+        return;
+      }
       pendingDeleteRow = null;
       if (fromEditor) {
         allowServiceClose = true;
@@ -305,6 +322,7 @@ function openServiceModal(root, kind) {
 
 function readServiceRow(row) {
   return {
+    id: row.dataset.serviceId,
     name: row.dataset.serviceName || "",
     description: row.dataset.serviceDescription || "",
     duration: row.dataset.serviceDuration || "",
@@ -344,6 +362,7 @@ function openServiceEditor(root, row) {
 }
 
 function fillServiceForm(root, service) {
+  root.querySelector("[data-service-error]")?.remove();
   const form = root.querySelector("[data-sessions-add-service-form]");
   if (!form) return;
   form.serviceName.value = service.name;
@@ -358,6 +377,7 @@ function fillServiceForm(root, service) {
 }
 
 function resetServiceForm(root) {
+  root.querySelector("[data-service-error]")?.remove();
   root.querySelector("[data-sessions-add-service-form]")?.reset();
   syncServiceCounts(root);
   setCatalogDeleteVisible(root, false);
@@ -376,13 +396,23 @@ function syncServiceCounts(root) {
   });
 }
 
-function removeServiceRow(root, row) {
+function showServiceError(root, message) {
+  root.querySelector("[data-service-error]")?.remove();
+  const error = document.createElement("p");
+  error.dataset.serviceError = "";
+  error.setAttribute("role", "alert");
+  error.textContent = message || "Couldn’t save your service.";
+  root.querySelector("[data-sessions-add-service-form]")?.prepend(error);
+}
+
+async function removeServiceRow(root, row) {
   if (!row) return;
   const current = readServiceRow(row);
   const services = listStoredServices();
   const index = services.findIndex((item) => serviceKey(item) === serviceKey(current));
-  if (index >= 0) services.splice(index, 1);
-  saveServices(services);
+  if (index < 0) throw new Error("Service not found. Reload your services.");
+  services.splice(index, 1);
+  await saveServices(services);
   refreshServices(root);
 }
 

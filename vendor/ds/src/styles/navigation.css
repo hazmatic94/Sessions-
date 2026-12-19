@@ -12,7 +12,7 @@
   --mobile-menu-height: var(--spacing-64);
   --mobile-menu-padding-inline: var(--spacing-16);
   --mobile-menu-section-gap: var(--spacing-16);
-  --mobile-menu-profile-gap: var(--spacing-32);
+  --mobile-menu-profile-gap: var(--spacing-24);
   --mobile-menu-device-width: 402px;
   --mobile-menu-device-height: 874px;
 }
@@ -349,26 +349,27 @@
   overflow: auto;
   padding-top: var(--mobile-menu-profile-gap);
   opacity: 0;
-  transform: translate3d(100%, 0, 0);
+  transform: translateX(var(--spacing-16));
   visibility: hidden;
   transition:
-    transform var(--motion-slow) var(--ease-emphasized),
-    opacity var(--motion-medium) var(--ease-out),
-    visibility 0s linear var(--motion-slow);
+    transform var(--motion-fast) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out),
+    visibility 0s linear var(--motion-fast);
 }
 
 .mobile-menu-device.is-open .mobile-menu-panel {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: none;
   visibility: visible;
   transition:
-    transform var(--motion-slow) var(--ease-emphasized),
-    opacity var(--motion-medium) var(--ease-out),
+    transform var(--motion-medium) var(--ease-emphasized),
+    opacity var(--motion-base) var(--ease-out),
     visibility 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mobile-menu-panel {
+  .mobile-menu-panel,
+  .mobile-menu-device.is-open .mobile-menu-panel {
     transition: none;
   }
 }
@@ -473,8 +474,8 @@
 .mobile-menu-panel__nav {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-8);
-  padding-inline: var(--mobile-menu-padding-inline);
+  gap: var(--spacing-4);
+  padding-bottom: var(--mobile-menu-section-gap);
 }
 
 .mobile-menu-panel__divider:has(+ .mobile-menu-panel__footer) {
@@ -484,7 +485,7 @@
 .mobile-menu-panel__footer {
   flex-shrink: 0;
   margin-top: 0;
-  padding: 0 var(--mobile-menu-padding-inline) var(--mobile-menu-padding-inline);
+  padding-bottom: calc(var(--mobile-menu-padding-inline) + env(safe-area-inset-bottom, 0px));
 }
 
 .sessions-nav-item {

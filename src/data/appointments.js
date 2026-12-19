@@ -2,17 +2,16 @@ import { formatHourBookingLabel, resolveHourTime } from "/ds/src/components/patt
 import { toNavigatorDateValue } from "/ds/src/components/patterns/navigator.js";
 import { listClients } from "/src/data/clients.js";
 import { durationLabel, durationMinutes, listServicesForBooking, priceCents, totalServicePrice } from "/src/data/services.js";
-import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
-import { localMockHost, tenantLocalKey } from "/src/data/tenantScope.js";
+import { currentBusiness, loadAuthSession, requireLoadedShop, shopRequest, shopRows } from "/src/data/supabaseAuth.js";
+import { tenantLocalKey } from "/src/data/tenantScope.js";
+import { availabilityIssue, findAppointmentConflict } from "/src/data/availability.js";
 import { listTeam } from "/src/data/team.js";
 import { SHIFT_TEAM } from "/src/pages/shiftStore.js";
 
 const STORAGE_KEY = "sessions.appointments";
 
-let cache = null;
-let usingRemote = false;
-let businessId = "";
-const staffByName = new Map();
+export { findAppointmentConflict };
+let shop = null;
 
 function readLocalAppointments() {
   try {
@@ -27,7 +26,7 @@ function writeLocalAppointments(rows) {
   try {
     localStorage.setItem(tenantLocalKey(STORAGE_KEY), JSON.stringify(rows));
   } catch {
-    // ponytail: storage can be blocked
+    throw new Error("Couldn’t save this appointment on this device.");
   }
 }
 
@@ -38,12 +37,16 @@ function copyAppointment(row) {
   };
 }
 
+function currentAppointments() {
+  return loadAuthSession() ? shop?.rows ?? [] : readLocalAppointments();
+}
+
 export function listAppointments() {
-  return (cache ?? readLocalAppointments()).map(copyAppointment);
+  return currentAppointments().map(copyAppointment);
 }
 
 export function appointmentById(id) {
-  const row = (cache ?? readLocalAppointments()).find((item) => item.id === id);
+  const row = currentAppointments().find((item) => item.id === id);
   if (!row) return null;
   const appointment = copyAppointment(row);
   // Clients can finish loading after the grid. Resolve contact details only when opening a booking.
@@ -59,12 +62,13 @@ export function appointmentById(id) {
 function resolveBookingStart(booking) {
   const hour = Number(booking.hour);
   const minute = Number(booking.minute);
-  if (!Number.isNaN(hour) && !Number.isNaN(minute)) {
-    return { hour: ((hour % 24) + 24) % 24, minute: ((minute % 60) + 60) % 60 };
+  if (booking.hour != null && booking.hour !== "" && booking.minute != null && booking.minute !== "" &&
+      Number.isInteger(hour) && hour >= 0 && hour < 24 && Number.isInteger(minute) && minute >= 0 && minute < 60) {
+    return { hour, minute };
   }
   const time = String(booking.time || "").trim().toLowerCase().replace(/\s/g, "");
   const match = /^(\d{1,2}):(\d{2})(am|pm)$/.exec(time);
-  if (!match) return { hour: 9, minute: 0 };
+  if (!match || +match[1] < 1 || +match[1] > 12 || +match[2] >= 60) return { hour: null, minute: null };
   let h = Number(match[1]);
   const m = Number(match[2]);
   if (match[3] === "pm" && h < 12) h += 12;
@@ -104,10 +108,10 @@ export function createAppointmentFromBooking(booking) {
   const { hour, minute } = resolveBookingStart(booking);
   const client = booking.client ?? {};
 
-  const walkIn = isWalkInClient(client);
+  const walkIn = !client.id && isWalkInClient(client);
 
   return {
-    id: globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
+    id: booking.appointmentId || globalThis.crypto?.randomUUID?.() || String(Date.now()),
     date: String(booking.date || ""),
     staffName: String(booking.staffName || ""),
     hour,
@@ -158,6 +162,7 @@ export function appointmentToPendingBooking(appointment) {
     minute: appointment.minute,
     staffName: appointment.staffName,
     client: {
+      id: appointment.clientId || "",
       name: walkIn ? "Walk in" : appointment.customerName,
       email: appointment.clientEmail || "",
       avatarSrc: appointment.avatarSrc || "",
@@ -179,7 +184,7 @@ export function normalizeBookingForSave(booking = {}) {
     ...normalized,
     hour,
     minute,
-    time: normalized.time || formatHourBookingLabel(hour, minute),
+    time: hour == null ? "" : formatHourBookingLabel(hour, minute),
   };
 }
 
@@ -234,133 +239,82 @@ function fromAppointmentRow(row) {
 
 export async function staffIdForName(name) {
   const staffName = String(name || "").trim();
-  if (!staffName) return null;
-  const member = listTeam().find((person) => person.name === staffName);
-  if (member?.id) return member.id;
-  if (staffByName.has(staffName)) return staffByName.get(staffName);
-  // ponytail: the staff table only allows Workspace Owner or No Access, so a barber name is pegged as No Access until team roles exist
-  const created = await shopRequest("staff", {
-    method: "POST",
-    body: { business_id: businessId, name: staffName, role: "No Access" },
-  });
-  const row = Array.isArray(created) ? created[0] : created;
-  staffByName.set(staffName, row.id);
-  return row.id;
+  const matches = listTeam().filter((person) => person.name === staffName);
+  if (matches.length !== 1 || !matches[0].id) throw new Error("Choose an existing, uniquely named team member.");
+  return matches[0].id;
 }
 
-async function persistAppointment(appointment) {
-  const created = await shopRequest("appointments", {
+async function persistAppointment(businessId, appointment, editId) {
+  const saved = await shopRequest("rpc/save_appointment", {
     method: "POST",
     body: {
-      business_id: businessId,
-      staff_id: await staffIdForName(appointment.staffName),
-      client_id: appointment.clientId || null,
-      customer_name: appointment.customerName,
-      walk_in: !!appointment.walkIn,
-      starts_at: startsAtIso(appointment),
-      duration_minutes: Math.max(1, Number(appointment.durationMinutes) || 15),
-      status: appointment.status === "Cancelled" ? "cancelled" : "booked",
+      p_business_id: businessId,
+      p_appointment_id: editId || null,
+      p_staff_id: await staffIdForName(appointment.staffName),
+      p_client_id: appointment.clientId || null,
+      p_customer_name: appointment.customerName,
+      p_walk_in: appointment.walkIn,
+      p_starts_at: startsAtIso(appointment),
+      p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      p_services: appointment.services.map((service) => ({
+        service_id: service.id || null,
+        name: service.name,
+        duration_minutes: durationMinutes(service.duration),
+        price_type: service.priceType || "fixed",
+        price_cents: priceCents(service.price, service.priceType),
+      })),
     },
   });
-  const row = Array.isArray(created) ? created[0] : created;
-  let savedServices = [];
-  try {
-    if (appointment.services?.length) {
-      const inserted = await shopRequest("appointment_services", {
-        method: "POST",
-        body: appointment.services.map((service, position) => ({
-          appointment_id: row.id,
-          service_id: service.id || null,
-          name: service.name,
-          duration_minutes: Math.max(1, durationMinutes(service.duration)),
-          price_type: service.priceType || "fixed",
-          price_cents: priceCents(service.price, service.priceType),
-          position,
-        })),
-      });
-      savedServices = Array.isArray(inserted) ? inserted : [inserted];
-    }
-  } catch (error) {
-    await shopRequest(`appointments?id=eq.${row.id}`, { method: "DELETE" }).catch(() => {});
-    throw error;
+  if (!saved?.id || (editId && saved.id !== editId) || !saved.appointment_services?.length) {
+    throw new Error("Couldn’t confirm this appointment. Reload the calendar.");
   }
-  return fromAppointmentRow({
-    ...row,
-    staff: { name: appointment.staffName },
-    appointment_services: savedServices,
-  });
+  return fromAppointmentRow(saved);
 }
 
 export async function loadShopAppointments() {
-  if (localMockHost() || !loadAuthSession()) {
-    usingRemote = false;
-    businessId = "";
-    cache = readLocalAppointments();
-    return listAppointments();
-  }
+  shop = null;
+  if (!loadAuthSession()) return listAppointments();
   const business = await currentBusiness();
-  if (!business?.id) {
-    usingRemote = false;
-    businessId = "";
-    cache = readLocalAppointments();
-    return listAppointments();
-  }
-  usingRemote = true;
-  businessId = business.id;
-  const rows = await shopRequest(
-    `appointments?select=id,client_id,customer_name,walk_in,starts_at,duration_minutes,status,staff(name),appointment_services(service_id,name,duration_minutes,price_type,price_cents,position)&business_id=eq.${business.id}&order=starts_at.asc`,
+  if (!business?.id) throw new Error("No shop found for appointments.");
+  const rows = await shopRows(
+    `appointments?select=id,client_id,customer_name,walk_in,starts_at,duration_minutes,status,staff(name),appointment_services(service_id,name,duration_minutes,price_type,price_cents,position)&business_id=eq.${business.id}&order=starts_at.asc,id.asc`,
   );
-  cache = (Array.isArray(rows) ? rows : []).map(fromAppointmentRow);
+  requireLoadedShop(business.id);
+  shop = { id: business.id, rows: rows.map(fromAppointmentRow) };
   return listAppointments();
 }
 
-export function findAppointmentConflict(candidate, rows = []) {
-  const start = Number(candidate.hour) * 60 + Number(candidate.minute);
-  const end = start + Math.max(1, Number(candidate.durationMinutes) || 15);
-  const ignoreId = candidate.ignoreId || "";
-  return (
-    rows.find((row) => {
-      if (!row || (ignoreId && row.id === ignoreId)) return false;
-      if (row.date !== candidate.date || row.staffName !== candidate.staffName) return false;
-      if (String(row.status || "Booked").toLowerCase() === "cancelled") return false;
-      const rowStart = Number(row.hour) * 60 + Number(row.minute);
-      const rowEnd = rowStart + Math.max(1, Number(row.durationMinutes) || 15);
-      return start < rowEnd && end > rowStart;
-    }) || null
-  );
-}
-
 export function appointmentConflict(candidate) {
-  return findAppointmentConflict(candidate, appointmentsForStaffDay(candidate.date, candidate.staffName));
+  return findAppointmentConflict(candidate, currentAppointments());
 }
 
 export async function addAppointmentFromBooking(booking) {
   const normalized = normalizeBookingForSave(booking);
+  if (!normalized.time || !normalized.staffName) throw new Error("Choose a staff member and time.");
   const appointment = createAppointmentFromBooking(normalized);
-  if (!appointment.date || !appointment.staffName) return null;
-  const clash = appointmentConflict({ ...appointment, ignoreId: booking.appointmentId || "" });
-  if (clash) {
-    const when = clash.time || formatHourBookingLabel(clash.hour, clash.minute);
-    const who = clash.customerName || "another client";
-    throw new Error(`${when} overlaps ${who}. Pick another time.`);
+  if (!appointment.services.length) throw new Error("Choose at least one service.");
+  const { listBlockedTimes } = await import("/src/data/blockedTimes.js");
+  const target = shop;
+  requireLoadedShop(target?.id);
+  const rows = target?.rows ?? readLocalAppointments();
+  const editId = booking.appointmentId;
+  const index = editId ? rows.findIndex((row) => row.id === editId) : -1;
+  if (editId && (index < 0 || rows[index].status?.toLowerCase() === "cancelled")) {
+    throw new Error("This appointment is no longer available. Reload the calendar.");
   }
-  if (!usingRemote) {
-    const rows = readLocalAppointments();
-    rows.push(appointment);
-    writeLocalAppointments(rows);
-    cache = rows;
-    return appointment;
-  }
-  const saved = await persistAppointment(appointment);
-  cache = [...(cache || []), saved];
+  const issue = availabilityIssue({ ...appointment, ignoreId: editId }, rows, listBlockedTimes());
+  if (issue === "Booked") throw new Error("That time overlaps another appointment.");
+  if (issue === "Blocked") throw new Error("That time is blocked.");
+  if (issue) throw new Error("Choose a time within this team member’s shift.");
+  const saved = target ? await persistAppointment(target.id, appointment, editId) : appointment;
+  if (index < 0) rows.push(saved);
+  else rows[index] = saved;
+  if (!target) writeLocalAppointments(rows);
   return saved;
 }
 
 globalThis.addEventListener?.("sessions:tenant-changed", () => {
-  staffByName.clear();
-  usingRemote = false;
-  businessId = "";
-  cache = null;
+  shop = null;
 });
 
 export function appointmentsSelfCheck() {
@@ -404,7 +358,7 @@ export function appointmentsSelfCheck() {
 }
 
 export function appointmentsForStaffDay(date, staffName) {
-  return (cache ?? readLocalAppointments())
-    .filter((row) => row.date === date && row.staffName === staffName)
+  return currentAppointments()
+    .filter((row) => row.date === date && row.staffName === staffName && row.status?.toLowerCase() !== "cancelled")
     .map(copyAppointment);
 }

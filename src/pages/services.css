@@ -130,8 +130,7 @@
 }
 
 @media (max-width: 768px) {
-  [data-sessions-add-service].sessions-surface-drawer.is-sessions-inner-page,
-  [data-sessions-add-service].sessions-surface-drawer.is-sessions-inner-page:not([hidden]):not(.is-closing) {
+  [data-sessions-add-service].sessions-surface-drawer.is-sessions-inner-page {
     top: var(--mobile-menu-height);
     right: 0;
     left: 0;
@@ -139,7 +138,6 @@
     width: 100%;
     height: calc(100dvh - var(--mobile-menu-height));
     background: var(--black-900);
-    transform: none;
   }
 
   [data-sessions-add-service-scrim].sessions-surface-scrim,

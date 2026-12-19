@@ -1,9 +1,7 @@
-import {
-  renderSessionsAppointmentActivityCard,
-  renderSessionsRecentSalesCard,
-  renderSessionsTopServicesCard,
-  renderSessionsUpcomingAppointmentsCard,
-} from "/ds/src/components/cards/index.js?v=navicon1";
+import { renderSessionsAppointmentActivityCard } from "/ds/src/components/cards/appointmentActivityCard.js";
+import { renderSessionsRecentSalesCard } from "/ds/src/components/cards/recentSalesCard.js";
+import { renderSessionsTopServicesCard } from "/ds/src/components/cards/topServicesCard.js";
+import { renderSessionsUpcomingAppointmentsCard } from "/ds/src/components/cards/upcomingAppointmentsCard.js";
 import { setupHomeScroll } from "/src/utils/homeScroll.js";
 import { SESSIONS_CHART_COLORS } from "/ds/src/components/patterns/chartColors.js";
 import {

@@ -80,7 +80,10 @@ export function mountClientsPage(root) {
   setupSessionsAddClient(root);
   bindAddClient(root);
   bindDeleteClient(root);
-  void loadShopClients().then(() => refreshClients(root));
+  void loadShopClients().then(() => refreshClients(root)).catch(() => {
+    root.querySelector(".clients-page")?.insertAdjacentHTML("afterbegin",
+      '<p role="alert">Couldn’t load clients. <a href="/clients">Try again</a></p>');
+  });
   const initialClientQuery = new URLSearchParams(location.search).get("q") || "";
   if (initialClientQuery) {
     clientQuery = initialClientQuery;
@@ -119,15 +122,24 @@ function bindAddClient(root) {
     event.preventDefault();
     const form = event.target;
     const client = clientFromForm(form);
-    if (!client.name) return;
+    if (!client.name || form.dataset.saving) return;
     const drawer = root.querySelector("[data-sessions-add-client]");
     const saveButton = drawer?.querySelector(
       ".sessions-add-client__actions .sessions-button--primary",
     );
+    form.dataset.saving = "true";
+    form.querySelector("[data-client-error]")?.remove();
     try {
       await appendClient(client);
-    } catch {
+    } catch (error) {
+      const note = document.createElement("p");
+      note.dataset.clientError = "";
+      note.setAttribute("role", "alert");
+      note.textContent = error.message || "Couldn’t save the client.";
+      form.prepend(note);
       return;
+    } finally {
+      delete form.dataset.saving;
     }
     if (saveButton instanceof HTMLButtonElement) await acknowledgeSave(saveButton);
     form.reset();
@@ -195,7 +207,9 @@ function bindDeleteClient(root) {
     if (!pendingName) return;
     try {
       await removeClient(pendingName);
-    } catch {
+    } catch (error) {
+      const note = dialog()?.querySelector(".sessions-modal__body");
+      if (note) note.textContent = error.message || "Couldn’t delete the client.";
       return;
     }
     refreshClients(root);
@@ -211,6 +225,8 @@ function bindDeleteClient(root) {
     if (action) {
       pendingName = root.querySelector("[data-sessions-client-profile] .sessions-client-card__name")?.textContent.trim() || "";
       const modal = dialog();
+      const note = modal?.querySelector(".sessions-modal__body");
+      if (note) note.textContent = "Are you sure? This action cannot be undone.";
       if (pendingName && modal) modal.hidden = false;
       return;
     }

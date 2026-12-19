@@ -238,6 +238,25 @@ export async function shopRequest(path, options) {
   return rest(path, options);
 }
 
+// PostgREST caps a response at 1,000 rows. Call with a stable order ending
+// in the primary key so a busy calendar doesn't lose its newest bookings.
+export async function shopRows(path) {
+  const rows = [];
+  const limit = 1000;
+  while (true) {
+    const page = await rest(`${path}&limit=${limit}&offset=${rows.length}`);
+    if (!Array.isArray(page)) throw new Error("Could not load shop records.");
+    rows.push(...page);
+    if (page.length < limit) return rows;
+  }
+}
+
+export function requireLoadedShop(id) {
+  if (loadAuthSession() ? !id || id !== activeTenantId() : !!id) {
+    throw new Error("Reload your shop before saving changes.");
+  }
+}
+
 async function rest(path, { method = "GET", body, prefer } = {}) {
   const session = await freshSession();
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {

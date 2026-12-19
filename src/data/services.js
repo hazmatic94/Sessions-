@@ -1,6 +1,6 @@
 import { capitalizeLeading } from "/src/utils/nameCase.js";
-import { currentBusiness, loadAuthSession, shopRequest } from "/src/data/supabaseAuth.js";
-import { localMockHost, tenantLocalKey } from "/src/data/tenantScope.js";
+import { currentBusiness, loadAuthSession, requireLoadedShop, shopRequest, shopRows } from "/src/data/supabaseAuth.js";
+import { tenantLocalKey } from "/src/data/tenantScope.js";
 
 const SERVICES_KEY = "sessions.services";
 
@@ -65,7 +65,9 @@ function namedService(service) {
 
 function readLocalServices() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(tenantLocalKey(SERVICES_KEY)) || "[]");
+    const raw = localStorage.getItem(tenantLocalKey(SERVICES_KEY));
+    if (raw == null) return null;
+    const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed.filter((item) => item && String(item.name || "").trim()).map(namedService);
   } catch {
@@ -77,7 +79,7 @@ function writeLocalServices(services) {
   try {
     localStorage.setItem(tenantLocalKey(SERVICES_KEY), JSON.stringify(services));
   } catch {
-    // ponytail: storage can be blocked
+    throw new Error("Couldn’t save services on this device.");
   }
 }
 
@@ -112,68 +114,59 @@ function toServiceRow(service) {
 }
 
 export function listStoredServices() {
-  const rows = cache ?? readLocalServices();
+  const rows = cache ?? (loadAuthSession() ? [] : readLocalServices() ?? demoServices());
   return rows.map((row) => ({ ...row }));
 }
 
 export function listServicesForBooking() {
-  const stored = listStoredServices();
-  if (stored.length || usingRemote) return stored;
-  if (loadAuthSession()) return [];
-  return [...DEFAULT_SERVICES];
-}
-
-function catalogBeforeAppend() {
-  return listServicesForBooking();
+  return listStoredServices();
 }
 
 export async function loadShopServices() {
-  if (localMockHost() || !loadAuthSession()) {
-    usingRemote = false;
-    businessId = "";
-    const stored = localMockHost() ? [] : readLocalServices();
-    cache = stored.length ? stored : demoServices();
+  usingRemote = false;
+  businessId = "";
+  cache = null;
+  if (!loadAuthSession()) {
+    cache = readLocalServices() ?? demoServices();
     return listStoredServices();
   }
   const business = await currentBusiness();
-  if (!business?.id) {
-    usingRemote = false;
-    businessId = "";
-    cache = readLocalServices();
-    return listStoredServices();
-  }
+  if (!business?.id) throw new Error("No shop found for services.");
+  const rows = await shopRows(
+    `services?select=id,name,description,duration_minutes,price_type,price_cents&business_id=eq.${business.id}&order=created_at.asc,id.asc`,
+  );
+  requireLoadedShop(business.id);
   usingRemote = true;
   businessId = business.id;
-  const rows = await shopRequest(
-    `services?select=id,name,description,duration_minutes,price_type,price_cents&business_id=eq.${business.id}&order=created_at.asc`,
-  );
-  cache = (Array.isArray(rows) ? rows : []).map(fromServiceRow);
+  cache = rows.map(fromServiceRow);
   return listStoredServices();
 }
 
 export async function saveServices(services) {
+  requireLoadedShop(businessId);
   const next = (services || []).map(namedService).filter((item) => item.name);
   if (!usingRemote) {
-    writeLocalServices(next);
-    cache = next.map((row) => ({ ...row }));
+    const rows = next.map((row) => ({ ...row, id: row.id || globalThis.crypto.randomUUID() }));
+    writeLocalServices(rows);
+    cache = rows;
     globalThis.dispatchEvent?.(new CustomEvent("sessions:services-updated"));
     return listStoredServices();
   }
-  const previousIds = new Set((cache || []).map((row) => row.id).filter(Boolean));
+  const previous = new Map(cache.map((row) => [row.id, row]));
   const kept = new Set();
   const saved = [];
   for (const service of next) {
     const body = toServiceRow(service);
     if (service.id) {
-      await shopRequest(`services?id=eq.${service.id}`, { method: "PATCH", body });
-      saved.push({
-        id: service.id,
-        name: body.name,
-        description: body.description,
-        duration: service.duration,
-        priceType: body.price_type,
-        price: (body.price_cents / 100).toFixed(2),
-      });
+      const original = previous.get(service.id);
+      if (!original) throw new Error("Service not found. Reload your services.");
+      if (JSON.stringify(body) === JSON.stringify(toServiceRow(original))) {
+        saved.push(original);
+      } else {
+        const updated = await shopRequest(`services?id=eq.${service.id}&business_id=eq.${businessId}`, { method: "PATCH", body });
+        if (!updated?.length) throw new Error("Service no longer available. Reload your services.");
+        saved.push(fromServiceRow(updated[0]));
+      }
       kept.add(service.id);
     } else {
       const created = await shopRequest("services", {
@@ -184,8 +177,10 @@ export async function saveServices(services) {
       saved.push(fromServiceRow(row));
     }
   }
-  for (const id of previousIds) {
-    if (!kept.has(id)) await shopRequest(`services?id=eq.${id}`, { method: "DELETE" });
+  for (const id of previous.keys()) {
+    if (kept.has(id)) continue;
+    const deleted = await shopRequest(`services?id=eq.${id}&business_id=eq.${businessId}`, { method: "DELETE" });
+    if (!deleted?.length) throw new Error("Service no longer available. Reload your services.");
   }
   cache = saved;
   globalThis.dispatchEvent?.(new CustomEvent("sessions:services-updated"));
@@ -193,7 +188,7 @@ export async function saveServices(services) {
 }
 
 export async function appendService(service) {
-  return saveServices([...catalogBeforeAppend(), service]);
+  return saveServices([...listServicesForBooking(), service]);
 }
 
 globalThis.addEventListener?.("sessions:tenant-changed", () => {

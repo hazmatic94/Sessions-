@@ -12,7 +12,8 @@ import {
 } from "/ds/src/components/patterns/navigator.js";
 import { renderSessionsMenuPanel } from "/ds/src/components/menu/index.js";
 import { escapeHtml } from "/ds/src/utils.js";
-import { appointmentConflict } from "/src/data/appointments.js";
+import { appointmentsForStaffDay } from "/src/data/appointments.js";
+import { availabilityIssue, fitsShift, shiftBounds } from "/src/data/availability.js";
 import { blockedTimesForStaffDay } from "/src/data/blockedTimes.js";
 import { durationMinutes, totalServicePrice } from "/src/data/services.js";
 import { listTeam } from "/src/data/team.js";
@@ -28,11 +29,19 @@ export function bookingStaff() {
 const STAFF_CHECK_SVG =
   '<svg class="calendar-booking-time__staff-check" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5 8 13.5 15 6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-export const bookingTimeSlots = Array.from({ length: 9 * 4 }, (_, index) => {
-  const hour = 9 + Math.floor(index / 4);
-  const minute = (index % 4) * 15;
-  return { hour, minute, label: formatHourBookingLabel(hour, minute) };
-});
+export function bookingTimeSlots(booking) {
+  const bounds = shiftBounds(booking.staffName, booking.date);
+  if (!bounds) return [];
+  const duration = pendingDurationMinutes(booking);
+  const slots = [];
+  for (let start = Math.ceil(bounds.start / 15) * 15; start < bounds.end; start += 15) {
+    if (!fitsShift(bounds, start, duration)) continue;
+    const hour = Math.floor(start / 60);
+    const minute = start % 60;
+    slots.push({ hour, minute, label: formatHourBookingLabel(hour, minute) });
+  }
+  return slots;
+}
 
 function bookingServices(booking) {
   if (Array.isArray(booking.services) && booking.services.length) return booking.services;
@@ -47,25 +56,15 @@ function pendingDurationMinutes(booking) {
 export function slotClashLabel(booking, slot) {
   const staffName = booking.staffName || bookingStaff()[0]?.name || "";
   const date = booking.date || "";
-  if (!date || !staffName || slot?.hour == null) return "";
-  const duration = pendingDurationMinutes(booking);
-  const appointment = appointmentConflict({
+  if (slot?.hour == null || slot.hour === "") return "";
+  return availabilityIssue({
     date,
     staffName,
-    hour: slot.hour,
-    minute: slot.minute,
-    durationMinutes: duration,
+    hour: Number(slot.hour),
+    minute: Number(slot.minute),
+    durationMinutes: pendingDurationMinutes(booking),
     ignoreId: booking.appointmentId || "",
-  });
-  if (appointment) return "Booked";
-  const start = slot.hour * 60 + slot.minute;
-  const end = start + duration;
-  const blocked = blockedTimesForStaffDay(date, staffName).some((block) => {
-    const blockStart = block.hour * 60 + block.minute;
-    const blockEnd = blockStart + Math.max(1, Number(block.durationMinutes) || 15);
-    return start < blockEnd && end > blockStart;
-  });
-  return blocked ? "Blocked" : "";
+  }, appointmentsForStaffDay(date, staffName), blockedTimesForStaffDay(date, staffName));
 }
 
 function staffMember(name) {
@@ -91,12 +90,12 @@ function renderStaffMenuOptions(selectedName) {
     .join("");
 }
 
-function dateStrip(centerValue) {
+function dateStrip(centerValue, booking) {
   return Array.from({ length: 7 }, (_, index) => {
     const value = addNavigatorDays(centerValue, index);
     const date = parseNavigatorDate(value);
     const weekday = date.toLocaleDateString("en-US", { weekday: "short" });
-    const closed = date.getDay() === 0;
+    const closed = !bookingTimeSlots({ ...booking, date: value }).length;
     const selected = value === centerValue;
     return { value, day: date.getDate(), weekday, closed, selected };
   });
@@ -122,16 +121,22 @@ export function paintBookingTimePanel(root, booking = {}) {
 
   const staffName = booking.staffName || bookingStaff()[0]?.name || "";
   const person = staffMember(staffName);
+  if (!person) {
+    host.textContent = "Add a team member before making an appointment.";
+    return;
+  }
   const dateValue = booking.date || toNavigatorDateValue(new Date());
+  booking = { ...booking, staffName, date: dateValue };
   const month = parseNavigatorDate(dateValue).toLocaleDateString("en-US", { month: "long" });
-  const chosen = bookingTimeSlots.find((slot) => slot.label === (booking.time || ""));
-  const chosenClash = chosen ? slotClashLabel(booking, chosen) : "";
+  const slots = bookingTimeSlots(booking);
+  const chosen = slots.find((slot) => slot.label === booking.time);
+  const chosenClash = chosen ? slotClashLabel(booking, chosen) : booking.time ? "Outside shift" : "";
   const selectedTime = chosen && !chosenClash ? chosen.label : "";
   const price = totalServicePrice(bookingServices(booking)) || "A$ 0";
   const avatar = staffAvatar(person);
   const staffMenu = `<div class="calendar-booking-time__staff-menu" data-calendar-time-staff-menu><button type="button" class="calendar-booking-time__staff" data-calendar-time-staff-trigger aria-haspopup="listbox" aria-expanded="false" title="${escapeHtml(person.name)}">${avatar}<span class="calendar-booking-time__staff-name">${escapeHtml(person.name)}</span><img src="/assets/IconChevronDown.svg" width="20" height="20" alt="" /></button><div class="calendar-booking-time__staff-panel" data-calendar-time-staff-panel role="listbox" hidden>${renderSessionsMenuPanel({ children: renderStaffMenuOptions(staffName), className: "calendar-booking-time__staff-panel-inner" })}</div></div>`;
 
-  const days = dateStrip(dateValue)
+  const days = dateStrip(dateValue, booking)
     .map((day) => {
       const classes = [
         "calendar-booking-time__day",
@@ -145,8 +150,8 @@ export function paintBookingTimePanel(root, booking = {}) {
     .join("");
 
   const timeOptions = [
-    `<option value="" disabled${selectedTime ? "" : " selected"}>Select a time</option>`,
-    ...bookingTimeSlots.map((slot) => {
+    `<option value="" disabled${selectedTime ? "" : " selected"}>${slots.length ? "Select a time" : "No shift available for this service"}</option>`,
+    ...slots.map((slot) => {
       const clash = slotClashLabel(booking, slot);
       const selected = !clash && selectedTime === slot.label ? " selected" : "";
       const label = clash ? `${slot.label} · ${clash}` : slot.label;
@@ -184,7 +189,10 @@ export function paintBookingTimePanel(root, booking = {}) {
 
 export function shiftBookingMonth(dateValue, delta) {
   const date = parseNavigatorDate(dateValue);
-  date.setMonth(date.getMonth() + delta);
+  const day = date.getDate();
+  date.setMonth(date.getMonth() + Number(delta), 1);
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  date.setDate(Math.min(day, lastDay));
   return toNavigatorDateValue(date);
 }
 

@@ -1,11 +1,9 @@
-import {
-  renderSessionsChartGrid,
-  renderSessionsLegendItem,
-  renderSessionsMetricRow,
-  renderSessionsMetricValue,
-  renderSessionsPageHeader,
-  SESSIONS_CHART_COLORS,
-} from "../patterns/index.js";
+import { renderSessionsChartGrid } from "../patterns/chartGrid.js";
+import { renderSessionsLegendItem } from "../patterns/legendItem.js";
+import { renderSessionsMetricRow } from "../patterns/metricRow.js";
+import { renderSessionsMetricValue } from "../patterns/metricValue.js";
+import { renderSessionsPageHeader } from "../patterns/pageHeader.js";
+import { SESSIONS_CHART_COLORS } from "../patterns/chartColors.js";
 import { isChartEmpty, resolveEmptyChart } from "./cardChartState.js";
 
 const UPCOMING_APPOINTMENTS_EMPTY_METRICS = [

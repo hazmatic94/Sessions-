@@ -52,7 +52,8 @@ export function renderSessionsAddServiceDrawer() {
     className: "sessions-surface-close",
   }).replace("<button ", '<button data-sessions-add-service-close ');
 
-  return `<div class="sessions-surface-scrim" data-sessions-add-service-scrim hidden></div><div class="sessions-surface-drawer is-sessions-inner-page" data-sessions-add-service role="dialog" aria-label="Service details" hidden>${close}${renderSessionsSurface({ children: renderSessionsAddServiceSurfaceContent() })}</div>`;
+  const children = renderSessionsAddServiceSurfaceContent({ showNav: true, navClassName: "sessions-add-client__nav" });
+  return `<div class="sessions-surface-scrim" data-sessions-add-service-scrim hidden></div><div class="sessions-surface-drawer is-sessions-inner-page" data-sessions-add-service role="dialog" aria-label="Service details" hidden>${close}${renderSessionsSurface({ children })}</div>`;
 }
 
 function renderAddServiceForm({ idPrefix, formId, formAttribute, cancel, save }) {

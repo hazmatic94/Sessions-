@@ -1045,11 +1045,7 @@
   .team-shift-edit__nav {
     display: flex;
     align-items: center;
-    margin-bottom: var(--spacing-24);
-  }
-
-  .team-shift-edit__nav .sessions-client-edit__back {
-    margin-inline-start: calc((var(--button-padding-inline) + var(--border-width-default)) * -1);
+    margin-bottom: var(--sessions-step-nav-gap);
   }
 
   .team-shift-edit .sessions-modal > .sessions-close {
@@ -1384,7 +1380,7 @@
 @media (max-width: 768px) {
   .sessions-team-profile__meta,
   .sessions-team-profile__schedule {
-    margin-inline: var(--spacing-24);
+    margin-inline: var(--form-pad);
   }
 }
 
@@ -1438,15 +1434,13 @@
 }
 
 @media (max-width: 768px) {
-  [data-sessions-add-team].sessions-surface-drawer.is-sessions-inner-page,
-  [data-sessions-add-team].sessions-surface-drawer.is-sessions-inner-page:not([hidden]):not(.is-closing) {
+  [data-sessions-add-team].sessions-surface-drawer.is-sessions-inner-page {
     top: var(--mobile-menu-height);
     left: 0;
     gap: 0;
     width: 100%;
     height: calc(100dvh - var(--mobile-menu-height));
     background: var(--black-900);
-    transform: none;
   }
 
   [data-sessions-add-team] > .sessions-surface-close,

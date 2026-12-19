@@ -48,11 +48,12 @@ import {
   renderCalendarAppointmentHoverHost,
   renderCalendarAppointmentsLayer,
   setupCalendarAppointmentHovers,
-} from "/src/pages/calendarAppointments.js";
+} from "/src/pages/calendarAppointments.js?v=calfast5";
 import { bindCalendarBlockedTime, renderBlockedTimesLayer, renderCalendarBlockEditor } from "/src/pages/calendarBlockedTime.js?v=booking1";
 import { tenantLocalKey } from "/src/data/tenantScope.js";
 import { loadAuthSession } from "/src/data/supabaseAuth.js";
-import { clientColor, memberColor, outsideQuarters, SHIFT_TEAM, shiftLabel, shiftOn, tintMemberAvatar } from "/src/pages/shiftStore.js";
+import { memberColor, SHIFT_TEAM, shiftLabel, shiftOn, tintMemberAvatar } from "/src/pages/shiftStore.js";
+import { boundsForShift, fitsShift } from "/src/data/availability.js";
 
 function calendarStaff() {
   const team = listTeam();
@@ -65,18 +66,9 @@ const navOptions = {
   ariaLabel: "Sessions home",
 };
 
-const OPEN_FROM_HOUR = 9;
-const OPEN_UNTIL_HOUR = 18;
-const CLOSED_QUARTERS = [0, 15, 30, 45];
-
 function outsideMinutesForHour(block, hour) {
-  const shopOpen = hour >= OPEN_FROM_HOUR && hour < OPEN_UNTIL_HOUR;
-  if (!block || block.kind === "empty") return shopOpen ? [] : CLOSED_QUARTERS;
-  if (block.kind === "time-off" && block.start != null && block.end != null) {
-    return shopOpen ? outsideQuarters(block, hour) : CLOSED_QUARTERS;
-  }
-  if (block.kind === "time-off" || block.kind === "closed") return CLOSED_QUARTERS;
-  return outsideQuarters(block, hour);
+  const bounds = boundsForShift(block);
+  return [0, 15, 30, 45].filter((minute) => !fitsShift(bounds, hour * 60 + minute, 15));
 }
 
 function renderTimeOffLayer(shifts) {
@@ -696,13 +688,13 @@ function renderDayAppointmentRows(appointments, staffName) {
     .map((appointment) => {
       const walkIn =
         appointment.walkIn ?? /walk[\s-]?in/i.test(String(appointment.customerName || ""));
-      const color = walkIn ? memberColor(staffName) : clientColor(appointment.customerName);
+      const color = memberColor(staffName);
       const time = formatHourBookingLabel(appointment.hour, appointment.minute);
       const name = walkIn ? "Walk-In" : appointment.customerName || "Appointment";
-      return `<div class="calendar-day-appointment" style="--member-color: ${color}"><span class="calendar-day-appointment__time">${escapeHtml(time)}</span><span class="calendar-day-appointment__name">${escapeHtml(name)}</span></div>`;
+      return `<button type="button" class="calendar-day-appointment" data-calendar-appointment="${escapeHtml(appointment.id)}" style="--member-color: ${color}"><span class="calendar-day-appointment__time">${escapeHtml(time)}</span><span class="calendar-day-appointment__name">${escapeHtml(name)}</span></button>`;
     })
     .join("");
-  const more = extra > 0 ? `<div class="calendar-day-appointment calendar-day-appointment--more">+${extra} more</div>` : "";
+  const more = extra > 0 ? `<button type="button" class="calendar-day-appointment calendar-day-appointment--more" data-calendar-day-more>+${extra} more</button>` : "";
   return `<div class="calendar-day-appointments">${rows}${more}</div>`;
 }
 
@@ -761,6 +753,8 @@ function bindNavigatorChevrons(root) {
     if (event.target.closest(".sessions-calendar-header-row__today")) {
       event.preventDefault();
       setCalendarDate(root, toNavigatorDateValue(new Date()));
+      root.querySelector('[data-sessions-calendar-view-option="day"]')?.click();
+      scrollCalendarToNow(root);
       return;
     }
     if (event.target.closest("[data-sessions-calendar-view-reset]")) {
@@ -948,6 +942,32 @@ function bindCalendarLayout(root) {
         x: event.clientX,
         y: event.clientY,
       });
+      return;
+    }
+    const dayAppointment = event.target.closest(".calendar-day-appointment[data-calendar-appointment]");
+    if (dayAppointment?.dataset.calendarAppointment) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeDayMenu(root);
+      closeStaffMenu(root);
+      root.dispatchEvent(
+        new CustomEvent("sessions:appointment-checkout", {
+          bubbles: true,
+          detail: { appointmentId: dayAppointment.dataset.calendarAppointment },
+        }),
+      );
+      return;
+    }
+    const dayMore = event.target.closest("[data-calendar-day-more]");
+    if (dayMore) {
+      event.preventDefault();
+      event.stopPropagation();
+      const date = dayMore.closest("[data-sessions-staff-day]")?.dataset.sessionsStaffDay;
+      if (date) {
+        closeDayMenu(root);
+        closeStaffMenu(root);
+        openCalendarDay(root, date);
+      }
       return;
     }
     const headerDay = event.target.closest("[data-sessions-calendar-day]");
