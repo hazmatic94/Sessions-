@@ -15,7 +15,7 @@ import {
   setupSessionsClientProfiles,
 } from "/ds/src/components/patterns/clientProfile.js?v=slide1";
 import { renderSessionsModal } from "/ds/src/components/modal/modal.js";
-import { renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
+import { renderLoadingSkeleton, renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
 import { refreshMobileSheetMenus, setupMobileSheetMenus } from "/src/components/mobileSheet.js";
 import {
@@ -26,7 +26,7 @@ import {
   removeClient,
 } from "/src/data/clients.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
-import { acknowledgeSave } from "/src/utils/acknowledgeSave.js";
+import { showToast } from "/src/components/toast.js";
 
 const navOptions = {
   href: "/",
@@ -42,7 +42,11 @@ function renderClientsHeader() {
   });
 }
 
-export function renderClientsPage() {
+function renderClientsContent() {
+  return `<div class="clients-page list-page">${renderClientsHeader()}${renderSessionsFilterBar()}${CLIENTS.length ? renderSessionsClientList({ rows: CLIENTS }) : renderClientsEmpty()}<p class="clients-results">${CLIENTS.length ? `Viewing 1 – ${CLIENTS.length} of ${CLIENTS.length} results` : "Viewing 0 results"}</p></div>`;
+}
+
+export function renderClientsPage({ loading = false } = {}) {
   return `
     <div class="home-shell">
       <div id="mobile-nav" class="home-shell__mobile"></div>
@@ -50,9 +54,7 @@ export function renderClientsPage() {
       <div class="home-shell__body">
         <div class="home-shell__rail" id="rail"></div>
         <main class="home-shell__main">
-          ${renderPageWrapper({
-            content: `<div class="clients-page list-page">${renderClientsHeader()}${renderSessionsFilterBar()}${CLIENTS.length ? renderSessionsClientList({ rows: CLIENTS }) : renderClientsEmpty()}<p class="clients-results">${CLIENTS.length ? `Viewing 1 – ${CLIENTS.length} of ${CLIENTS.length} results` : "Viewing 0 results"}</p></div>`,
-          })}
+          ${renderPageWrapper({ content: loading ? renderLoadingSkeleton("clients") : renderClientsContent() })}
         </main>
       </div>
       ${renderSessionsFooter()}
@@ -63,8 +65,8 @@ export function renderClientsPage() {
   `;
 }
 
-export function mountClientsPage(root) {
-  root.innerHTML = renderClientsPage();
+export async function mountClientsPage(root) {
+  root.innerHTML = renderClientsPage({ loading: true });
   root.querySelector("#top-nav").innerHTML = renderTopNav(navOptions);
   setupSessionsProfileMenu(root);
   root.querySelector("#rail").innerHTML = renderSessionsLeftRail({
@@ -73,6 +75,14 @@ export function mountClientsPage(root) {
   root.querySelector("#mobile-nav").innerHTML = renderMobileMenu(navOptions);
   bindMobileMenu(root);
   linkPrimaryNav(root, { selected: "Clients" });
+  const wrapper = root.querySelector(".page-wrapper");
+  try {
+    await loadShopClients();
+  } catch {
+    wrapper.innerHTML = '<p role="alert">Couldn’t load clients. <a href="/clients">Try again</a></p>';
+    return;
+  }
+  wrapper.innerHTML = renderClientsContent();
   setupSessionsFilterBars(root);
   setupSessionsClientProfiles(root, { clients: CLIENTS });
   setupMobileSheetMenus(root);
@@ -80,10 +90,6 @@ export function mountClientsPage(root) {
   setupSessionsAddClient(root);
   bindAddClient(root);
   bindDeleteClient(root);
-  void loadShopClients().then(() => refreshClients(root)).catch(() => {
-    root.querySelector(".clients-page")?.insertAdjacentHTML("afterbegin",
-      '<p role="alert">Couldn’t load clients. <a href="/clients">Try again</a></p>');
-  });
   const initialClientQuery = new URLSearchParams(location.search).get("q") || "";
   if (initialClientQuery) {
     clientQuery = initialClientQuery;
@@ -124,9 +130,6 @@ function bindAddClient(root) {
     const client = clientFromForm(form);
     if (!client.name || form.dataset.saving) return;
     const drawer = root.querySelector("[data-sessions-add-client]");
-    const saveButton = drawer?.querySelector(
-      ".sessions-add-client__actions .sessions-button--primary",
-    );
     form.dataset.saving = "true";
     form.querySelector("[data-client-error]")?.remove();
     try {
@@ -141,7 +144,7 @@ function bindAddClient(root) {
     } finally {
       delete form.dataset.saving;
     }
-    if (saveButton instanceof HTMLButtonElement) await acknowledgeSave(saveButton);
+    showToast("Client added");
     form.reset();
     refreshClients(root);
     const scrim = root.querySelector("[data-sessions-add-client-scrim]");
@@ -215,9 +218,9 @@ function bindDeleteClient(root) {
     refreshClients(root);
     const profile = root.querySelector("[data-sessions-client-profile]");
     const scrim = root.querySelector("[data-sessions-client-profile-scrim]");
-    if (profile) profile.hidden = true;
-    if (scrim) scrim.hidden = true;
     closeDelete();
+    showToast("Client deleted");
+    await setSessionsSurfaceDrawerOpen({ drawer: profile, scrim, open: false });
   };
 
   root.addEventListener("click", (event) => {

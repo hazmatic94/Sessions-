@@ -5,11 +5,13 @@ import { renderSessionsClientForm, syncSessionsAddClientScrollCues } from "/ds/s
 import { sessionsAsset } from "/ds/src/assetBase.js";
 import { renderSessionsPageHeader } from "/ds/src/components/patterns/pageHeader.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
-import { appendTeamMember, updateTeamMember } from "/src/data/team.js";
+import { appendTeamMember, memberColorValue, updateTeamMember } from "/src/data/team.js";
 import {
   formatShiftWeekTotal,
+  loadShiftWeek,
+  MEMBER_COLOR_OPTIONS,
   memberColor,
-  memberWeekDays,
+  memberWeekRanges,
   memberWeekMinutes,
   tintMemberAvatar,
 } from "/src/pages/shiftStore.js";
@@ -39,26 +41,50 @@ function teamRoleLabel(role = "") {
   return role === "Workspace Owner" ? "Workspace Owner" : "No Access";
 }
 
+function renderCalendarColour(member) {
+  const colour = memberColorValue(member.color) || memberColor(member.name);
+  const options = MEMBER_COLOR_OPTIONS.some(({ value }) => value === colour)
+    ? MEMBER_COLOR_OPTIONS
+    : [{ name: "Custom", value: colour }, ...MEMBER_COLOR_OPTIONS];
+
+  return `<div class="sessions-team-profile__fact">
+    <dt><label for="team-calendar-colour">Calendar colour</label></dt>
+    <dd>
+      <div class="sessions-input sessions-team-profile__colour-select">
+        <div class="sessions-input__control" style="--sessions-team-colour: ${colour}">
+          <select class="sessions-input__field" id="team-calendar-colour" data-team-colour>
+            ${options.map(({ name, value }) => `<option value="${value}"${colour === value ? " selected" : ""}>${name}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <span role="alert" data-team-colour-error hidden></span>
+    </dd>
+  </div>`;
+}
+
 function renderTeamProfileMeta(member) {
   const role = teamRoleLabel(member.role);
   const hint = ROLE_HINTS[role];
-  const colour = member.color || memberColor(member.name);
 
-  return `<dl class="sessions-client-profile__list sessions-team-profile__meta"><div class="sessions-team-profile__fact"><dt>Phone</dt><dd>${escapeHtml(member.phone || "—")}</dd></div><div class="sessions-team-profile__fact"><dt>Permission</dt><dd><span class="sessions-team-profile__role">${escapeHtml(role)}</span>${hint ? `<span class="sessions-team-profile__hint">${escapeHtml(hint)}</span>` : ""}</dd></div><div class="sessions-team-profile__fact sessions-team-profile__fact--colour"><dt>Calendar colour</dt><dd><span class="sessions-team-profile__colour" style="--sessions-team-colour: ${escapeHtml(colour)}" role="img" aria-label="Calendar colour"></span></dd></div></dl>`;
+  return `<dl class="sessions-client-profile__list sessions-team-profile__meta">
+    <div class="sessions-team-profile__fact"><dt>Phone</dt><dd>${escapeHtml(member.phone || "—")}</dd></div>
+    <div class="sessions-team-profile__fact"><dt>Permission</dt><dd><span class="sessions-team-profile__role">${escapeHtml(role)}</span>${hint ? `<span class="sessions-team-profile__hint">${escapeHtml(hint)}</span>` : ""}</dd></div>
+    ${renderCalendarColour(member)}
+  </dl>`;
 }
 
 function renderTeamProfileSchedule(member) {
-  const days = memberWeekDays(member.name);
-  const total = formatShiftWeekTotal(memberWeekMinutes(member.name));
-  const rows = days
-    .map(
-      (row) =>
-        `<li class="sessions-team-profile__day"><span class="sessions-team-profile__day-name">${escapeHtml(row.day)}</span><span class="sessions-team-profile__day-hours">${escapeHtml(row.label)}</span></li>`,
-    )
+  const week = loadShiftWeek();
+  const total = formatShiftWeekTotal(memberWeekMinutes(member.name, week));
+  const rows = memberWeekRanges(member.name, week)
+    .map(({ start, end, label }) => {
+      const days = start === end ? start : `${start}–${end}`;
+      return `<li class="sessions-team-profile__day"><span class="sessions-team-profile__day-name">${escapeHtml(days)}</span><span class="sessions-team-profile__day-hours">${escapeHtml(label)}</span></li>`;
+    })
     .join("");
   const viewShifts = renderSecondaryButton({ label: "View shifts", fullWidth: true }).replace(
     "<button ",
-    '<button type="button" data-sessions-team-profile-shifts ',
+    '<button data-sessions-team-profile-shifts ',
   );
 
   return `<section class="sessions-client-profile__list sessions-team-profile__schedule" aria-labelledby="sessions-team-profile-schedule-title"><div class="sessions-team-profile__schedule-head"><h2 class="sessions-team-profile__schedule-title" id="sessions-team-profile-schedule-title">This week</h2><p class="sessions-team-profile__schedule-total">${escapeHtml(total)} scheduled</p></div><ul class="sessions-team-profile__days">${rows}</ul><div class="sessions-team-profile__schedule-action">${viewShifts}</div></section>`;
@@ -355,7 +381,7 @@ function releasePhotoPreview(container) {
   if (url) URL.revokeObjectURL(url);
 }
 
-export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded } = {}) {
+export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded, onColorUpdated } = {}) {
   if (root.dataset.teamMemberProfilesBound === "true") return;
   root.dataset.teamMemberProfilesBound = "true";
   setupSessionsAvatarEdits(root);
@@ -519,6 +545,39 @@ export function setupTeamMemberProfiles(root, { members = [], onUpdated, onAdded
   root.addEventListener("input", (event) => {
     if (event.target?.id !== "add-team-first-name") return;
     paintAddTeamInitial(root, event.target.value);
+  });
+
+  root.addEventListener("change", async (event) => {
+    const select = event.target.closest("[data-team-colour]");
+    const previous = currentMember;
+    if (!select || select.disabled || !previous) return;
+    const original = memberColor(previous.name);
+    if (select.value === original) return;
+    const error = root.querySelector("[data-team-colour-error]");
+    error.hidden = true;
+    select.disabled = true;
+    select.parentElement.style.setProperty("--sessions-team-colour", select.value);
+    let saved;
+    try {
+      saved = await updateTeamMember({ color: select.value }, previous);
+    } catch (reason) {
+      select.value = original;
+      select.parentElement.style.setProperty("--sessions-team-colour", original);
+      error.textContent = reason.message || "Could not save the calendar colour. Try again.";
+      error.hidden = false;
+      return;
+    } finally {
+      select.disabled = false;
+    }
+    onColorUpdated?.(saved);
+    if (currentMember !== previous) return;
+    currentMember = saved;
+    tintProfileAvatars();
+    const active = root.querySelector("[data-team-colour]");
+    if (active) {
+      active.value = memberColor(saved.name);
+      active.parentElement.style.setProperty("--sessions-team-colour", active.value);
+    }
   });
 
   root.addEventListener("submit", async (event) => {

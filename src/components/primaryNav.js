@@ -1,4 +1,5 @@
 import { setupGlobalSearch } from "/src/components/globalSearch.js";
+import { setupToast } from "/src/components/toast.js";
 import { loadAccount } from "/src/data/account.js";
 import { clearAuthSession, loadAuthSession } from "/src/data/supabaseAuth.js";
 import { mountShopSwitcher } from "/src/components/shopSwitcher.js";
@@ -69,6 +70,7 @@ function paintSignedInAccount(root) {
 }
 
 export function linkPrimaryNav(root, { selected } = {}) {
+  setupToast(root);
   bindLogout(root);
   setupGlobalSearch(root);
   // Dismiss the frontmost navigation panel before a drawer underneath handles Escape.

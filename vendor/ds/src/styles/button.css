@@ -34,6 +34,7 @@
 }
 
 .sessions-button--icon-only {
+  --button-press-scale: var(--icon-press-scale);
   width: var(--button-icon-only-width);
   min-width: var(--button-icon-only-width);
   padding-inline: 0;
@@ -58,7 +59,8 @@
   color: var(--button-primary-text);
   transition:
     background-color var(--button-primary-hover-duration) var(--button-primary-hover-ease),
-    border-color var(--button-primary-hover-duration) var(--button-primary-hover-ease);
+    border-color var(--button-primary-hover-duration) var(--button-primary-hover-ease),
+    var(--press-transition);
 }
 
 .sessions-button--primary:hover:not(:disabled):not(.is-loading) {
@@ -69,7 +71,6 @@
 .sessions-button--primary:active:not(:disabled):not(.is-loading) {
   background: var(--button-primary-bg-active);
   border-color: var(--button-primary-border);
-  transition-duration: 100ms;
 }
 
 .sessions-button--secondary {
@@ -78,7 +79,8 @@
   color: var(--button-secondary-text);
   transition:
     background-color var(--button-secondary-hover-duration) var(--button-secondary-hover-ease),
-    border-color var(--button-secondary-hover-duration) var(--button-secondary-hover-ease);
+    border-color var(--button-secondary-hover-duration) var(--button-secondary-hover-ease),
+    var(--press-transition);
 }
 
 .sessions-button--secondary:hover:not(:disabled):not(.is-loading) {
@@ -89,23 +91,25 @@
 .sessions-button--secondary:active:not(:disabled):not(.is-loading) {
   background: var(--button-secondary-bg-active);
   border-color: var(--button-secondary-border);
-  transition-duration: 100ms;
 }
 
 .sessions-button--ghost {
   border-color: transparent;
   background: transparent;
   color: var(--button-ghost-text);
-  transition: color var(--button-ghost-hover-duration) var(--button-ghost-hover-ease);
+  transition:
+    color var(--button-ghost-hover-duration) var(--button-ghost-hover-ease),
+    var(--press-transition);
 }
 
-.sessions-button--ghost:hover:not(:disabled):not(.is-loading) {
-  color: var(--button-ghost-text-hover);
-}
-
+.sessions-button--ghost:hover:not(:disabled):not(.is-loading),
 .sessions-button--ghost:active:not(:disabled):not(.is-loading) {
   color: var(--button-ghost-text-hover);
-  transition-duration: 100ms;
+}
+
+.sessions-button:active:not(:disabled, .is-loading, [aria-disabled="true"], [aria-busy="true"]) {
+  scale: var(--button-press-scale);
+  transition-duration: var(--motion-instant);
 }
 
 .sessions-button--primary:focus-visible,

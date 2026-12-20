@@ -9,6 +9,7 @@ import { appointmentsForStaffDay } from "/src/data/appointments.js";
 import { availabilityIssue, shiftBounds } from "/src/data/availability.js";
 import { addBlockedTime, blockedTimesForStaffDay, removeBlockedTime } from "/src/data/blockedTimes.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
+import { showToast } from "/src/components/toast.js";
 
 /** Blocked-time drag: anchor is pointerdown; only extend forward through open 15-min slots. */
 export function blockRangeFromAnchor(anchor, end, unavailable) {
@@ -334,6 +335,7 @@ export function bindCalendarBlockedTime(root) {
       pending = false;
     }
     showBanner();
+    showToast("Blocked time removed");
     root.dispatchEvent(new CustomEvent("sessions:appointments-changed", { bubbles: true }));
   });
 
@@ -453,6 +455,7 @@ export function bindCalendarBlockedTime(root) {
       paintDuration();
     }
     setBlocking(false);
+    showToast("Time blocked");
     root.dispatchEvent(new CustomEvent("sessions:appointments-changed", { bubbles: true }));
   });
 

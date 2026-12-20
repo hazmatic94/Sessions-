@@ -35,7 +35,7 @@ globalThis.fetch = async (url, options) => {
 };
 
 const { TEAM, appendTeamMember, listTeam, loadShopTeam, saveShiftDay, updateTeamMember } = await import("../src/data/team.js");
-const { loadShiftWeek, memberColor, memberWeekMinutes } = await import("../src/pages/shiftStore.js");
+const { loadShiftWeek, memberColor, memberWeekMinutes, memberWeekRanges } = await import("../src/pages/shiftStore.js");
 const shop = { id: "shop-a" };
 const staff = {
   id: "m1", name: "Harry Maher", phone: "+61 400", color: "#ACBDEF", avatar_url: "data:image/jpeg;base64,abc",
@@ -96,6 +96,67 @@ test("the team page renders saved profiles and actual shift totals on desktop an
   assert.match(markup, /team-shifts__total">45h/);
   assert.match(markup, /team-shifts__hours">18h/);
   assert.match(markup, /team-shifts__hours">27h/);
+});
+
+test("profiles group only consecutive matching hours and preserve time off and totals", async () => {
+  const { renderTeamMemberProfile } = await import("../src/components/teamMemberProfile.js");
+  const member = TEAM[0];
+  const html = renderTeamMemberProfile(member);
+  assert.match(html, /54h scheduled/);
+  assert.match(html, /Mon–Sat/);
+  assert.equal(html.match(/10am – 7pm/g)?.length, 1);
+  assert.match(html, /Sun<\/span>.*Not working/);
+  assert.match(html, /data-sessions-team-profile-shifts/);
+  assert.match(html, /<option value="#a5bc9f" selected>Sage/);
+  await saveShiftDay(member.name, 2, { kind: "time-off", start: 735, end: 810 });
+  await saveShiftDay(member.name, 5, { kind: "shift", start: 555, end: 1035 });
+  assert.deepEqual(memberWeekRanges(member.name), [
+    { start: "Mon", end: "Tue", label: "10am – 7pm" },
+    { start: "Wed", end: "Wed", label: "Time off · 12:15pm – 1:30pm" },
+    { start: "Thu", end: "Fri", label: "10am – 7pm" },
+    { start: "Sat", end: "Sat", label: "9:15am – 5:15pm" },
+    { start: "Sun", end: "Sun", label: "Not working" },
+  ]);
+  assert.match(renderTeamMemberProfile(member), /44h scheduled/);
+});
+
+test("calendar colour selection rolls back on failure and persists after retry", async (t) => {
+  const { setupTeamMemberProfiles, renderTeamMemberProfile } = await import("../src/components/teamMemberProfile.js");
+  const handlers = {};
+  const error = { hidden: true };
+  const select = {
+    closest: () => select,
+    parentElement: { style: { setProperty: (_, value) => { select.swatch = value; } } },
+  };
+  const root = {
+    dataset: {},
+    addEventListener: (type, listener) => { handlers[type] = listener; },
+    querySelector: (selector) => ({ "[data-team-colour]": select, "[data-team-colour-error]": error })[selector],
+    querySelectorAll: () => [],
+  };
+  globalThis.document = { body: { classList: { remove() {} } } };
+  t.after(() => { delete globalThis.document; });
+  let published;
+  setupTeamMemberProfiles(root, { members: TEAM, onColorUpdated: (member) => { published = member; } });
+  const member = TEAM[0];
+  const row = { querySelector: () => ({ textContent: member.name }) };
+  handlers.click({ target: { closest: (selector) => selector.startsWith(".sessions-team-list__row:") ? row : null } });
+  t.mock.method(localStorage, "setItem", () => { throw new Error("Storage full"); }, { times: 1 });
+  select.value = "#b08ae6";
+  await handlers.change({ target: select });
+  assert.equal(select.value, "#a5bc9f");
+  assert.equal(select.swatch, select.value);
+  assert.equal(select.disabled, false);
+  assert.equal(error.hidden, false);
+  assert.equal(published, undefined);
+  select.value = "#b08ae6";
+  await handlers.change({ target: select });
+  assert.equal(error.hidden, true);
+  assert.equal(published.color, "#b08ae6");
+  assert.equal(select.swatch, published.color);
+  await loadShopTeam();
+  assert.deepEqual(TEAM[0], { ...member, color: "#b08ae6" });
+  assert.match(renderTeamMemberProfile(TEAM[0]), /<option value="#b08ae6" selected>Violet/);
 });
 
 test("duplicates, empty names and failed local storage never publish a draft", async (t) => {

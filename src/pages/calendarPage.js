@@ -39,6 +39,7 @@ import {
   setupSessionsStaffHeaders,
 } from "/ds/src/components/patterns/staffHeader.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
+import { renderLoadingSkeleton } from "/src/components/pageWrapper.js";
 import { appointmentsForStaffDay, loadShopAppointments } from "/src/data/appointments.js";
 import { blockedTimesForStaffDay, loadShopBlockedTimes } from "/src/data/blockedTimes.js";
 import { listTeam, loadShopTeam } from "/src/data/team.js";
@@ -450,7 +451,7 @@ export async function mountCalendarPage(root) {
   linkPrimaryNav(root, { selected: "Calendar" });
   bindMobileMenu(root);
   const header = root.querySelector("#calendar-header");
-  header.innerHTML = '<p class="calendar-status" role="status">Loading calendar…</p>';
+  header.innerHTML = renderLoadingSkeleton("calendar");
   try {
     await schedule;
   } catch {
@@ -748,6 +749,23 @@ function shiftCalendarDate(root, amount) {
   setCalendarDate(root, addNavigatorDays(calendarStartDate(root), amount));
 }
 
+function showOwnerDay(root) {
+  const you = root.querySelector("[data-sessions-team-menu]")?.dataset.sessionsTeamYou || "";
+  root.querySelectorAll("[data-sessions-team-menu]").forEach((menu) => {
+    const owner = menu.dataset.sessionsTeamYou || you;
+    menu.querySelectorAll("[data-sessions-team-member]").forEach((input) => {
+      input.checked = input.dataset.sessionsTeamMember === owner;
+    });
+    const all = menu.querySelector("[data-sessions-team-all]");
+    if (all) all.checked = false;
+  });
+  if (you) writeCalendarStaff([you]);
+  setCalendarDate(root, toNavigatorDateValue(new Date()));
+  root.querySelector('[data-sessions-calendar-view-option="day"]')?.click();
+  applySelectedStaff(root);
+  scrollCalendarToNow(root);
+}
+
 function bindNavigatorChevrons(root) {
   root.addEventListener("click", (event) => {
     if (event.target.closest(".sessions-calendar-header-row__today")) {
@@ -759,8 +777,7 @@ function bindNavigatorChevrons(root) {
     }
     if (event.target.closest("[data-sessions-calendar-view-reset]")) {
       event.preventDefault();
-      setCalendarDate(root, toNavigatorDateValue(new Date()));
-      scrollCalendarToNow(root);
+      showOwnerDay(root);
       return;
     }
     if (event.target.closest("[data-sessions-navigator-previous]")) {

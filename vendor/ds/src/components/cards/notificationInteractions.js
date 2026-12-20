@@ -4,7 +4,6 @@ function markNotificationRead(card) {
   card.classList.remove("sessions-notification-card--unread");
   card.classList.add("sessions-notification-card--read");
   card.dataset.notificationUnread = "false";
-  card.querySelector(".sessions-notification-card__dot")?.remove();
 }
 
 export function setupSessionsNotifications() {

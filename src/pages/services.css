@@ -1,5 +1,4 @@
-.home-shell__main:has(.services-page:has(.services-empty)),
-.page-wrapper:has(.services-page:has(.services-empty)) {
+.home-shell__main:has(.services-page:has(.services-empty)) {
   display: flex;
   flex-direction: column;
   flex: 1;

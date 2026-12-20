@@ -16,8 +16,9 @@ import { renderSessionsFilterBar, setupSessionsFilterBars } from "/ds/src/compon
 import { renderSessionsFooter } from "/ds/src/components/patterns/footer.js";
 import { renderSessionsSurface } from "/ds/src/components/patterns/surface.js";
 import { renderSessionsTeamList, setupSessionsTeamLists } from "/ds/src/components/rows/teamMemberRow.js";
-import { renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
+import { renderLoadingPage, renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
+import { showToast } from "/src/components/toast.js";
 import { refreshMobileSheetMenus, setupMobileSheetMenus } from "/src/components/mobileSheet.js";
 import { renderAddTeamMemberDrawer, renderTeamMemberProfileDrawer, setupTeamMemberProfiles } from "/src/components/teamMemberProfile.js?v=mocklocal1";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
@@ -519,7 +520,7 @@ async function saveRepeatEdit() {
     const block = range ? { kind: "shift", start: range[0], end: range[1] } : { kind: "closed" };
     if (!await saveAndPaintShift(name, index, block)) return;
   }
-  showShiftToast();
+  showToast("Working hours updated");
   if (host.dataset.repeatMember === name) closeRepeatEdit();
 }
 
@@ -531,10 +532,6 @@ function renderShifts() {
     .join("");
 
   return `<div class="team-shifts" data-team-panel="shifts" hidden><div class="team-shifts__scroll team-shifts__scroll--desktop"><div class="team-shifts__grid" style="--team-shift-days: ${days.length}"><div class="team-shifts__row team-shifts__head"><span></span>${headings}</div><div class="team-shifts__body">${TEAM.map((member) => renderShiftRow(member, days, week)).join("")}</div></div></div>${renderShiftMobileList(days, week)}${renderShiftMenu()}${renderMemberShiftMenu()}</div>`;
-}
-
-function renderShiftToast() {
-  return `<div class="team-toast" role="status" aria-live="polite" aria-hidden="true"><p class="team-toast__label">Working hours updated</p><button class="team-toast__close" type="button" aria-label="Dismiss"></button></div>`;
 }
 
 export function renderTeamPage() {
@@ -559,7 +556,6 @@ export function renderTeamPage() {
       ${renderShiftEdit()}
       ${renderShiftDeleteModal()}
       ${renderRepeatEdit()}
-      ${renderShiftToast()}
       ${renderTeamMemberProfileDrawer()}
       ${renderAddTeamMemberDrawer()}
     </div>
@@ -567,6 +563,7 @@ export function renderTeamPage() {
 }
 
 export async function mountTeamPage(root) {
+  root.innerHTML = renderLoadingPage("team");
   let loadError = "";
   try {
     await loadShopTeam();
@@ -589,8 +586,18 @@ export async function mountTeamPage(root) {
   setupSessionsTeamLists(root);
   setupTeamMemberProfiles(root, {
     members: TEAM,
-    onUpdated: () => refreshTeamRoster(root),
-    onAdded: () => refreshTeamRoster(root),
+    onColorUpdated: () => {
+      paintTeamAvatars(root);
+      showToast("Calendar colour updated");
+    },
+    onUpdated: () => {
+      refreshTeamRoster(root);
+      showToast("Team member updated");
+    },
+    onAdded: () => {
+      refreshTeamRoster(root);
+      showToast("Team member added");
+    },
   });
   setupMobileSheetMenus(root);
   refreshMobileSheetMenus(root);
@@ -600,7 +607,6 @@ export async function mountTeamPage(root) {
   bindTeamView(root);
   bindShiftMenu(root);
   bindShiftAccordion(root);
-  bindShiftToast(root);
   paintTeamAvatars(root);
 }
 
@@ -725,28 +731,6 @@ function bindTeamView(root) {
       openShiftEdit(cell, "time-off");
     }
   });
-}
-
-function showShiftToast(message = "Working hours updated") {
-  const toast = document.querySelector(".team-toast");
-  if (!toast) return;
-  toast.querySelector(".team-toast__label").textContent = message;
-  toast.classList.add("is-visible");
-  toast.setAttribute("aria-hidden", "false");
-  window.clearTimeout(showShiftToast.timer);
-  showShiftToast.timer = window.setTimeout(hideShiftToast, 4000);
-}
-
-function hideShiftToast() {
-  const toast = document.querySelector(".team-toast");
-  if (!toast) return;
-  window.clearTimeout(showShiftToast.timer);
-  toast.classList.remove("is-visible");
-  toast.setAttribute("aria-hidden", "true");
-}
-
-function bindShiftToast(root) {
-  root.querySelector(".team-toast__close")?.addEventListener("click", hideShiftToast);
 }
 
 function findShiftCell(root, name, dayIndex) {
@@ -986,7 +970,7 @@ async function clearMemberShifts(name) {
   for (let index = 0; index < WEEKDAY_NAMES.length; index += 1) {
     if (!await saveAndPaintShift(name, index, { kind: "closed" })) return;
   }
-  showShiftToast();
+  showToast("Working hours updated");
 }
 
 function openListedMember(name, edit) {
@@ -1160,7 +1144,7 @@ async function saveAndPaintShift(name, dayIndex, block) {
   try {
     saved = await saveShiftDay(name, dayIndex, block);
   } catch {
-    showShiftToast(`Could not save ${WEEKDAY_NAMES[dayIndex]}’s shift. Try again.`);
+    showToast(`Could not save ${WEEKDAY_NAMES[dayIndex]}’s shift. Try again.`);
     return false;
   }
   const week = loadShiftWeek();
@@ -1180,7 +1164,7 @@ async function commitShift(cell, block) {
   const name = shiftRowMemberName(cell);
   if (!name || !canEditMemberShifts(name)) return false;
   if (!await saveAndPaintShift(name, Number(cell.dataset.shiftDay), block)) return false;
-  showShiftToast();
+  showToast("Working hours updated");
   return true;
 }
 

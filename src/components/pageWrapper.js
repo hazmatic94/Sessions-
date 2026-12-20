@@ -1,4 +1,18 @@
 import { renderSessionsPageHeader } from "/ds/src/components/patterns/pageHeader.js";
+import { escapeHtml } from "/ds/src/utils.js";
+
+export function renderLoadingSkeleton(label) {
+  return `<div class="page-skeleton" role="status" aria-label="Loading ${escapeHtml(label)}">
+    <div class="page-skeleton__heading" aria-hidden="true"></div>
+    ${'<div class="page-skeleton__row" aria-hidden="true"></div>'.repeat(4)}
+  </div>`;
+}
+
+export function renderLoadingPage(label) {
+  return `<div class="home-shell home-shell--loading">${renderPageWrapper({
+    content: renderLoadingSkeleton(label),
+  })}</div>`;
+}
 
 export function renderPageWrapper({ content = "" } = {}) {
   return `<div class="page-wrapper">${content}</div>`;

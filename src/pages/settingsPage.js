@@ -13,8 +13,9 @@ import { renderSessionsPageHeader } from "/ds/src/components/patterns/pageHeader
 import { renderSessionsFooter } from "/ds/src/components/patterns/footer.js";
 import { renderSessionsSurface } from "/ds/src/components/patterns/surface.js";
 import { escapeHtml } from "/ds/src/utils.js";
-import { renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
+import { renderLoadingPage, renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
+import { showToast } from "/src/components/toast.js";
 import { formatAud, formatPhone } from "/src/utils/format.js";
 import {
   confirmPhoneChange,
@@ -712,7 +713,7 @@ async function commitEditDrawer(root) {
     refreshBusinessProfile();
     syncAccountPresentation(root);
     setSettingsEditOpen(root, false);
-    showSettingsBanner(root, "Your business name has been updated.");
+    showSettingsSaved(root, "Business name updated");
     return;
   }
 
@@ -734,7 +735,7 @@ async function commitEditDrawer(root) {
     refreshBusinessProfile();
     syncAccountPresentation(root);
     setSettingsEditOpen(root, false);
-    showSettingsBanner(root, "Your website has been updated.");
+    showSettingsSaved(root, "Website updated");
     return;
   }
 
@@ -760,7 +761,7 @@ async function commitEditDrawer(root) {
     refreshBusinessProfile();
     syncAccountPresentation(root);
     setSettingsEditOpen(root, false);
-    showSettingsBanner(root, "Your team size has been updated.");
+    showSettingsSaved(root, "Team size updated");
     return;
   }
 
@@ -802,7 +803,7 @@ async function commitEditDrawer(root) {
     refreshBusinessProfile();
     syncAccountPresentation(root);
     setSettingsEditOpen(root, false);
-    showSettingsBanner(root, "Your location has been updated.");
+    showSettingsSaved(root, "Location updated");
     return;
   }
 
@@ -837,7 +838,7 @@ async function commitEditDrawer(root) {
       saveAccount(account);
       syncAccountPresentation(root);
       setSettingsEditOpen(root, false);
-      showSettingsBanner(root, "Your name has been updated.");
+      showSettingsSaved(root, "Name updated");
     } catch (error) {
       showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't update your name");
     }
@@ -857,7 +858,7 @@ async function commitEditDrawer(root) {
       saveAccount(account);
       syncAccountPresentation(root);
       setSettingsEditOpen(root, false);
-      showSettingsBanner(root, "Your phone number has been updated.");
+      showSettingsSaved(root, "Phone number updated");
     } catch (error) {
       showSettingsBanner(root, error instanceof Error ? error.message : "Couldn't update your phone number");
     }
@@ -902,7 +903,7 @@ async function commitEditDrawer(root) {
       return;
     }
     if (error) error.hidden = true;
-    showSettingsBanner(root, "Your password has been updated.");
+    showSettingsSaved(root, "Password updated");
     setSettingsEditOpen(root, false);
     return;
   }
@@ -914,6 +915,7 @@ async function commitEditDrawer(root) {
   account = loadAccount();
   syncAccountPresentation(root);
   setSettingsEditOpen(root, false);
+  showSettingsSaved(root, "Settings updated");
 }
 
 function renderEmailInboxModal() {
@@ -1158,7 +1160,7 @@ async function submitPhoneOtp(root) {
     closePhoneOtpModal(root);
     syncAccountPresentation(root);
     setSettingsEditOpen(root, false);
-    showSettingsBanner(root, "Your phone number has been updated.");
+    showSettingsSaved(root, "Phone number updated");
     return;
   }
 
@@ -1260,6 +1262,7 @@ export async function mountSettingsPage(root) {
     history.replaceState({}, "", "/settings");
   }
 
+  root.innerHTML = renderLoadingPage("settings");
   let business = null;
   try {
     const hydrated = await hydrateSignedInAccount();
@@ -1304,11 +1307,17 @@ export async function mountSettingsPage(root) {
     } else {
       account.pendingEmailChange = null;
       saveAccount(account);
-      showSettingsBanner(root, "Your email address has been updated.");
+      showSettingsSaved(root, "Email address updated");
     }
   }
   if (recoveryPassword) openRecoveryPassword(root);
   showSettingsSetupState(root, { stripeReturn });
+}
+
+function showSettingsSaved(root, message) {
+  const banner = root.querySelector("[data-settings-banner]");
+  if (banner) banner.hidden = true;
+  showToast(message);
 }
 
 function showSettingsBanner(root, message) {

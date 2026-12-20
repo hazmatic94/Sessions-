@@ -115,6 +115,23 @@
   mask-size: contain;
 }
 
+/* Keep the rail hit area and tooltip still while the icon presses in. */
+.sessions-rail-item > .sessions-rail-item__icon,
+.sessions-nav-item {
+  transition: var(--press-transition);
+}
+
+.sessions-rail-item:active:not(:disabled, [aria-disabled="true"]) > .sessions-rail-item__icon,
+:is(.top-nav__profile-trigger, .mobile-menu-panel__user):active:not(:disabled, [aria-disabled="true"]) .sessions-avatar {
+  scale: var(--icon-press-scale);
+  transition-duration: var(--motion-instant);
+}
+
+.sessions-nav-item:active:not(:disabled, [aria-disabled="true"]) {
+  scale: var(--button-press-scale);
+  transition-duration: var(--motion-instant);
+}
+
 .sessions-rail-item__icon--svg {
   background: none;
   -webkit-mask-image: none;
@@ -249,6 +266,11 @@
 .top-nav .sessions-avatar {
   --avatar-size: var(--avatar-size-sm);
   --avatar-fill-color: var(--color-surface-base);
+}
+
+.top-nav__profile-trigger .sessions-avatar {
+  --avatar-size: var(--spacing-40);
+  --avatar-initial-size: var(--text-body-b1-medium);
 }
 
 .top-nav__profile {

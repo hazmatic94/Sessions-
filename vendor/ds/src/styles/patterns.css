@@ -2524,6 +2524,23 @@ body.is-sessions-overlay-open .sessions-surface-drawer:not([hidden]) {
   text-align: center;
 }
 
+/* Only move the contents of the joined date controls so their borders stay aligned. */
+.sessions-navigator__control > .sessions-navigator__icon,
+.sessions-navigator__date-label {
+  transition: var(--press-transition);
+}
+
+.sessions-navigator__control:active:not(:disabled) > .sessions-navigator__icon {
+  scale: var(--icon-press-scale);
+  transition-duration: var(--motion-instant);
+}
+
+.sessions-navigator__date:active:not(:disabled) > .sessions-navigator__date-label,
+.sessions-navigator__view:active:not(:disabled) {
+  scale: var(--button-press-scale);
+  transition-duration: var(--motion-instant);
+}
+
 .sessions-navigator__control:hover:not(:disabled),
 .sessions-navigator__date:hover:not(:disabled) {
   background: var(--button-secondary-bg-hover);
@@ -2831,7 +2848,8 @@ body.is-sessions-overlay-open .sessions-surface-drawer:not([hidden]) {
   transition:
     background-color var(--button-secondary-hover-duration) var(--button-secondary-hover-ease),
     border-color var(--button-secondary-hover-duration) var(--button-secondary-hover-ease),
-    box-shadow var(--button-secondary-hover-duration) var(--button-secondary-hover-ease);
+    box-shadow var(--button-secondary-hover-duration) var(--button-secondary-hover-ease),
+    var(--press-transition);
 }
 
 .sessions-navigator__view-label-wrap {

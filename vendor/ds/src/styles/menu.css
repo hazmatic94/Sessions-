@@ -68,7 +68,8 @@
 }
 
 .sessions-menu-user-header .sessions-avatar {
-  --avatar-size: var(--avatar-size-sm);
+  --avatar-size: var(--spacing-40);
+  --avatar-initial-size: var(--text-body-b1-medium);
   --avatar-fill-color: var(--color-surface-elevated);
   flex-shrink: 0;
 }

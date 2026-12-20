@@ -20,6 +20,7 @@ globalThis.location = { hostname: "localhost", search: "" };
 globalThis.window = { addEventListener() {}, matchMedia: () => ({ matches: true }) };
 globalThis.HTMLButtonElement = class {};
 const { bindCalendarClientPicker } = await import("../src/pages/calendarClientPicker.js");
+const { setupToast } = await import("../src/components/toast.js");
 
 const when = { date: "2026-12-19", staffName: "Harry Maher", hour: 12, minute: 15 };
 const cut = { id: "cut", name: "Cut", duration: "30 min", priceType: "fixed", price: "40.00" };
@@ -160,8 +161,17 @@ test("cancelling a replacement time or the last service removal restores the ori
   assert.deepEqual(d.booking(), before);
 });
 
-test("Back and Escape cancel changes; saved edits retain service snapshots and update the original", async () => {
+test("Back and Escape cancel changes; saved edits retain service snapshots and update the original", async (t) => {
   const d = drawer();
+  const label = { textContent: "" };
+  const close = { addEventListener(_, handler) { this.dismiss = handler; } };
+  const toast = {
+    isConnected: true,
+    classList: { add() {}, remove() {} },
+    querySelector: (selector) => selector === "button" ? close : label,
+  };
+  t.mock.method(document, "createElement", () => toast, { times: 1 });
+  setupToast({ querySelector: () => ({ append() {} }) });
   const services = [
     { ...trim, id: "retired", name: "Retired" },
     { ...cut, name: "Original", price: "19.00" },
@@ -191,6 +201,8 @@ test("Back and Escape cancel changes; saved edits retain service snapshots and u
   assert.ok(d.error);
   assert.equal(d.panel, "summary");
   assert.equal(d.changed.length, 0);
+  assert.equal(label.textContent, "");
+  assert.equal(toast.inert, true);
 
   storage.set("sessions.appointments", rows);
   d.click("booking-book");
@@ -198,6 +210,10 @@ test("Back and Escape cancel changes; saved edits retain service snapshots and u
   await new Promise(setImmediate);
   assert.equal(d.changed.length, 1);
   assert.equal(d.changed[0].id, "a");
+  assert.equal(label.textContent, "Appointment updated");
+  assert.equal(toast.inert, false);
+  close.dismiss();
+  assert.equal(toast.inert, true);
   assert.deepEqual(d.changed[0].services, [...services, { ...cut, id: "other" }]);
   assert.deepEqual(JSON.parse(storage.get("sessions.appointments")), d.changed);
 });

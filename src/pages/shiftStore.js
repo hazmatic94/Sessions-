@@ -35,11 +35,18 @@ export const SHIFT_TEAM = [
   { name: "Connor Braddock", avatarSrc: "/assets/demo/connor.jpg" },
 ];
 
-// Booking tokens in storage format: green, alert, blue, red, gold, violet, teal, pink.
-const MEMBER_COLORS = [
-  "#a5bc9f", "#db783e", "#6ea8e8", "#db3e3e",
-  "#bba072", "#b08ae6", "#3db8b0", "#e07aa6",
+// Palette order also determines the default colour for new team members.
+export const MEMBER_COLOR_OPTIONS = [
+  { name: "Sage", value: "#a5bc9f" },
+  { name: "Orange", value: "#db783e" },
+  { name: "Blue", value: "#6ea8e8" },
+  { name: "Red", value: "#db3e3e" },
+  { name: "Gold", value: "#bba072" },
+  { name: "Violet", value: "#b08ae6" },
+  { name: "Teal", value: "#3db8b0" },
+  { name: "Pink", value: "#e07aa6" },
 ];
+const MEMBER_COLORS = MEMBER_COLOR_OPTIONS.map(({ value }) => value);
 const memberColors = new Map();
 
 export function rememberMemberColors(people) {
@@ -139,18 +146,25 @@ const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export function dayBlockLabel(block) {
   if (!block || block.kind === "empty") return "Not set";
   if (block.kind === "closed") return "Not working";
-  if (block.kind === "time-off") return "Time off";
-  if (block.kind === "shift") return shiftLabel(block);
+  if (block.kind === "shift" || block.kind === "time-off") {
+    const timeOff = block.kind === "time-off";
+    if (block.start == null || block.end == null) return timeOff ? "Time off" : "Not set";
+    const hours = `${compactClock(block.start)} – ${compactClock(block.end)}`.toLowerCase();
+    return timeOff ? `Time off · ${hours}` : hours;
+  }
   return String(block.kind);
 }
 
-export function memberWeekDays(name) {
-  const days = loadShiftWeek()[name];
-  if (!Array.isArray(days)) return [];
-  return days.map((block, index) => ({
-    day: WEEKDAY_SHORT[index] || "",
-    label: dayBlockLabel(block),
-  }));
+export function memberWeekRanges(name, week = loadShiftWeek()) {
+  const ranges = [];
+  for (const [index, block] of (week[name] ?? []).entries()) {
+    const day = WEEKDAY_SHORT[index];
+    const label = dayBlockLabel(block);
+    const last = ranges.at(-1);
+    if (last?.label === label) last.end = day;
+    else ranges.push({ start: day, end: day, label });
+  }
+  return ranges;
 }
 
 export function shiftMinutes(block) {

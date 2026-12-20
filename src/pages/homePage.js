@@ -11,7 +11,7 @@ import {
   setupSessionsProfileMenu,
 } from "/ds/src/components/navigation/index.js";
 import { renderSessionsFooter } from "/ds/src/components/patterns/footer.js";
-import { renderPageWrapper } from "/src/components/pageWrapper.js";
+import { renderLoadingPage, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
 import { loadAccount } from "/src/data/account.js";
 import { activateShop, loadSignup } from "/src/data/signup.js";
@@ -255,6 +255,7 @@ export function renderHomePage({ signedIn = false } = {}) {
 export async function mountHomePage(root) {
   const draft = loadSignup();
   if (draft?.step === "location" && !loadAccount().businessName) {
+    root.innerHTML = renderLoadingPage("dashboard");
     try {
       await activateShop();
     } catch {

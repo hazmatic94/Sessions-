@@ -45,12 +45,19 @@
   color: inherit;
   text-decoration: none;
   cursor: pointer;
-  transition: border-color var(--motion-medium) var(--ease-emphasized);
+  transition:
+    border-color var(--motion-medium) var(--ease-emphasized),
+    var(--press-transition);
 }
 
 button.sessions-avatar,
 a.sessions-avatar {
   cursor: pointer;
+}
+
+.sessions-avatar:is(button, a[href]):active:not(:disabled, [aria-disabled="true"]) {
+  scale: var(--icon-press-scale);
+  transition-duration: var(--motion-instant);
 }
 
 .sessions-avatar__inner {

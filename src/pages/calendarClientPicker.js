@@ -8,7 +8,7 @@ import { renderSessionsSearch } from "/ds/src/components/search/search.js";
 import { renderSessionsSelector } from "/ds/src/components/selector/selector.js";
 import { closeClientActions, setClientActionsOpen } from "/ds/src/components/patterns/clientProfile.js?v=slide1";
 import { runSurfaceStepTransition } from "/ds/src/components/patterns/surfaceSteps.js";
-import { acknowledgeSave } from "/src/utils/acknowledgeSave.js";
+import { showToast } from "/src/components/toast.js";
 import { formatAud } from "/src/utils/format.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 import { renderSessionsModal } from "/ds/src/components/modal/modal.js";
@@ -847,7 +847,9 @@ function paintServiceList(root, selected = selectedServices(root)) {
 async function removeCatalogService(root, index) {
   const token = pickerCloseToken;
   await saveServices(listServicesForBooking().filter((_, item) => item !== index));
-  if (token === pickerCloseToken) paintServiceList(root);
+  if (token !== pickerCloseToken) return;
+  showToast("Service deleted");
+  paintServiceList(root);
 }
 
 function syncServiceContinue(root) {
@@ -1031,7 +1033,7 @@ function pickBookingTime(root, label) {
   if (error) showAppointmentSaveError(root, error);
 }
 
-async function savePendingAppointment(root, button) {
+async function savePendingAppointment(root) {
   if (pickerTransition || root.dataset.calendarBookingSaving) return;
   const token = pickerCloseToken;
   root.dataset.calendarBookingSaving = "true";
@@ -1056,8 +1058,8 @@ async function savePendingAppointment(root, button) {
       }),
     );
     if (token !== pickerCloseToken) return;
-    await acknowledgeSave(button);
-    if (token === pickerCloseToken) await setPickerOpen(root, false);
+    showToast(pending.appointmentId ? "Appointment updated" : "Appointment booked");
+    await setPickerOpen(root, false);
   } finally {
     if (token === pickerCloseToken) delete root.dataset.calendarBookingSaving;
   }
@@ -1201,6 +1203,7 @@ export function bindCalendarClientPicker(root) {
         delete form.dataset.saving;
       }
       if (token !== pickerCloseToken || activePanel(root) !== "add-client") return;
+      showToast("Client added");
       form.reset();
       goToBookingPanel(root, "client", { direction: "back" });
       paintPickerList(root, root.querySelector("[data-calendar-client-picker-search]")?.value ?? "");
@@ -1233,6 +1236,7 @@ export function bindCalendarClientPicker(root) {
         delete event.target.dataset.saving;
       }
       if (token !== pickerCloseToken || activePanel(root) !== "add-service") return;
+      showToast(editing != null ? "Service updated" : "Service added");
       resetAddServiceForm(root);
       paintServiceList(root, selected);
       goToBookingPanel(root, "service", { direction: "back" });
@@ -1456,7 +1460,7 @@ export function bindCalendarClientPicker(root) {
 
     if (event.target.closest("[data-calendar-booking-book]")) {
       event.preventDefault();
-      void savePendingAppointment(root, event.target.closest("[data-calendar-booking-book]"));
+      void savePendingAppointment(root);
       return;
     }
 

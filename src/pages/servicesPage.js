@@ -11,8 +11,9 @@ import { renderSessionsFilterBar, setupSessionsFilterBars } from "/ds/src/compon
 import { renderSessionsFooter } from "/ds/src/components/patterns/footer.js";
 import { renderSessionsServiceList } from "/ds/src/components/rows/serviceListRow.js";
 import { renderSessionsModal } from "/ds/src/components/modal/modal.js";
-import { renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
+import { renderLoadingPage, renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
+import { showToast } from "/src/components/toast.js";
 import { refreshMobileSheetMenus, setupMobileSheetMenus } from "/src/components/mobileSheet.js";
 import { durationMinutes, listStoredServices, loadShopServices, saveServices } from "/src/data/services.js";
 
@@ -130,6 +131,7 @@ function renderServicesEmpty(hasServices) {
 }
 
 export async function mountServicesPage(root) {
+  root.innerHTML = renderLoadingPage("services");
   serviceQuery = new URLSearchParams(location.search).get("q") || "";
   try {
     await loadShopServices();
@@ -183,7 +185,8 @@ function bindServiceCreate(root) {
       price: String(data.get("price") || "0.00"),
     };
     const services = listStoredServices();
-    if (editingRow?.isConnected) {
+    const editing = editingRow?.isConnected;
+    if (editing) {
       const current = readServiceRow(editingRow);
       const index = services.findIndex((item) => serviceKey(item) === serviceKey(current));
       if (index < 0) return showServiceError(root, "Service not found. Reload your services.");
@@ -200,6 +203,7 @@ function bindServiceCreate(root) {
     } finally {
       save.disabled = false;
     }
+    showToast(editing ? "Service updated" : "Service added");
     editingRow = null;
     refreshServices(root);
     form.reset();
@@ -413,6 +417,7 @@ async function removeServiceRow(root, row) {
   if (index < 0) throw new Error("Service not found. Reload your services.");
   services.splice(index, 1);
   await saveServices(services);
+  showToast("Service deleted");
   refreshServices(root);
 }
 

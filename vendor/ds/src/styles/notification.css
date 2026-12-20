@@ -31,8 +31,8 @@
   gap: var(--spacing-16);
   width: 100%;
   margin: 0;
-  padding: var(--sessions-metric-card-padding-block) var(--sessions-metric-card-padding-inline);
-  border: var(--border-width-default) solid var(--color-border-default);
+  padding: var(--input-control-padding-inline);
+  border: 0;
   border-radius: var(--radius-card);
   background: transparent;
   color: inherit;
@@ -46,9 +46,7 @@ a.sessions-notification-card {
   font: inherit;
   appearance: none;
   -webkit-appearance: none;
-  transition:
-    background-color var(--motion-fast) var(--ease-out),
-    border-color var(--motion-fast) var(--ease-out);
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
 
 button.sessions-notification-card:focus-visible,
@@ -57,43 +55,50 @@ a.sessions-notification-card:focus-visible {
   outline-offset: 2px;
 }
 
-.sessions-notification-card--read:is(button, a):hover {
-  background: var(--color-surface-hover);
-}
-
 .sessions-notification-card--unread {
   background: var(--black-500);
 }
 
-.sessions-notification-card--unread:is(button, a):hover {
-  background: color-mix(in srgb, var(--black-500) 92%, var(--joker-white-50));
+@media (hover: hover) {
+  .sessions-notification-card:is(button, a):hover {
+    background: var(--black-500);
+  }
 }
 
 .sessions-notification-card__status {
   position: absolute;
-  top: var(--sessions-metric-card-padding-block);
-  right: var(--sessions-metric-card-padding-inline);
+  top: var(--input-control-padding-inline);
+  right: var(--input-control-padding-inline);
 }
 
 .sessions-notification-card__footer {
   display: flex;
 }
 
-.sessions-notification-card__dot {
-  position: absolute;
-  top: var(--sessions-metric-card-padding-block);
-  right: var(--sessions-metric-card-padding-inline);
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-notification-dot);
-}
-
 .sessions-notification-card__header {
   display: grid;
   gap: var(--spacing-4);
   min-width: 0;
+}
+
+.sessions-notification-card__status + .sessions-notification-card__header {
   padding-right: var(--spacing-16);
+}
+
+.sessions-notification-card__header:has(time) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--spacing-8);
+  align-items: center;
+}
+
+.sessions-notification-card__time {
+  color: var(--black-50);
+  font: var(--text-body-12) var(--font);
+  white-space: nowrap;
+}
+
+.sessions-notification-card__meta {
+  grid-column: 1 / -1;
 }
 
 .sessions-notification-card__title {
@@ -124,7 +129,7 @@ a.sessions-notification-card:focus-visible {
   margin: 0;
   padding: 0;
   border: 0;
-  border-top: var(--border-width-default) solid var(--color-border-default);
+  border-top: var(--border-width-default) dashed var(--color-border-default);
 }
 
 .sessions-notification-card__service {
@@ -175,16 +180,4 @@ a.sessions-notification-card:focus-visible {
 .sessions-notification-card:not(:has(.sessions-notification-card__service-meta))
   .sessions-notification-card__price {
   grid-row: 1 / span 2;
-}
-
-@media (max-width: 860px) {
-  .sessions-notification-card {
-    padding: var(--sessions-metric-card-padding-block-mobile)
-      var(--sessions-metric-card-padding-inline-mobile);
-  }
-
-  .sessions-notification-card__dot {
-    top: var(--sessions-metric-card-padding-block-mobile);
-    right: var(--sessions-metric-card-padding-inline-mobile);
-  }
 }

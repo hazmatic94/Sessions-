@@ -140,15 +140,19 @@
   background: transparent;
   color: var(--joker-white-50);
   cursor: pointer;
-  transition: background-color var(--button-primary-hover-duration) var(--button-primary-hover-ease);
+  transition:
+    background-color var(--button-primary-hover-duration) var(--button-primary-hover-ease),
+    var(--press-transition);
 }
 
 .sessions-calendar__nav:hover {
   background: var(--color-interaction-hover);
 }
 
-.sessions-calendar__nav:active {
+.sessions-calendar__nav:active:not(:disabled) {
   background: var(--color-interaction-pressed);
+  scale: var(--icon-press-scale);
+  transition-duration: var(--motion-instant);
 }
 
 .sessions-calendar__nav:focus-visible {

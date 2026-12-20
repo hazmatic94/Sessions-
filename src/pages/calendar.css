@@ -677,7 +677,7 @@
   top: calc(100% + var(--spacing-8));
   left: 0;
   z-index: 5;
-  width: 320px;
+  width: max-content;
   max-height: 320px;
   overflow: auto;
   border: var(--border-width-default) solid var(--color-border-default);
@@ -690,7 +690,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4);
-  width: 100%;
+  width: max-content;
   min-width: 0;
   padding: var(--spacing-4);
   border: 0;
@@ -700,7 +700,7 @@
 
 .calendar-booking-summary__time-option.sessions-menu-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 20px;
+  grid-template-columns: max-content 20px;
   align-items: center;
   gap: var(--spacing-8);
   box-sizing: border-box;
@@ -708,6 +708,10 @@
   height: auto;
   min-height: var(--spacing-40);
   padding: var(--spacing-8) var(--spacing-12);
+}
+
+.calendar-booking-summary__time-option .sessions-menu-item__label {
+  white-space: nowrap;
 }
 
 .calendar-booking-summary__time-check {
@@ -1410,6 +1414,10 @@
   padding: var(--spacing-12) var(--spacing-16);
   border-radius: var(--spacing-8);
   background: var(--color-surface-elevated);
+}
+
+#calendar-header .page-skeleton {
+  padding: var(--mobile-gutter, var(--spacing-24));
 }
 
 .calendar-stage {
@@ -2271,6 +2279,16 @@
 .sessions-calendar-header-row .sessions-navigator--calendar-view .sessions-navigator__view:active:not(:disabled),
 .sessions-calendar-header-row .sessions-navigator--calendar-view .sessions-navigator__view:focus-visible {
   box-shadow: none;
+}
+
+.sessions-calendar-header-row .sessions-navigator--calendar-view .sessions-navigator__control--reset:hover:not(:disabled) {
+  border-color: var(--button-secondary-border-hover);
+  background: var(--button-secondary-bg-hover);
+}
+
+.sessions-calendar-header-row .sessions-navigator--calendar-view .sessions-navigator__control--reset:active:not(:disabled) {
+  border-color: var(--button-secondary-border);
+  background: var(--button-secondary-bg-active);
 }
 
 .sessions-calendar-header-row .sessions-navigator__date[aria-expanded="true"],

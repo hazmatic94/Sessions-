@@ -6,7 +6,8 @@
 
 .page-wrapper:has(.list-page) {
   display: flex;
-  flex: 1;
+  /* Keep the sticky scroll cue after the full list, including the results count. */
+  flex: 1 0 auto;
   flex-direction: column;
   box-sizing: border-box;
   min-height: 100%;

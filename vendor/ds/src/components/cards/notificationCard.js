@@ -1,6 +1,24 @@
 import { renderSessionsChip } from "../chip/chip.js";
 import { escapeHtml } from "../../utils.js";
 
+export function formatNotificationAge(createdAt, now = Date.now()) {
+  if (createdAt == null || createdAt === "") return "";
+  const minutes = Math.floor((now - new Date(createdAt).getTime()) / 60000);
+  if (!Number.isFinite(minutes)) return "";
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} hr ago`;
+  const days = Math.floor(minutes / 1440);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
+
+function renderNotificationTime(createdAt) {
+  const age = formatNotificationAge(createdAt);
+  if (!age) return "";
+  const date = new Date(createdAt);
+  return `<time class="sessions-notification-card__time" datetime="${date.toISOString()}" title="${escapeHtml(date.toLocaleString())}">${age}</time>`;
+}
+
 function formatPrice({ price, currency, priceLabel }) {
   if (priceLabel) return priceLabel;
   if (price == null || price === "") return "";
@@ -16,19 +34,19 @@ function formatServiceMeta({ duration, staffName, serviceMeta }) {
 
 function renderNotificationCardContent({
   title,
+  createdAt,
   meta,
   serviceName,
   resolvedServiceMeta,
   resolvedPrice,
-  unread,
   status,
   footer,
 }) {
   return `
-    ${unread ? '<span class="sessions-notification-card__dot" aria-hidden="true"></span>' : ""}
     ${status ? `<span class="sessions-notification-card__status">${renderSessionsChip({ label: status, className: String(status).toUpperCase() === "BOOKED" ? "sessions-chip--booked" : "" })}</span>` : ""}
     <div class="sessions-notification-card__header">
       <h3 class="sessions-notification-card__title">${escapeHtml(title)}</h3>
+      ${renderNotificationTime(createdAt)}
       ${meta ? `<p class="sessions-notification-card__meta">${escapeHtml(meta)}</p>` : ""}
     </div>
     <hr class="sessions-notification-card__divider" aria-hidden="true" />
@@ -45,6 +63,7 @@ function renderNotificationCardContent({
 
 export function renderSessionsNotificationCard({
   title = "Appointment",
+  createdAt,
   meta = "",
   serviceName = "",
   serviceMeta = "",
@@ -72,11 +91,11 @@ export function renderSessionsNotificationCard({
     .join(" ");
   const content = renderNotificationCardContent({
     title,
+    createdAt,
     meta,
     serviceName,
     resolvedServiceMeta,
     resolvedPrice,
-    unread,
     status,
     footer,
   });
