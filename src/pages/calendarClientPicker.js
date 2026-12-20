@@ -32,10 +32,11 @@ import {
   bookingTimeSlots,
   paintBookingTimePanel,
   renderBookingTimePanel,
+  renderShiftOverride,
   setBookingTimeStaffMenuOpen,
   shiftBookingMonth,
   slotClashLabel,
-} from "/src/pages/calendarBookingTimePanel.js";
+} from "/src/pages/calendarBookingTimePanel.js?v=hours1";
 import { tintMemberAvatar } from "/src/pages/shiftStore.js";
 import {
   appendService,
@@ -371,7 +372,8 @@ function renderSummaryTimeMenu(booking) {
     .map((slot) => {
       const clash = slotClashLabel(booking, slot);
       const on = !clash && slot.label === selected;
-      const label = clash ? `${slot.label} · ${clash}` : slot.label;
+      const reason = clash || (slot.outside ? "Outside shift" : "");
+      const label = reason ? `${slot.label} · ${reason}` : slot.label;
       return `<button type="button" class="sessions-menu-item calendar-booking-summary__time-option${on ? " is-selected" : ""}" role="option" data-calendar-summary-time-pick="${escapeHtml(slot.label)}" data-hour="${slot.hour}" data-minute="${slot.minute}" aria-selected="${on ? "true" : "false"}"${clash ? " disabled" : ""}><span class="sessions-menu-item__label">${escapeHtml(label)}</span>${on ? SUMMARY_TIME_CHECK : '<span class="calendar-booking-summary__time-check" aria-hidden="true"></span>'}</button>`;
     })
     .join("") || '<button type="button" class="sessions-menu-item" role="option" disabled>No shift available for this service</button>';
@@ -411,7 +413,7 @@ function renderSummaryBody(booking) {
     label: "Add service",
     icon: "plus",
   }).replace("<button ", '<button data-calendar-booking-service-add ');
-  return `<div class="calendar-booking-summary__when"><button class="calendar-booking-summary__date" type="button" data-calendar-booking-date aria-haspopup="dialog" aria-expanded="false">${escapeHtml(formatBookingDate(booking.date))}<img src="/assets/IconChevronDown.svg" width="20" height="20" alt="" /></button>${renderSummaryTimeMenu(booking)}</div>${card}<section class="calendar-booking-summary__service"><h3 class="calendar-booking-summary__label">${services.length > 1 ? "Services" : "Service"}</h3>${selected}<div class="calendar-service-picker__add">${add}</div></section>`;
+  return `<div class="calendar-booking-summary__when"><button class="calendar-booking-summary__date" type="button" data-calendar-booking-date aria-haspopup="dialog" aria-expanded="false">${escapeHtml(formatBookingDate(booking.date))}<img src="/assets/IconChevronDown.svg" width="20" height="20" alt="" /></button>${renderSummaryTimeMenu(booking)}${renderShiftOverride(booking)}</div>${card}<section class="calendar-booking-summary__service"><h3 class="calendar-booking-summary__label">${services.length > 1 ? "Services" : "Service"}</h3>${selected}<div class="calendar-service-picker__add">${add}</div></section>`;
 }
 
 function renderTipCard(id, label, extra, selected) {
@@ -1016,7 +1018,9 @@ function showAppointmentSaveError(root, message) {
 function timeError(booking) {
   if (!booking.time) return "Select a time for this appointment.";
   const clash = slotClashLabel(booking, booking);
-  if (clash === "Outside shift") return "That time is outside the team member’s shift.";
+  if (clash === "Outside shift") return booking.allowOutsideShift
+    ? "Choose a time within one day that avoids recorded time off."
+    : "Choose another time or allow outside shift hours.";
   if (clash === "Blocked") return "That time is blocked.";
   return clash ? "That time overlaps another appointment." : "";
 }
@@ -1112,15 +1116,9 @@ export function bindCalendarClientPicker(root) {
     const detail = event.detail ?? {};
     if (detail.action === "appointment") {
       const hasTime = detail.hour != null && detail.hour !== "" && detail.minute != null && detail.minute !== "";
-      if (
-        hasTime &&
-        slotClashLabel(
-          { date: detail.date, staffName: detail.staffName },
-          { hour: Number(detail.hour), minute: Number(detail.minute) },
-        )
-      ) {
-        return;
-      }
+      // Keep the clicked time as a suggestion. Only the drawer can opt in.
+      const clash = hasTime && slotClashLabel({ date: detail.date, staffName: detail.staffName }, detail);
+      if (clash && clash !== "Outside shift") return;
       openPicker(detail);
       return;
     }
@@ -1132,7 +1130,7 @@ export function bindCalendarClientPicker(root) {
       root.dispatchEvent(
         new CustomEvent("sessions:block-time-start", {
           bubbles: true,
-          detail: { staffName: detail.staffName, date: detail.date },
+          detail,
         }),
       );
     }
@@ -1163,6 +1161,16 @@ export function bindCalendarClientPicker(root) {
   });
 
   root.addEventListener("change", (event) => {
+    if (event.target.matches?.("[data-calendar-allow-outside-shift]")) {
+      if (root.dataset.calendarBookingSaving) return;
+      mergePendingBooking(root, { allowOutsideShift: event.target.checked });
+      clearBookingErrors(root);
+      const panel = activePanel(root);
+      if (panel === "summary") paintSummary(root);
+      else paintBookingTimePanel(root, pendingBooking(root));
+      panelEl(root, panel)?.querySelector("[data-calendar-allow-outside-shift]")?.focus({ preventScroll: true });
+      return;
+    }
     const select = event.target.closest("[data-calendar-time-select]");
     if (!select) return;
     const option = select.selectedOptions[0];
@@ -1448,7 +1456,8 @@ export function bindCalendarClientPicker(root) {
     const staffPick = event.target.closest("[data-calendar-time-staff-pick]");
     if (staffPick) {
       event.preventDefault();
-      mergePendingBooking(root, { staffName: staffPick.dataset.calendarTimeStaffPick });
+      const staffName = staffPick.dataset.calendarTimeStaffPick;
+      if (staffName !== pendingBooking(root).staffName) mergePendingBooking(root, { staffName, allowOutsideShift: false });
       setBookingTimeStaffMenuOpen(root, false);
       paintBookingTimePanel(root, pendingBooking(root));
       return;

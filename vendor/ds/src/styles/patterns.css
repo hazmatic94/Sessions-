@@ -2680,7 +2680,7 @@ body.is-sessions-overlay-open .sessions-surface-drawer:not([hidden]) {
 }
 
 .sessions-team-menu__avatar {
-  --avatar-size: 34px;
+  --avatar-size: 28px;
   display: inline-flex;
   flex-shrink: 0;
   width: var(--avatar-size);
@@ -2694,10 +2694,16 @@ body.is-sessions-overlay-open .sessions-surface-drawer:not([hidden]) {
 
 @media (min-width: 769px) {
   .sessions-team-menu .sessions-menu-item {
-    height: var(--spacing-48);
-    min-height: var(--spacing-48);
-    padding-top: 0;
-    padding-bottom: 0;
+    height: auto;
+    min-height: 0;
+    padding-top: var(--spacing-12);
+    padding-bottom: var(--spacing-12);
+  }
+
+  .sessions-team-menu .sessions-menu-item .sessions-avatar.sessions-team-menu__avatar {
+    --avatar-size: 28px;
+    width: 28px;
+    height: 28px;
   }
 }
 
@@ -2766,7 +2772,7 @@ body.is-sessions-overlay-open .sessions-surface-drawer:not([hidden]) {
   }
 
   .sessions-calendar-header-row__layout--mobile .sessions-team-menu__panel > button.sessions-modal__close {
-    display: inline-flex;
+    display: none;
   }
 
   .sessions-calendar-header-row__layout--mobile .sessions-team-menu__panel .sessions-menu-panel__divider {

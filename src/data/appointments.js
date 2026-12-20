@@ -244,7 +244,7 @@ export async function staffIdForName(name) {
   return matches[0].id;
 }
 
-async function persistAppointment(businessId, appointment, editId) {
+async function persistAppointment(businessId, appointment, editId, allowOutsideShift) {
   const saved = await shopRequest("rpc/save_appointment", {
     method: "POST",
     body: {
@@ -256,6 +256,7 @@ async function persistAppointment(businessId, appointment, editId) {
       p_walk_in: appointment.walkIn,
       p_starts_at: startsAtIso(appointment),
       p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ...(allowOutsideShift ? { p_allow_outside_shift: true } : {}),
       p_services: appointment.services.map((service) => ({
         service_id: service.id || null,
         name: service.name,
@@ -302,11 +303,18 @@ export async function addAppointmentFromBooking(booking) {
   if (editId && (index < 0 || rows[index].status?.toLowerCase() === "cancelled")) {
     throw new Error("This appointment is no longer available. Reload the calendar.");
   }
-  const issue = availabilityIssue({ ...appointment, ignoreId: editId }, rows, listBlockedTimes());
+  const candidate = { ...appointment, ignoreId: editId };
+  const blocks = listBlockedTimes();
+  let issue = availabilityIssue(candidate, rows, blocks);
+  const allowOutsideShift = issue === "Outside shift" && normalized.allowOutsideShift === true;
+  if (allowOutsideShift) {
+    issue = availabilityIssue({ ...candidate, allowOutsideShift }, rows, blocks);
+    if (issue === "Outside shift") throw new Error("Choose a time within one day that avoids recorded time off.");
+  }
   if (issue === "Booked") throw new Error("That time overlaps another appointment.");
   if (issue === "Blocked") throw new Error("That time is blocked.");
   if (issue) throw new Error("Choose a time within this team member’s shift.");
-  const saved = target ? await persistAppointment(target.id, appointment, editId) : appointment;
+  const saved = target ? await persistAppointment(target.id, appointment, editId, allowOutsideShift) : appointment;
   if (index < 0) rows.push(saved);
   else rows[index] = saved;
   if (!target) writeLocalAppointments(rows);

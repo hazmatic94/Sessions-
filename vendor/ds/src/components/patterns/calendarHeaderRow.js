@@ -1,10 +1,9 @@
 import { escapeHtml } from "../../utils.js";
 import { renderSessionsAvatar } from "../avatar/avatar.js";
-import { renderSecondaryButton, renderSessionsCloseButton } from "../button/button.js";
+import { renderSecondaryButton } from "../button/button.js";
 import { renderSessionsCheckbox } from "../checkbox/checkbox.js";
 import {
   renderSessionsMenuDivider,
-  renderSessionsMenuItem,
   renderSessionsMenuPanel,
 } from "../menu/index.js";
 import {
@@ -63,57 +62,20 @@ function renderTeamMemberRow({ person, checked = true }) {
         className: "sessions-team-menu__avatar",
       });
 
-  return `<label class="sessions-menu-item sessions-team-menu__member">${renderSessionsCheckbox({
+  return `<label class="sessions-menu-item sessions-team-menu__member">${avatar}<span class="sessions-menu-item__label">${escapeHtml(person.name)}</span>${renderSessionsCheckbox({
     checked,
     attributes: { "data-sessions-team-member": person.name },
-  })}${avatar}<span class="sessions-menu-item__label">${escapeHtml(person.name)}</span></label>`;
+  })}</label>`;
 }
 
 function renderTeamMenu({ team, youName }) {
   const you = team.find((person) => person.name === youName) ?? team[0];
-  const youLabel = you ? `${you.name} (You)` : "You";
-  const filters = [
-    renderSessionsMenuItem({
-      icon: "",
-      label: "Scheduled team",
-      className: "sessions-team-menu__option",
-      attributes: { "data-sessions-team-filter": "scheduled" },
-    }),
-    renderSessionsMenuItem({
-      icon: "",
-      label: "All team",
-      className: "sessions-team-menu__option",
-      attributes: { "data-sessions-team-filter": "all" },
-    }),
-  ].join("");
-  const youAvatar = you
-    ? you.avatarSrc
-      ? renderSessionsAvatar({
-          src: you.avatarSrc,
-          alt: "",
-          size: "small",
-          className: "sessions-team-menu__avatar",
-        })
-      : renderSessionsAvatar({
-          initial: you.avatarInitial ?? you.name,
-          alt: "",
-          size: "small",
-          className: "sessions-team-menu__avatar",
-        })
-    : "";
-  const youRow = `<button class="sessions-menu-item is-selected sessions-team-menu__option" type="button" data-sessions-team-filter="you" aria-pressed="true">${youAvatar}<span class="sessions-menu-item__label">${escapeHtml(youLabel)}</span></button>`;
-  const members = [
-    `<label class="sessions-menu-item sessions-team-menu__member sessions-team-menu__member--all">${renderSessionsCheckbox({
-      checked: false,
-      attributes: { "data-sessions-team-all": "" },
-    })}<span class="sessions-menu-item__label">All team members</span></label>`,
-    ...team.map((person) =>
-      renderTeamMemberRow({ person, checked: person.name === you?.name }),
-    ),
-  ].join("");
+  const members = team
+    .map((person) => renderTeamMemberRow({ person, checked: person.name === you?.name }))
+    .join("");
 
-  return `<button class="sessions-team-menu__scrim" type="button" aria-label="Close" hidden></button><div class="sessions-team-menu__panel" role="menu" hidden>${renderSessionsCloseButton()}${renderSessionsMenuPanel({
-    children: `${filters}${youRow}${renderSessionsMenuDivider()}${members}`,
+  return `<button class="sessions-team-menu__scrim" type="button" aria-label="Close" hidden></button><div class="sessions-team-menu__panel" role="menu" tabindex="-1" hidden>${renderSessionsMenuPanel({
+    children: `<p class="sessions-team-menu__title">Scheduled team</p>${renderSessionsMenuDivider()}${members}`,
   })}</div>`;
 }
 
@@ -227,7 +189,7 @@ function setTeamMenuOpen(menu, open) {
         panel?.addEventListener("animationend", stopOpening);
         window.setTimeout(stopOpening, 700);
       }
-      menu.querySelector(".sessions-modal__close")?.focus({ preventScroll: true });
+      menu.querySelector(".sessions-team-menu__panel")?.focus({ preventScroll: true });
     }
     return;
   }
@@ -331,7 +293,7 @@ export function setupSessionsTeamMenus(root = document) {
       return;
     }
 
-    if (event.target.closest(".sessions-team-menu__scrim, .sessions-team-menu .sessions-modal__close")) {
+    if (event.target.closest(".sessions-team-menu__scrim")) {
       const menu = event.target.closest("[data-sessions-team-menu]");
       if (menu) setTeamMenuOpen(menu, false);
       return;

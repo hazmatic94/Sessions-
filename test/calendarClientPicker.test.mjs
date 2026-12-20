@@ -97,7 +97,11 @@ function drawer() {
     select(i) { cards[i].selected = true; },
     pickTime(value) {
       const select = { selectedOptions: [{ value }] };
-      handlers.get("change").forEach((fn) => fn({ target: { closest: () => select } }));
+      handlers.get("change").forEach((fn) => fn({ target: { matches: () => false, closest: () => select } }));
+    },
+    allowOutsideShift(checked) {
+      const target = { checked, matches: (s) => s === "[data-calendar-allow-outside-shift]" };
+      handlers.get("change").forEach((fn) => fn({ target }));
     },
     booking: () => JSON.parse(root.dataset.calendarPendingBooking),
   };
@@ -136,6 +140,37 @@ test("closing a service edit cannot make the next Add skip time or inherit a sel
   assert.equal(d.changed[0].hour, 13);
   assert.equal(d.changed[0].minute, 30);
   assert.deepEqual(d.changed[0].services, [trim]);
+});
+
+test("after-hours calendar clicks keep the time and require an explicit override to book", async () => {
+  const d = drawer();
+  d.send("sessions:slot-booking", { action: "appointment", ...when, hour: 20 });
+  d.click("client-walk-in");
+  d.select(0);
+  d.click("service-continue");
+  assert.equal(d.panel, "time");
+  assert.equal(d.booking().time, "8:15pm");
+  d.click("time-continue");
+  assert.equal(d.panel, "time");
+  d.allowOutsideShift(true);
+  d.click("time-staff-pick", { calendarTimeStaffPick: "Connor Braddock" });
+  assert.equal(d.booking().allowOutsideShift, false);
+  d.allowOutsideShift(true);
+  d.click("time-continue");
+  assert.equal(d.panel, "summary");
+  d.allowOutsideShift(false);
+  d.click("booking-book");
+  assert.match(d.error, /outside shift/);
+  assert.equal(d.changed.length, 0);
+  d.allowOutsideShift(true);
+  d.click("booking-book");
+  await new Promise(setImmediate);
+  assert.equal(d.changed.length, 1);
+  assert.equal(d.changed[0].hour, 20);
+  assert.equal(d.changed[0].minute, 15);
+  assert.equal(d.changed[0].staffName, "Connor Braddock");
+  d.send("sessions:slot-booking", { action: "appointment", ...when, hour: 21 });
+  assert.ok(!d.booking().allowOutsideShift);
 });
 
 test("cancelling a replacement time or the last service removal restores the original summary", () => {

@@ -50,7 +50,7 @@ import {
   renderCalendarAppointmentsLayer,
   setupCalendarAppointmentHovers,
 } from "/src/pages/calendarAppointments.js?v=calfast5";
-import { bindCalendarBlockedTime, renderBlockedTimesLayer, renderCalendarBlockEditor } from "/src/pages/calendarBlockedTime.js?v=booking1";
+import { bindCalendarBlockedTime, renderBlockedTimesLayer, renderCalendarBlockEditor } from "/src/pages/calendarBlockedTime.js?v=block3";
 import { tenantLocalKey } from "/src/data/tenantScope.js";
 import { loadAuthSession } from "/src/data/supabaseAuth.js";
 import { memberColor, SHIFT_TEAM, shiftLabel, shiftOn, tintMemberAvatar } from "/src/pages/shiftStore.js";
@@ -284,7 +284,11 @@ export function renderCalendarPage() {
       <div class="home-shell__body">
         <div class="home-shell__rail" id="rail"></div>
         <div class="calendar-stage">
-          <div class="calendar-block-banner" data-calendar-block-banner hidden><h3>Select a time to block</h3>${renderSessionsCloseButton({ label: "Cancel", attributes: { "data-calendar-block-cancel": "" } })}</div>
+          <div class="calendar-block-banner" data-calendar-block-banner hidden>
+            <h3 role="status">Select a time to block</h3>
+            <button type="button" data-calendar-block-next hidden></button>
+            ${renderSessionsCloseButton({ label: "Cancel", attributes: { "data-calendar-block-cancel": "" } })}
+          </div>
           <div id="calendar-header"></div>
           <div id="calendar-days" hidden></div>
           <div class="calendar-board">
@@ -500,7 +504,7 @@ export async function mountCalendarPage(root) {
   root.addEventListener("sessions:slot-booking", waitForBooking);
   root.addEventListener("sessions:appointment-checkout", waitForBooking);
   const [ready, picker] = await Promise.all([
-    bookingReady, import("/src/pages/calendarClientPicker.js?v=slide1").catch(() => null),
+    bookingReady, import("/src/pages/calendarClientPicker.js?v=hours1").catch(() => null),
   ]);
   root.removeEventListener("sessions:slot-booking", waitForBooking);
   root.removeEventListener("sessions:appointment-checkout", waitForBooking);
@@ -525,6 +529,7 @@ function markScheduledTeamTitle(root) {
   root.querySelectorAll("[data-sessions-team-filter='all'], [data-sessions-team-filter='you']").forEach((button) => {
     button.remove();
   });
+  root.querySelectorAll(".sessions-team-menu__member--all").forEach((row) => row.remove());
 }
 
 function paintTeamMenuAvatars(root) {
@@ -797,20 +802,22 @@ function openCalendarDay(root, date) {
   root.querySelector('[data-sessions-calendar-view-option="day"]')?.click();
 }
 
-function beginBlockedTime(root, date, { staffName = "" } = {}) {
+function beginBlockedTime(root, date, { staffName = "", hour, minute } = {}) {
   const stage = root.querySelector(".calendar-stage");
   const board = stage?.classList.contains("is-view-3day") || stage?.classList.contains("is-view-week");
   if (board) root.querySelector('[data-sessions-calendar-view-option="day"]')?.click();
   if (date && date !== calendarStartDate(root)) setCalendarDate(root, date);
   if (staffName) root.dataset.calendarBlockPreferredStaff = staffName;
   else delete root.dataset.calendarBlockPreferredStaff;
-  root.dispatchEvent(new CustomEvent("sessions:block-time", { bubbles: true }));
+  root.dispatchEvent(new CustomEvent("sessions:block-time", {
+    bubbles: true, detail: { date, staffName, hour, minute },
+  }));
 }
 
 function bindCalendarBlockTimeStart(root) {
   root.addEventListener("sessions:block-time-start", (event) => {
     const detail = event.detail ?? {};
-    beginBlockedTime(root, detail.date || calendarStartDate(root), { staffName: detail.staffName || "" });
+    beginBlockedTime(root, detail.date || calendarStartDate(root), detail);
   });
 }
 
@@ -822,11 +829,11 @@ function formatDayMenuTitle(value) {
 }
 
 function renderCalendarDayMenu() {
-  return `<div class="calendar-day-menu" data-calendar-day-menu hidden><div class="sessions-menu-panel"><div class="calendar-day-menu__title"><span data-calendar-day-menu-title></span><button type="button" data-calendar-day-menu-close aria-label="Close"><img src="/assets/IconClose.svg" width="20" height="20" alt=""></button></div><hr class="sessions-menu-panel__divider" aria-hidden="true"><button class="sessions-menu-item" type="button" data-calendar-day-menu-action="appointment"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.75" y="4.25" width="14.5" height="13" rx="1.5" stroke="currentColor" stroke-width="1.25"/><path d="M2.75 8.25h14.5M6.5 2.75v3M13.5 2.75v3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg><span class="sessions-menu-item__label">Add appointment</span></button><button class="sessions-menu-item" type="button" data-calendar-day-menu-action="blocked"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.75" y="4.25" width="14.5" height="13" rx="1.5" stroke="currentColor" stroke-width="1.25"/><path d="M2.75 8.25h14.5M6.5 2.75v3M13.5 2.75v3M8.1 12.1l3.8 3.8M11.9 12.1l-3.8 3.8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg><span class="sessions-menu-item__label">Add blocked time</span></button><button class="sessions-menu-item" type="button" data-calendar-day-menu-action="day"><img src="/assets/IconDay.svg" width="20" height="20" alt=""><span class="sessions-menu-item__label">Day view</span></button></div></div>`;
+  return `<div class="calendar-day-menu" data-calendar-day-menu hidden><div class="sessions-menu-panel"><div class="sessions-slot-menu__time-wrap"><span class="sessions-menu-item__label" data-calendar-day-menu-title></span></div><hr class="sessions-menu-panel__divider" aria-hidden="true"><button class="sessions-menu-item" type="button" data-calendar-day-menu-action="appointment"><span class="sessions-menu-item__label">Add appointment</span></button><button class="sessions-menu-item" type="button" data-calendar-day-menu-action="blocked"><span class="sessions-menu-item__label">Add blocked time</span></button><button class="sessions-menu-item" type="button" data-calendar-day-menu-action="day"><span class="sessions-menu-item__label">Day view</span></button></div></div>`;
 }
 
 function renderCalendarStaffMenu() {
-  return `<div class="calendar-staff-menu" data-calendar-staff-menu hidden><div class="sessions-menu-panel"><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="day"><img src="/assets/IconDay.svg" width="20" height="20" alt=""><span class="sessions-menu-item__label">Day view</span></button><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="3day"><img src="/assets/Icon3Day.svg" width="20" height="20" alt=""><span class="sessions-menu-item__label">3 day view</span></button><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="week"><img src="/assets/IconWeek.svg" width="20" height="20" alt=""><span class="sessions-menu-item__label">Week view</span></button><hr class="sessions-menu-panel__divider" aria-hidden="true"><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="appointment"><span class="sessions-menu-item__label">Add appointment</span></button><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="blocked"><span class="sessions-menu-item__label">Add blocked time</span></button><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="time-off"><span class="sessions-menu-item__label">Add time off</span></button><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="member"><span class="sessions-menu-item__label">View team member</span></button></div></div>`;
+  return `<div class="calendar-staff-menu" data-calendar-staff-menu hidden><div class="sessions-menu-panel"><div class="sessions-team-sheet sessions-slot-menu__sheet"><div data-calendar-staff-menu-avatar></div><p class="sessions-team-sheet__name" data-calendar-staff-menu-title></p></div><hr class="sessions-menu-panel__divider" aria-hidden="true"><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="day"><span class="sessions-menu-item__label">Day view</span></button><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="3day"><span class="sessions-menu-item__label">3 day view</span></button><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="week"><span class="sessions-menu-item__label">Week view</span></button><hr class="sessions-menu-panel__divider" aria-hidden="true"><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="appointment"><span class="sessions-menu-item__label">Add appointment</span></button><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="blocked"><span class="sessions-menu-item__label">Add blocked time</span></button><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="time-off"><span class="sessions-menu-item__label">Add time off</span></button><button class="sessions-menu-item" type="button" data-calendar-staff-menu-action="member"><span class="sessions-menu-item__label">View team member</span></button></div></div>`;
 }
 
 function closeDayMenu(root) {
@@ -852,6 +859,19 @@ function openStaffMenu(root, { staffName, x, y }) {
   const menu = root.querySelector("[data-calendar-staff-menu]");
   if (!menu) return;
   menu.dataset.staff = staffName;
+  const title = menu.querySelector("[data-calendar-staff-menu-title]");
+  if (title) title.textContent = staffName;
+  const avatarHost = menu.querySelector("[data-calendar-staff-menu-avatar]");
+  if (avatarHost) {
+    const member = calendarStaff().find((person) => person.name === staffName);
+    avatarHost.innerHTML = renderSessionsAvatar({
+      src: member?.avatarSrc,
+      name: staffName,
+      initial: staffName,
+      size: "small",
+    });
+    tintMemberAvatar(avatarHost.querySelector(".sessions-avatar"), staffName);
+  }
   placeMenu(menu, x, y);
 }
 
@@ -901,7 +921,7 @@ function bindCalendarLayout(root) {
         );
       }
       if (action === "blocked" && date) {
-        beginBlockedTime(root, date);
+        beginBlockedTime(root, date, { staffName });
       }
       return;
     }
@@ -925,7 +945,7 @@ function bindCalendarLayout(root) {
           }),
         );
       }
-      if (action === "blocked") beginBlockedTime(root, calendarStartDate(root));
+      if (action === "blocked") beginBlockedTime(root, calendarStartDate(root), { staffName });
       if (action === "member") window.location.assign("/team");
       return;
     }
@@ -1066,6 +1086,12 @@ function bindCalendarLayout(root) {
     applySelectedStaff(root);
   });
   root.addEventListener("sessions:appointments-changed", (event) => {
+    const block = event.detail?.block;
+    if (block) {
+      setCalendarDate(root, block.date);
+      scrollCalendarToBooking(root, block);
+      return;
+    }
     const appointment = event.detail?.appointment;
     if (appointment?.date) {
       setCalendarDate(root, appointment.date);

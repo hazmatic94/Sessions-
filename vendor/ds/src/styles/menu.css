@@ -157,10 +157,10 @@
   }
 
   .sessions-team-menu .sessions-menu-item .sessions-avatar.sessions-team-menu__avatar {
-    --avatar-size: 30px;
+    --avatar-size: 28px;
     --avatar-padding: 1px;
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
   }
 
   .sessions-menu-item .sessions-checkbox__input:checked + .sessions-checkbox__control::after {

@@ -1,5 +1,6 @@
 import { renderGhostButton, renderSessionsButton } from "/ds/src/components/button/button.js";
 import { renderSessionsInput } from "/ds/src/components/input/input.js";
+import { renderSessionsModal } from "/ds/src/components/modal/modal.js";
 import { renderSessionsHourBooking } from "/ds/src/components/patterns/hourBooking.js";
 import { formatHourBookingTimeRange, resolveHourTime } from "/ds/src/components/patterns/hourTime.js";
 import { addNavigatorDays, formatNavigatorDate } from "/ds/src/components/patterns/navigator.js";
@@ -7,7 +8,7 @@ import { renderSessionsSurface } from "/ds/src/components/patterns/surface.js";
 import { escapeHtml } from "/ds/src/utils.js";
 import { appointmentsForStaffDay } from "/src/data/appointments.js";
 import { availabilityIssue, shiftBounds } from "/src/data/availability.js";
-import { addBlockedTime, blockedTimesForStaffDay, removeBlockedTime } from "/src/data/blockedTimes.js";
+import { addBlockedTime, blockedTimesForStaffDay, listBlockedTimes, removeBlockedTime, updateBlockedTime } from "/src/data/blockedTimes.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 import { showToast } from "/src/components/toast.js";
 
@@ -44,9 +45,30 @@ function slotFromPoint(x, y) {
   return null;
 }
 
-function paintTargets(span, preferredStaff) {
-  const date = span.dataset.calendarSpan;
+export function openBlockStarts(date, staffName) {
+  const starts = new Set();
+  const bounds = shiftBounds(staffName, date);
+  if (!bounds) return starts;
   const yesterday = addNavigatorDays(date, -1);
+  const appointments = [...appointmentsForStaffDay(date, staffName), ...appointmentsForStaffDay(yesterday, staffName)];
+  const blocks = [...blockedTimesForStaffDay(date, staffName), ...blockedTimesForStaffDay(yesterday, staffName)];
+  for (let start = Math.ceil(bounds.start / 15) * 15; start + 15 <= bounds.end; start += 15) {
+    const candidate = { date, staffName, hour: Math.floor(start / 60), minute: start % 60, durationMinutes: 15 };
+    if (!availabilityIssue(candidate, appointments, blocks)) starts.add(start);
+  }
+  return starts;
+}
+
+export function nextBlockSlot(date, staffName) {
+  for (let offset = 1; offset <= 7; offset++) {
+    const day = addNavigatorDays(date, offset);
+    const start = openBlockStarts(day, staffName).values().next().value;
+    if (start != null) return { date: day, staffName, hour: Math.floor(start / 60), minute: start % 60 };
+  }
+  return null;
+}
+
+function paintTargets(span, preferredStaff) {
   const cache = new Map();
   span.querySelectorAll(".sessions-hour-column__slot").forEach((slot) => {
     const column = slot.closest("[data-sessions-hour-column]");
@@ -55,21 +77,8 @@ function paintTargets(span, preferredStaff) {
       slot.classList.remove("is-block-target");
       return;
     }
-    if (!cache.has(staffName)) {
-      cache.set(staffName, {
-        bounds: shiftBounds(staffName, date),
-        appointments: [...appointmentsForStaffDay(date, staffName), ...appointmentsForStaffDay(yesterday, staffName)],
-        blocks: [...blockedTimesForStaffDay(date, staffName), ...blockedTimesForStaffDay(yesterday, staffName)],
-      });
-    }
-    const { bounds, appointments, blocks } = cache.get(staffName);
-    const start = slotMinutes(slot);
-    const open = bounds && start >= bounds.start && start + 15 <= bounds.end && !availabilityIssue(
-      { date, staffName, hour: Math.floor(start / 60), minute: start % 60, durationMinutes: 15 },
-      appointments,
-      blocks,
-    );
-    slot.classList.toggle("is-block-target", open);
+    if (!cache.has(staffName)) cache.set(staffName, openBlockStarts(span.dataset.calendarSpan, staffName));
+    slot.classList.toggle("is-block-target", cache.get(staffName).has(slotMinutes(slot)));
   });
 }
 
@@ -78,12 +87,14 @@ export function renderBlockedTimesLayer(staff, date) {
     .flatMap((person, index) =>
       blockedTimesForStaffDay(date, person.name).map((block) => {
         const start = block.hour * 60 + block.minute;
+        const time = formatHourBookingTimeRange(block.hour, block.minute, block.durationMinutes);
         const booking = renderSessionsHourBooking({
-          time: formatHourBookingTimeRange(block.hour, block.minute, block.durationMinutes),
+          time,
           customerName: "Blocked time",
           serviceType: block.title?.trim() ?? "",
         });
-        return `<div class="calendar-block" data-calendar-block="${block.id}" style="--appt-start: ${start}; --appt-duration: ${block.durationMinutes}; --appt-staff-index: ${index}">${booking}</div>`;
+        const label = `Edit blocked time for ${person.name}, ${formatNavigatorDate(date)}, ${time}`;
+        return `<button type="button" class="calendar-block" data-calendar-block="${escapeHtml(block.id)}" aria-label="${escapeHtml(label)}" style="--appt-start: ${start}; --appt-duration: ${block.durationMinutes}; --appt-staff-index: ${index}">${booking}</button>`;
       }),
     )
     .join("");
@@ -148,16 +159,36 @@ export function renderCalendarBlockEditor() {
     type: "submit",
     fullWidth: true,
   });
+  const remove = renderSessionsButton({
+    variant: "secondary",
+    icon: "trash",
+    ariaLabel: "Remove blocked time",
+    className: "calendar-block-edit__remove",
+  }).replace("<button ", "<button hidden ");
+  const confirmation = renderSessionsModal({
+    title: "Remove blocked time?",
+    body: "This time will be available for bookings again.",
+    secondaryLabel: "Cancel",
+    primaryLabel: "Remove",
+  });
   const form = `<form id="calendar-block-edit-form" class="calendar-block-edit__form" data-calendar-block-edit-form>${title}<label class="sessions-input sessions-input--full-width calendar-block-edit__select"><span class="sessions-input__label">Date</span><span class="sessions-input__control"><select class="sessions-input__field" name="date"></select></span></label><div class="calendar-block-edit__times"><label class="sessions-input sessions-input--full-width calendar-block-edit__select"><span class="sessions-input__label">Start time</span><span class="sessions-input__control"><select class="sessions-input__field" name="start"></select></span></label><label class="sessions-input sessions-input--full-width calendar-block-edit__select"><span class="sessions-input__label">End time</span><span class="sessions-input__control"><select class="sessions-input__field" name="end"></select></span></label><p class="calendar-block-edit__duration" data-calendar-block-edit-duration></p></div><label class="sessions-input sessions-input--full-width calendar-block-edit__select"><span class="sessions-input__label">Team member</span><span class="sessions-input__control"><select class="sessions-input__field" name="staff"></select></span></label></form>`;
   const error = '<p role="alert" data-calendar-block-error hidden></p>';
-  const page = `<div class="calendar-block-edit__page"><div class="calendar-block-edit__nav sessions-client-edit__nav">${back}</div><div class="calendar-block-edit__intro"><h3 class="calendar-block-edit__title" id="calendar-block-edit-heading">Add blocked time</h3><p class="calendar-block-edit__subtitle">Block time on the calendar so clients cannot book.</p></div>${form}<div class="calendar-block-edit__save">${error}${save.replace("<button ", '<button form="calendar-block-edit-form" ')}</div></div>`;
+  const page = `<div class="calendar-block-edit__page"><div class="calendar-block-edit__nav sessions-client-edit__nav">${back}${remove}</div><div class="calendar-block-edit__intro"><h3 class="calendar-block-edit__title" id="calendar-block-edit-heading">Add blocked time</h3><p class="calendar-block-edit__subtitle">Block time on the calendar so clients cannot book.</p></div>${form}<div class="calendar-block-edit__save">${error}${save.replace("<button ", '<button form="calendar-block-edit-form" ')}</div></div>`;
 
-  return `<div class="sessions-surface-scrim" data-calendar-block-edit-scrim hidden></div><div class="calendar-block-edit sessions-surface-drawer is-sessions-inner-page" data-calendar-block-edit role="dialog" aria-modal="true" aria-labelledby="calendar-block-edit-heading" hidden>${close}${renderSessionsSurface({ children: page })}</div>`;
+  return `<div class="sessions-surface-scrim" data-calendar-block-edit-scrim hidden></div><div class="calendar-block-edit sessions-surface-drawer is-sessions-inner-page" data-calendar-block-edit role="dialog" aria-modal="true" aria-labelledby="calendar-block-edit-heading" hidden>${close}${renderSessionsSurface({ children: page })}</div>
+    <div class="sessions-modal-host" data-calendar-block-delete data-modal-kind="delete" hidden>${confirmation}</div>`;
 }
 
 export function bindCalendarBlockedTime(root) {
   const stage = () => root.querySelector(".calendar-stage");
   const banner = () => root.querySelector("[data-calendar-block-banner]");
+  const navigator = root.querySelector("[data-sessions-navigator]");
+  const nextButton = banner().querySelector("[data-calendar-block-next]");
+  const deleteDialog = root.querySelector("[data-calendar-block-delete]");
+  const removeButton = root.querySelector(".calendar-block-edit__remove");
+  let editingId = null;
+  let suggestedSlot = null;
+  let openedFromSlot = false;
   let drag = null;
   let ignoreBlockClick = false;
   let pending = false;
@@ -198,6 +229,9 @@ export function bindCalendarBlockedTime(root) {
 
   function closeEditor() {
     if (pending) return;
+    deleteDialog.hidden = true;
+    editingId = null;
+    root.querySelector("[data-calendar-block].is-editing")?.classList.remove("is-editing");
     const drawer = editor();
     if (!drawer || drawer.hidden) {
       clearChip("selected");
@@ -216,8 +250,32 @@ export function bindCalendarBlockedTime(root) {
     const heading = banner()?.querySelector("h3");
     if (!heading) return;
     const preferred = root.dataset.calendarBlockPreferredStaff;
+    const date = navigator.dataset.sessionsNavigatorValue;
+    const day = root.querySelector(`[data-calendar-span="${date}"]`);
+    suggestedSlot = null;
+    if (!message && preferred && day && !day.querySelector(".is-block-target")) {
+      if (!staffNames(day).includes(preferred)) {
+        message = `Show ${preferred} in the team filter to select a time.`;
+      } else {
+        message = shiftBounds(preferred, date)
+          ? `No free time for ${preferred} on ${formatNavigatorDate(date)}.`
+          : `${preferred} isn’t working on ${formatNavigatorDate(date)}.`;
+        suggestedSlot = nextBlockSlot(date, preferred);
+        if (!suggestedSlot) message += " Choose another date.";
+      }
+    }
+    nextButton.hidden = !suggestedSlot;
+    if (suggestedSlot) {
+      const { date, hour, minute } = suggestedSlot;
+      nextButton.textContent = `Try ${formatNavigatorDate(date)} at ${timeLabel(hour * 60 + minute)}`;
+    }
     heading.textContent = message || (preferred ? `Select a time to block for ${preferred}` : "Select a time to block");
   }
+
+  nextButton.addEventListener("click", () => {
+    if (!suggestedSlot || pending || editorOpen()) return;
+    root.dispatchEvent(new CustomEvent("sessions:block-time-start", { detail: suggestedSlot }));
+  });
 
   // Scrolling inserts new days without firing a navigator-date event.
   const days = new MutationObserver((records) => {
@@ -226,6 +284,7 @@ export function bindCalendarBlockedTime(root) {
         if (span.matches?.("[data-calendar-span]")) paintTargets(span, root.dataset.calendarBlockPreferredStaff);
       }
     }
+    if (!pending && !editorOpen()) showBanner();
   });
 
   function setBlocking(on) {
@@ -240,11 +299,14 @@ export function bindCalendarBlockedTime(root) {
           .find((input) => input.dataset.sessionsTeamMember === preferred);
         if (member && !member.checked) member.click();
       }
-      showBanner();
       root.querySelectorAll("[data-calendar-span]").forEach((span) => paintTargets(span, preferred));
+      showBanner();
       days.observe(root.querySelector("#hour-column"), { childList: true });
+      days.observe(navigator, { attributes: true, attributeFilter: ["data-sessions-navigator-value"] });
     } else {
       days.disconnect();
+      openedFromSlot = false;
+      suggestedSlot = null;
       delete root.dataset.calendarBlockPreferredStaff;
       root.querySelectorAll(".is-block-target").forEach((slot) => slot.classList.remove("is-block-target"));
       clearChip("hover");
@@ -271,10 +333,13 @@ export function bindCalendarBlockedTime(root) {
     return duration;
   }
 
-  function openEditor({ date, staffName, from, to }) {
+  function openEditor({ date, staffName, from, to, id = null, title = "" }) {
     const form = editorForm();
     const drawer = editor();
     if (!form || !drawer) return;
+    editingId = id;
+    drawer.querySelector("#calendar-block-edit-heading").textContent = id ? "Edit blocked time" : "Add blocked time";
+    removeButton.hidden = !id;
     clearChip("hover");
     showChip("selected", date, staffName, from, to);
     showError();
@@ -292,7 +357,7 @@ export function bindCalendarBlockedTime(root) {
     form.elements.end.value = String(to);
     form.elements.staff.innerHTML = staffNames(root).map((name) => option(name, name)).join("");
     form.elements.staff.value = staffName;
-    form.elements.title.value = "";
+    form.elements.title.value = title;
     paintDuration();
     setSessionsSurfaceDrawerOpen({
       drawer,
@@ -302,41 +367,40 @@ export function bindCalendarBlockedTime(root) {
     });
   }
 
-  root.addEventListener("sessions:block-time", () => setBlocking(true));
-  root.addEventListener("click", (event) => {
-    if (blocking()) return;
-    const action = event.target.closest("[data-sessions-slot-action]");
-    if (action?.dataset.sessionsSlotAction !== "blocked") return;
-    if (event.target.closest("[data-sessions-slot-menu-popover].is-add, [data-sessions-slot-menu-sheet].is-add")) {
+  root.addEventListener("sessions:block-time", (event) => {
+    if (pending || editorOpen()) return;
+    const { date, staffName, hour, minute } = event.detail ?? {};
+    setBlocking(true);
+    if (!staffName || hour == null || minute == null) return;
+    const from = Number(hour) * 60 + Number(minute);
+    const day = root.querySelector(`[data-calendar-span="${date}"]`);
+    const targets = day?.querySelectorAll(".is-block-target");
+    if (!targets?.length) return;
+    if (![...targets].some((slot) => slotMinutes(slot) === from)) {
+      showBanner(`That time isn’t available for ${staffName}. Choose a free time during their shift.`);
       return;
     }
-    setBlocking(true);
+    openedFromSlot = true;
+    openEditor({ date, staffName, from, to: from + 15 });
   });
 
-  root.addEventListener("click", async (event) => {
+  root.addEventListener("click", (event) => {
     if (event.target.closest("[data-calendar-block-cancel]")) {
       event.preventDefault();
       setBlocking(false);
       return;
     }
-    if (!blocking() || pending || editorOpen() || ignoreBlockClick) return;
-    const block = event.target.closest("[data-calendar-block]");
-    if (!block) return;
+    if (pending || editorOpen() || ignoreBlockClick) return;
+    const button = event.target.closest("[data-calendar-block]");
+    if (!button) return;
     event.preventDefault();
     event.stopPropagation();
-    pending = true;
-    showBanner("Removing blocked time…");
-    try {
-      await removeBlockedTime(block.dataset.calendarBlock);
-    } catch (error) {
-      showBanner(error.message || "Couldn’t remove blocked time.");
-      return;
-    } finally {
-      pending = false;
-    }
-    showBanner();
-    showToast("Blocked time removed");
-    root.dispatchEvent(new CustomEvent("sessions:appointments-changed", { bubbles: true }));
+    const block = listBlockedTimes().find((row) => row.id === button.dataset.calendarBlock);
+    if (!block) return showToast("Blocked time not found. Reload the calendar.");
+    if (blocking()) setBlocking(false);
+    const from = block.hour * 60 + block.minute;
+    button.classList.add("is-editing");
+    openEditor({ ...block, from, to: from + block.durationMinutes });
   });
 
   root.addEventListener(
@@ -353,7 +417,17 @@ export function bindCalendarBlockedTime(root) {
   root.addEventListener("pointerdown", (event) => {
     if (!blocking() || pending || drag || editorOpen() || event.button !== 0) return;
     const slot = event.target.closest(".sessions-hour-column__slot");
-    if (!slot?.classList.contains("is-block-target")) return;
+    if (!slot) return;
+    if (!slot.classList.contains("is-block-target")) {
+      const preferred = root.dataset.calendarBlockPreferredStaff;
+      const day = slot.closest("[data-calendar-span]");
+      if (day?.querySelector(".is-block-target")) {
+        showBanner(preferred && slot.closest("[data-sessions-hour-column]")?.dataset.calendarStaff !== preferred
+          ? `Select a time in ${preferred}’s column.`
+          : "Choose a free time during the shift.");
+      }
+      return;
+    }
     event.preventDefault();
     const span = slot.closest("[data-calendar-span]");
     const date = span.dataset.calendarSpan;
@@ -421,32 +495,19 @@ export function bindCalendarBlockedTime(root) {
     showChip("selected", date.value, staff.value, Number(start.value), Number(end.value));
   });
 
-  root.addEventListener("submit", async (event) => {
-    const form = editorForm();
-    if (!form || event.target !== form) return;
-    event.preventDefault();
-    if (pending || !blocking() || !editorOpen() || editor().classList.contains("is-closing")) return;
-    const { date, staff, start, end, title } = form.elements;
-    if (!start.value || !end.value || Number(end.value) <= Number(start.value)) {
-      showError("Choose an end time after the start time.");
-      return;
-    }
+  async function commitEditor(write, message) {
+    if (pending || !editorOpen() || editor().classList.contains("is-closing")) return;
     showError();
     pending = true;
     const drawer = editor();
     const controls = drawer.querySelectorAll("input, select, button");
+    let block;
     drawer.setAttribute("aria-busy", "true");
     controls.forEach((control) => { control.disabled = true; });
     try {
-      await addBlockedTime({
-        date: date.value,
-        staffName: staff.value,
-        start: Number(start.value),
-        duration: Number(end.value) - Number(start.value),
-        title: title.value.trim(),
-      });
+      block = await write();
     } catch (error) {
-      showError(error.message || "Couldn’t save blocked time.");
+      showError(error.message || "Couldn’t update the calendar.");
       return;
     } finally {
       pending = false;
@@ -455,20 +516,66 @@ export function bindCalendarBlockedTime(root) {
       paintDuration();
     }
     setBlocking(false);
-    showToast("Time blocked");
-    root.dispatchEvent(new CustomEvent("sessions:appointments-changed", { bubbles: true }));
+    showToast(message);
+    root.dispatchEvent(new CustomEvent("sessions:appointments-changed", { bubbles: true, detail: { block } }));
+  }
+
+  root.addEventListener("submit", (event) => {
+    const form = editorForm();
+    if (!form || event.target !== form) return;
+    event.preventDefault();
+    if (pending || !deleteDialog.hidden || (!editingId && !blocking())) return;
+    const { date, staff, start, end, title } = form.elements;
+    if (!start.value || !end.value || Number(end.value) <= Number(start.value)) {
+      showError("Choose an end time after the start time.");
+      return;
+    }
+    const input = {
+      date: date.value,
+      staffName: staff.value,
+      start: Number(start.value),
+      duration: Number(end.value) - Number(start.value),
+      title: title.value.trim(),
+    };
+    if (editingId) commitEditor(() => updateBlockedTime(editingId, input), "Blocked time updated");
+    else commitEditor(() => addBlockedTime(input), "Time blocked");
+  });
+
+  function showDeleteDialog(open) {
+    deleteDialog.hidden = !open;
+    editor().inert = open;
+    const focus = open ? deleteDialog.querySelector(".sessions-modal__actions .sessions-button--secondary") : removeButton;
+    focus.focus({ preventScroll: true });
+  }
+
+  function cancelEditor() {
+    if (!deleteDialog.hidden) return showDeleteDialog(false);
+    if (openedFromSlot) setBlocking(false);
+    else closeEditor();
+  }
+
+  removeButton.addEventListener("click", () => {
+    if (editingId && !pending) showDeleteDialog(true);
+  });
+  deleteDialog.addEventListener("click", (event) => {
+    if (pending || !editingId || deleteDialog.hidden) return;
+    if (event.target !== deleteDialog && !event.target.closest("button")) return;
+    showDeleteDialog(false);
+    if (event.target.closest(".sessions-button--primary")) {
+      commitEditor(() => removeBlockedTime(editingId), "Blocked time removed");
+    }
   });
 
   root.addEventListener("click", (event) => {
     if (!event.target.closest("[data-calendar-block-edit-back], [data-calendar-block-edit-scrim]")) return;
     event.preventDefault();
-    closeEditor();
+    cancelEditor();
   });
 
   root.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (editorOpen()) {
-      closeEditor();
+      cancelEditor();
       return;
     }
     if (blocking()) setBlocking(false);

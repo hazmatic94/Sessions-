@@ -1,4 +1,5 @@
 import { renderSessionsButton } from "/ds/src/components/button/button.js";
+import { renderSessionsCheckbox } from "/ds/src/components/checkbox/checkbox.js";
 import {
   renderBookingCheckoutFooter,
   renderBookingStep,
@@ -30,15 +31,16 @@ const STAFF_CHECK_SVG =
   '<svg class="calendar-booking-time__staff-check" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5 8 13.5 15 6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 export function bookingTimeSlots(booking) {
-  const bounds = shiftBounds(booking.staffName, booking.date);
+  const bounds = shiftBounds(booking.staffName, booking.date, booking.allowOutsideShift);
   if (!bounds) return [];
+  const regular = booking.allowOutsideShift ? shiftBounds(booking.staffName, booking.date) : bounds;
   const duration = pendingDurationMinutes(booking);
   const slots = [];
   for (let start = Math.ceil(bounds.start / 15) * 15; start < bounds.end; start += 15) {
     if (!fitsShift(bounds, start, duration)) continue;
     const hour = Math.floor(start / 60);
     const minute = start % 60;
-    slots.push({ hour, minute, label: formatHourBookingLabel(hour, minute) });
+    slots.push({ hour, minute, label: formatHourBookingLabel(hour, minute), outside: !fitsShift(regular, start, duration) });
   }
   return slots;
 }
@@ -64,7 +66,28 @@ export function slotClashLabel(booking, slot) {
     minute: Number(slot.minute),
     durationMinutes: pendingDurationMinutes(booking),
     ignoreId: booking.appointmentId || "",
+    allowOutsideShift: booking.allowOutsideShift,
   }, appointmentsForStaffDay(date, staffName), blockedTimesForStaffDay(date, staffName));
+}
+
+export function renderShiftOverride(booking) {
+  const checked = booking.allowOutsideShift === true;
+  const checkbox = renderSessionsCheckbox({ checked, attributes: { "data-calendar-allow-outside-shift": "" } });
+  let note = "";
+  if (booking.time) {
+    const clash = slotClashLabel(booking, booking);
+    if (clash === "Outside shift") {
+      const canOverride = !checked && slotClashLabel({ ...booking, allowOutsideShift: true }, booking) !== "Outside shift";
+      note = canOverride
+        ? `${booking.time} falls outside this team member’s shift.`
+        : "Choose a time within one day that avoids recorded time off.";
+    } else if (clash) {
+      note = `That time is ${clash.toLowerCase()}. Pick another.`;
+    }
+  }
+  return `<label class="calendar-booking-time__override">${checkbox}Allow outside shift hours</label>${
+    note ? `<p class="calendar-booking-time__clash" role="status">${escapeHtml(note)}</p>` : ""
+  }`;
 }
 
 function staffMember(name) {
@@ -130,8 +153,7 @@ export function paintBookingTimePanel(root, booking = {}) {
   const month = parseNavigatorDate(dateValue).toLocaleDateString("en-US", { month: "long" });
   const slots = bookingTimeSlots(booking);
   const chosen = slots.find((slot) => slot.label === booking.time);
-  const chosenClash = chosen ? slotClashLabel(booking, chosen) : booking.time ? "Outside shift" : "";
-  const selectedTime = chosen && !chosenClash ? chosen.label : "";
+  const selectedTime = chosen && !slotClashLabel(booking, chosen) ? chosen.label : "";
   const price = totalServicePrice(bookingServices(booking)) || "A$ 0";
   const avatar = staffAvatar(person);
   const staffMenu = `<div class="calendar-booking-time__staff-menu" data-calendar-time-staff-menu><button type="button" class="calendar-booking-time__staff" data-calendar-time-staff-trigger aria-haspopup="listbox" aria-expanded="false" title="${escapeHtml(person.name)}">${avatar}<span class="calendar-booking-time__staff-name">${escapeHtml(person.name)}</span><img src="/assets/IconChevronDown.svg" width="20" height="20" alt="" /></button><div class="calendar-booking-time__staff-panel" data-calendar-time-staff-panel role="listbox" hidden>${renderSessionsMenuPanel({ children: renderStaffMenuOptions(staffName), className: "calendar-booking-time__staff-panel-inner" })}</div></div>`;
@@ -149,12 +171,14 @@ export function paintBookingTimePanel(root, booking = {}) {
     })
     .join("");
 
+  const placeholder = !chosen && booking.time ? booking.time : slots.length ? "Select a time" : "No times available for this service";
   const timeOptions = [
-    `<option value="" disabled${selectedTime ? "" : " selected"}>${slots.length ? "Select a time" : "No shift available for this service"}</option>`,
+    `<option value="" disabled${selectedTime ? "" : " selected"}>${escapeHtml(placeholder)}</option>`,
     ...slots.map((slot) => {
       const clash = slotClashLabel(booking, slot);
       const selected = !clash && selectedTime === slot.label ? " selected" : "";
-      const label = clash ? `${slot.label} · ${clash}` : slot.label;
+      const reason = clash || (slot.outside ? "Outside shift" : "");
+      const label = reason ? `${slot.label} · ${reason}` : slot.label;
       return `<option value="${escapeHtml(slot.label)}" data-hour="${slot.hour}" data-minute="${slot.minute}"${clash ? " disabled" : ""}${selected}>${escapeHtml(label)}</option>`;
     }),
   ].join("");
@@ -168,10 +192,7 @@ export function paintBookingTimePanel(root, booking = {}) {
   }).replace("<button ", '<button type="button" data-calendar-time-continue ');
 
   const monthRow = `<div class="calendar-booking-time__month"><span class="calendar-booking-time__month-label">${escapeHtml(month)}</span><div class="calendar-booking-time__month-navs"><button type="button" class="calendar-booking-time__month-nav" data-calendar-time-month="-1" aria-label="Previous month"><img src="/assets/IconChevronLeft.svg" width="20" height="20" alt="" /></button><button type="button" class="calendar-booking-time__month-nav" data-calendar-time-month="1" aria-label="Next month"><img src="/assets/IconCehvronRight.svg" width="20" height="20" alt="" /></button></div></div>`;
-  const clashNote = chosenClash
-    ? `<p class="calendar-booking-time__clash">That time is ${chosenClash.toLowerCase()}. Pick another.</p>`
-    : "";
-  const body = `<div class="calendar-booking-time__staff-row">${staffMenu}</div><div class="calendar-booking-time__date">${monthRow}<div class="calendar-booking-time__days">${days}</div></div>${times}${clashNote}`;
+  const body = `<div class="calendar-booking-time__staff-row">${staffMenu}</div><div class="calendar-booking-time__date">${monthRow}<div class="calendar-booking-time__days">${days}</div></div>${times}${renderShiftOverride(booking)}`;
   const footer = renderBookingCheckoutFooter({
     price,
     payAttribute: "data-calendar-booking-to-pay",

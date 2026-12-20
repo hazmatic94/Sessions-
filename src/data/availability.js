@@ -13,9 +13,13 @@ export function boundsForShift(block) {
   return null;
 }
 
-export function shiftBounds(staffName, date) {
+export function shiftBounds(staffName, date, allowOutsideShift = false) {
   if (!staffName || !date || toNavigatorDateValue(date) !== date) return null;
-  return boundsForShift(shiftOn(staffName, date));
+  const block = shiftOn(staffName, date);
+  const bounds = boundsForShift(block);
+  // A one-off appointment can extend the working day, but never erase leave.
+  if (allowOutsideShift !== true || !block || (block.kind === "time-off" && !bounds)) return bounds;
+  return { ...bounds, start: 0, end: 24 * 60 };
 }
 
 export function fitsShift(bounds, start, duration) {
@@ -42,9 +46,9 @@ export function findAppointmentConflict(candidate, rows = []) {
 }
 
 export function availabilityIssue(candidate, appointments = [], blocks = []) {
-  const { staffName, date, hour, minute, durationMinutes } = candidate;
+  const { staffName, date, hour, minute, durationMinutes, allowOutsideShift } = candidate;
   if (!Number.isInteger(hour) || !Number.isInteger(minute) || minute < 0 || minute >= 60 ||
-      !Number.isInteger(durationMinutes) || !fitsShift(shiftBounds(staffName, date), hour * 60 + minute, durationMinutes)) {
+      !Number.isInteger(durationMinutes) || !fitsShift(shiftBounds(staffName, date, allowOutsideShift), hour * 60 + minute, durationMinutes)) {
     return "Outside shift";
   }
   if (findAppointmentConflict(candidate, appointments)) return "Booked";

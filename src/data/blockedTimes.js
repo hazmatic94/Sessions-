@@ -72,14 +72,23 @@ export async function loadShopBlockedTimes() {
   return listBlockedTimes();
 }
 
-export async function addBlockedTime({ date, staffName, start, duration, title }) {
+export function addBlockedTime(input) {
+  return saveBlockedTime(input);
+}
+
+export async function updateBlockedTime(id, input) {
+  if (!id) throw new Error("Select a blocked time.");
+  return saveBlockedTime(input, id);
+}
+
+async function saveBlockedTime({ date, staffName, start, duration, title }, editId = null) {
   const target = shopForWrite();
   if (!date || !staffName || !Number.isInteger(start) || start < 0 ||
       !Number.isInteger(duration) || duration <= 0 || start + duration > 24 * 60) {
     throw new Error("Choose a team member, date and valid time range.");
   }
   const block = {
-    id: globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
+    id: editId ?? globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
     date,
     staffName,
     hour: Math.floor(start / 60),
@@ -88,31 +97,47 @@ export async function addBlockedTime({ date, staffName, start, duration, title }
     title: title || "",
   };
   const rows = target ? target.rows : readLocalBlocks();
-  const issue = availabilityIssue(block, listAppointments(), rows);
+  if (editId && !rows.some((row) => row.id === editId)) {
+    throw new Error("This blocked time no longer exists. Reload the calendar.");
+  }
+  const others = editId ? rows.filter((row) => row.id !== editId) : rows;
+  const issue = availabilityIssue(block, listAppointments(), others);
   if (issue === "Booked") throw new Error("This time overlaps an appointment.");
   if (issue === "Blocked") throw new Error("This time overlaps another block.");
   if (issue) throw new Error("Choose a time within the team member’s shift.");
   if (!target) {
-    writeLocalBlocks([...rows, block]);
+    writeLocalBlocks(editId ? rows.map((row) => row.id === editId ? block : row) : [...rows, block]);
     return block;
   }
   const staffId = await staffIdForName(staffName);
   if (!staffId) throw new Error("Choose an existing team member.");
-  const created = await shopRequest("rpc/add_blocked_time", {
-    method: "POST",
-    body: {
-      p_business_id: target.id,
-      p_staff_id: staffId,
-      p_starts_at: startsAtIso(block),
-      p_minutes: duration,
-      p_title: block.title,
-      p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    },
-  });
-  const row = Array.isArray(created) ? created[0] : created;
-  if (!row?.id) throw new Error("Couldn’t save blocked time. Reload the calendar.");
+  const shift = {
+    p_staff_id: staffId,
+    p_starts_at: startsAtIso(block),
+    p_minutes: duration,
+    p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  };
+  let result;
+  if (editId) {
+    // Recheck the roster before the in-place update. The database trigger
+    // checks concurrent appointments and other blocks during the PATCH.
+    await shopRequest("rpc/check_staff_shift", { method: "POST", body: shift });
+    requireLoadedShop(target.id);
+    result = await shopRequest(`blocked_times?id=eq.${encodeURIComponent(editId)}&business_id=eq.${target.id}`, {
+      method: "PATCH",
+      body: { staff_id: staffId, starts_at: shift.p_starts_at, duration_minutes: duration, title: block.title },
+    });
+  } else {
+    result = await shopRequest("rpc/add_blocked_time", {
+      method: "POST",
+      body: { ...shift, p_business_id: target.id, p_title: block.title },
+    });
+  }
+  const row = Array.isArray(result) ? result[0] : result;
+  if (!row?.id || (editId && row.id !== editId)) throw new Error("Couldn’t save blocked time. Reload the calendar.");
   const saved = fromBlockRow({ ...row, staff: { name: staffName } });
-  target.rows.push(saved);
+  if (editId) target.rows = target.rows.map((item) => item.id === editId ? saved : item);
+  else target.rows.push(saved);
   return saved;
 }
 
