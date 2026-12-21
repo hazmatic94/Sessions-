@@ -18,7 +18,7 @@ Object.defineProperty(globalThis, "localStorage", { value: {
 } });
 globalThis.location = { hostname: "localhost" };
 const { loadShopTeam, saveShiftDay, updateTeamMember } = await import("../src/data/team.js");
-const { loadShopClients, appendClient } = await import("../src/data/clients.js");
+const { loadShopClients, appendClient, updateClient } = await import("../src/data/clients.js");
 const { saveServices, loadShopServices, listServicesForBooking } = await import("../src/data/services.js");
 const { loadShopAppointments, appointmentToPendingBooking, addAppointmentFromBooking, listAppointments } =
   await import("../src/data/appointments.js");
@@ -212,6 +212,15 @@ test("demo clients and an intentionally empty service list persist across reload
   await saveServices([]);
   await loadShopServices();
   assert.deepEqual(listServicesForBooking(), []);
+});
+
+test("saving a client photo keeps it after reload and ignores a preview blob", async () => {
+  const photo = "data:image/jpeg;base64,abc";
+  const saved = await updateClient("Larry June", { name: "Larry June", email: "larry@sessions.com", phone: "+61 400112233", avatarSrc: photo });
+  assert.equal(saved.avatarSrc, photo);
+  assert.equal((await loadShopClients()).find((client) => client.name === "Larry June").avatarSrc, photo);
+  await updateClient("Larry June", { name: "Larry June", email: "larry@sessions.com", phone: "+61 400112233", avatarSrc: "blob:preview" });
+  assert.equal((await loadShopClients()).find((client) => client.name === "Larry June").avatarSrc, undefined);
 });
 
 test("shop lists continue past PostgREST's 1000 row limit", async () => {

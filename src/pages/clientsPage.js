@@ -1,4 +1,4 @@
-import { renderPrimaryButton } from "/ds/src/components/button/button.js";
+import { renderPrimaryButton, renderSecondaryButton } from "/ds/src/components/button/button.js";
 import { renderSessionsChip } from "/ds/src/components/chip/chip.js";
 import {
   renderMobileMenu,
@@ -13,7 +13,7 @@ import { renderSessionsAddClientDrawer, setupSessionsAddClient } from "/ds/src/c
 import {
   renderSessionsClientProfileDrawer,
   setupSessionsClientProfiles,
-} from "/ds/src/components/patterns/clientProfile.js?v=slide1";
+} from "/ds/src/components/patterns/clientProfile.js?v=photo1";
 import { renderSessionsModal } from "/ds/src/components/modal/modal.js";
 import { renderLoadingSkeleton, renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
@@ -22,9 +22,12 @@ import {
   appendClient,
   clientFromForm,
   CLIENTS,
+  fitClientPhoto,
   loadShopClients,
   removeClient,
+  updateClient,
 } from "/src/data/clients.js";
+import { clientImportKey, parseClientsCsv } from "/src/data/clientImport.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 import { showToast } from "/src/components/toast.js";
 
@@ -38,7 +41,7 @@ function renderClientsHeader() {
     title: "Clients list",
     body: "View, add, edit and delete your client's details.",
     titleExtra: renderSessionsChip({ label: String(CLIENTS.length), className: "sessions-chip--count" }),
-    actions: renderPrimaryButton({ label: "Add", icon: "plus" }).replace("<button ", '<button data-sessions-add-client-open '),
+    actions: `${renderSecondaryButton({ label: "Import clients" }).replace("<button ", '<button data-clients-import ')}${renderPrimaryButton({ label: "Add", icon: "plus" }).replace("<button ", '<button data-sessions-add-client-open ')}`,
   });
 }
 
@@ -61,6 +64,7 @@ export function renderClientsPage({ loading = false } = {}) {
       ${renderSessionsClientProfileDrawer()}
       ${renderSessionsAddClientDrawer().replace('placeholder="e.g. James" name="email"', 'placeholder="jamese@gmail.com" name="email"')}
       ${renderDeleteClientModal()}
+      <input type="file" accept=".csv,text/csv" hidden data-clients-import-file />
     </div>
   `;
 }
@@ -84,11 +88,27 @@ export async function mountClientsPage(root) {
   }
   wrapper.innerHTML = renderClientsContent();
   setupSessionsFilterBars(root);
-  setupSessionsClientProfiles(root, { clients: CLIENTS });
+  setupSessionsClientProfiles(root, {
+    clients: CLIENTS,
+    async saveClient(client, form) {
+      const fields = clientFromForm(form);
+      if (!fields.name) throw new Error("Enter the client’s name.");
+      const file = form.parentElement.querySelector(".sessions-avatar-edit__input")?.files?.[0];
+      const saved = await updateClient(client.id || client.name, {
+        ...fields,
+        avatarSrc: file ? await fitClientPhoto(file) : client.avatarSrc || "",
+      });
+      if (!saved) throw new Error("Couldn’t save the client.");
+      refreshClients(root);
+      showToast("Client updated");
+      return saved;
+    },
+  });
   setupMobileSheetMenus(root);
   refreshMobileSheetMenus(root);
   setupSessionsAddClient(root);
   bindAddClient(root);
+  bindImportClients(root);
   bindDeleteClient(root);
   const initialClientQuery = new URLSearchParams(location.search).get("q") || "";
   if (initialClientQuery) {
@@ -120,6 +140,46 @@ function renderDeleteClientModal() {
     .replace('class="sessions-modal__close"', 'class="sessions-modal__close" data-sessions-delete-cancel');
 
   return `<div class="clients-delete" data-sessions-delete-client hidden><button class="clients-delete__scrim" type="button" data-sessions-delete-cancel aria-label="Cancel"></button>${modal}</div>`;
+}
+
+function bindImportClients(root) {
+  const input = root.querySelector("[data-clients-import-file]");
+  root.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-clients-import]")) return;
+    input?.click();
+  });
+  input?.addEventListener("change", async () => {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    try {
+      const imported = parseClientsCsv(await file.text());
+      if (!imported.length) throw new Error("No clients found in that file.");
+      const existing = new Set(CLIENTS.map(clientImportKey));
+      let added = 0;
+      let skipped = 0;
+      for (const client of imported) {
+        const key = clientImportKey(client);
+        if (existing.has(key)) {
+          skipped += 1;
+          continue;
+        }
+        const saved = await appendClient(client);
+        if (!saved) {
+          skipped += 1;
+          continue;
+        }
+        existing.add(key);
+        added += 1;
+      }
+      refreshClients(root);
+      if (!added && skipped) showToast(skipped === 1 ? "That client is already on the list" : "Those clients are already on the list");
+      else if (skipped) showToast(`Imported ${added} client${added === 1 ? "" : "s"}, skipped ${skipped}`);
+      else showToast(added === 1 ? "Imported 1 client" : `Imported ${added} clients`);
+    } catch (error) {
+      showToast(error.message || "Couldn’t import that file.");
+    }
+  });
 }
 
 function bindAddClient(root) {

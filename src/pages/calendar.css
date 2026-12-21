@@ -2003,6 +2003,13 @@ button.calendar-block:is(:hover, :focus-visible) .sessions-hour-booking {
   font-weight: var(--text-body-b1-medium-weight);
 }
 
+.calendar-appointment .sessions-hour-booking__time,
+.calendar-block .sessions-hour-booking__time {
+  flex: 0 0 16ch;
+  width: 16ch;
+  font-variant-numeric: tabular-nums;
+}
+
 .calendar-appointment-hover {
   position: fixed;
   inset: 0;
@@ -2212,6 +2219,12 @@ button.calendar-block:is(:hover, :focus-visible) .sessions-hour-booking {
   background: oklch(from var(--booking-client-line) 0.48 c h);
   box-shadow: inset 0 0 0 var(--border-width-default) var(--booking-client-line);
   outline: none;
+}
+
+.calendar-day-appointment__time {
+  flex: 0 0 7ch;
+  width: 7ch;
+  font-variant-numeric: tabular-nums;
 }
 
 .calendar-day-appointment__name {

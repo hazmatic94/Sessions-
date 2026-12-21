@@ -3187,11 +3187,24 @@ body.is-sessions-overlay-open .sessions-surface-drawer:not([hidden]) {
   justify-self: end;
 }
 
+.sessions-team-list__row:has([data-sessions-team-actions].is-open) {
+  z-index: 4;
+}
+
 .sessions-team-list__menu {
   position: absolute;
   top: calc(100% + var(--spacing-8));
   right: 0;
   z-index: 20;
+}
+
+.sessions-team-list__menu .sessions-menu-panel {
+  width: max-content;
+  max-width: min(320px, calc(100vw - var(--spacing-32)));
+}
+
+.sessions-team-list__menu .sessions-menu-item__label {
+  white-space: nowrap;
 }
 
 .sessions-team-list__menu[hidden] {

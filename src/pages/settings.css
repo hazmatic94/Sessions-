@@ -4,6 +4,12 @@
   gap: var(--spacing-24);
 }
 
+@media (min-width: 769px) {
+  .settings-page > .sessions-page-header {
+    margin-bottom: var(--spacing-8);
+  }
+}
+
 .settings-card {
   --settings-pad: var(--spacing-24);
   overflow: hidden;
