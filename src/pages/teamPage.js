@@ -243,7 +243,7 @@ function renderShiftMenu() {
       attributes: { "data-shift-action": item.value },
     }),
   ).join("");
-  const sheet = `<div class="sessions-team-sheet team-shifts__sheet">${renderSessionsCloseButton({ className: "sessions-team-sheet__close" })}<div class="team-shifts__sheet-avatar"></div><p class="sessions-team-sheet__name"></p><p class="sessions-team-sheet__date"></p></div><hr class="sessions-menu-panel__divider team-shifts__sheet-divider" aria-hidden="true">`;
+  const sheet = `<div class="sessions-team-sheet team-shifts__sheet">${renderSessionsCloseButton({ className: "sessions-team-sheet__close" })}<div class="team-shifts__sheet-avatar"></div><p class="sessions-team-sheet__name"></p><p class="sessions-team-sheet__date"></p></div>`;
   return `<div class="team-shifts__menu" hidden><button class="sessions-team-sheet__scrim" type="button" aria-label="Close"></button>${renderSessionsMenuPanel({ children: `${sheet}${items}` })}</div>`;
 }
 
@@ -256,7 +256,7 @@ function renderMemberShiftMenu() {
       className: danger ? "team-shifts__option team-shifts__option--danger" : "team-shifts__option",
       attributes: { "data-shift-member-action": value },
     });
-  const sheet = `<div class="sessions-team-sheet team-shifts__sheet">${renderSessionsCloseButton({ className: "sessions-team-sheet__close" })}<div class="team-shifts__sheet-avatar"></div><p class="sessions-team-sheet__name"></p></div><hr class="sessions-menu-panel__divider team-shifts__sheet-divider" aria-hidden="true">`;
+  const sheet = `<div class="sessions-team-sheet team-shifts__sheet">${renderSessionsCloseButton({ className: "sessions-team-sheet__close" })}<div class="team-shifts__sheet-avatar"></div><p class="sessions-team-sheet__name"></p></div>`;
   const children = `${sheet}${heading("Schedule")}${item("repeat", "Set repeating shifts")}${item("delete-all", "Delete all shifts", true)}<hr class="sessions-menu-panel__divider" aria-hidden="true">${heading("Team member")}${item("view", "View team member")}${item("edit", "Edit team member")}`;
   return `<div class="team-shifts__menu team-shifts__member-menu" hidden><button class="sessions-team-sheet__scrim" type="button" aria-label="Close"></button>${renderSessionsMenuPanel({ children })}</div>`;
 }
@@ -854,10 +854,6 @@ function shiftMenuMobile() {
   return window.matchMedia("(max-width: 768px)").matches;
 }
 
-function shiftSheetAvatarSize() {
-  return shiftMenuMobile() ? "medium" : "small";
-}
-
 function sheetDate(date) {
   const day = date.getDate();
   const teen = day % 100;
@@ -956,7 +952,7 @@ function openMemberShiftMenu(button) {
     src: member?.avatarSrc,
     name: member?.name || name,
     initial: member?.avatarInitial || member?.name || name,
-    size: shiftSheetAvatarSize(),
+    size: "medium",
   });
   tintMemberAvatar(sheet.querySelector(".sessions-avatar"), member?.name);
   sheet.querySelector(".sessions-team-sheet__name").textContent = name;
@@ -1012,7 +1008,7 @@ function openShiftMenu(cell) {
     src: member?.avatarSrc,
     name: member?.name || "",
     initial: member?.avatarInitial || member?.name || "",
-    size: shiftSheetAvatarSize(),
+    size: "medium",
   });
   tintMemberAvatar(sheet.querySelector(".sessions-avatar"), member?.name);
   sheet.querySelector(".sessions-team-sheet__name").textContent = member?.name || "";

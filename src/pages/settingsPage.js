@@ -16,7 +16,7 @@ import { escapeHtml } from "/ds/src/utils.js";
 import { renderLoadingPage, renderPageTitle, renderPageWrapper } from "/src/components/pageWrapper.js";
 import { linkPrimaryNav } from "/src/components/primaryNav.js";
 import { showToast } from "/src/components/toast.js";
-import { formatPhone } from "/src/utils/format.js";
+import { formatAud, formatPhone } from "/src/utils/format.js";
 import {
   confirmPhoneChange,
   loadAccount,
@@ -50,7 +50,6 @@ import {
   teamSizeLabel,
 } from "/src/data/signup.js";
 import { bindAddressSuggest, setAddressFieldDisabled } from "/src/pages/signupLocationPage.js";
-import { localMockHost } from "/src/data/tenantScope.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 
 const navOptions = {
@@ -229,7 +228,7 @@ function renderSettingsCards() {
 
   const accountCard = `<section class="settings-card settings-card--account"><h3 class="sessions-page-header__title settings-card__title">Account</h3><div class="settings-card__body">${accountFields().map(renderFieldRow).join("")}</div></section>`;
   const businessCard = `<section class="settings-card settings-card--business"><h3 class="sessions-page-header__title settings-card__title">Business</h3><div class="settings-card__body" data-settings-business-body>${BUSINESS_FIELDS.map(renderFieldRow).join("")}</div></section>`;
-  const billing = `<section class="settings-card settings-card--billing"><h3 class="sessions-page-header__title settings-card__title">Billing</h3><div class="settings-card__body">${renderSettingsRow(`<p class="settings-card__copy">Current plan: <strong>Sessions Free</strong> • $0.00/month</p>${manageBilling}`)}</div></section>`;
+  const billing = `<section class="settings-card settings-card--billing"><h3 class="sessions-page-header__title settings-card__title">Billing</h3><div class="settings-card__body">${renderSettingsRow(`<p class="settings-card__copy">Current plan: <strong>Sessions Pro</strong> • ${formatAud(29.99)}/month</p>${manageBilling}`)}</div></section>`;
   const stripeOn = Boolean(account.stripeChargesEnabled);
   const stripeChip = renderSessionsChip({
     label: stripeOn ? "Connected" : "Not connected",
@@ -834,7 +833,7 @@ async function commitEditDrawer(root) {
     const nextName = [first, last].filter(Boolean).join(" ");
     if (!nextName) return;
     try {
-      if (loadAuthSession()) await saveOwnerStaffProfile({ name: nextName });
+      await saveOwnerStaffProfile({ name: nextName });
       account.name = nextName;
       saveAccount(account);
       syncAccountPresentation(root);
@@ -852,27 +851,6 @@ async function commitEditDrawer(root) {
     const nextDigits = (next || "").replace(/\D/g, "");
     const currentDigits = displayPhone(account.phone).replace(/\D/g, "");
     if (!nextDigits || nextDigits === currentDigits) return;
-
-    if (!loadAuthSession()) {
-      openPhoneOtpModal(root, next);
-      try {
-        const pending = account.pendingPhoneChange;
-        if (pending?.phone === next) {
-          try {
-            await resendPhoneChange();
-          } catch {
-            await requestPhoneChange(next);
-          }
-        } else {
-          await requestPhoneChange(next);
-        }
-        account = loadAccount();
-      } catch (error) {
-        console.warn(error);
-        showPhoneOtpError(root, "Couldn't send a code. Try again.");
-      }
-      return;
-    }
 
     try {
       await saveOwnerStaffProfile({ phone: next });
@@ -913,17 +891,8 @@ async function commitEditDrawer(root) {
       return;
     }
     try {
-      if (!loadAuthSession()) {
-        if (!recovery && current !== account.password) {
-          fail("That current password doesn't match.", drawer.querySelector("#settings-edit-password-current"));
-          return;
-        }
-        account.password = next;
-        saveAccount(account);
-      } else {
-        if (!recovery) await confirmAuthPassword(account.email, current);
-        await updateAuthPassword(next);
-      }
+      if (!recovery) await confirmAuthPassword(account.email, current);
+      await updateAuthPassword(next);
       delete drawer.dataset.mode;
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
@@ -1286,36 +1255,30 @@ export async function mountSettingsPage(root) {
     emailJustVerified = emailJustVerified || type === "email_change";
     history.replaceState({}, "", "/settings");
   }
-  const signedIn = Boolean(loadAuthSession());
-  if (!signedIn && !localMockHost() && !requireSignedIn()) return;
+  if (!loadAuthSession() && !requireSignedIn()) return;
 
   const stripeReturn = new URLSearchParams(location.search).get("stripe") || "";
   if (stripeReturn === "return" || stripeReturn === "refresh") {
     history.replaceState({}, "", "/settings");
   }
 
-  if (signedIn) {
-    root.innerHTML = renderLoadingPage("settings");
-    let business = null;
-    try {
-      const hydrated = await hydrateSignedInAccount();
-      account = hydrated.account;
-      business = hydrated.business;
-      refreshBusinessProfile();
-    } catch (error) {
-      root.innerHTML = `<div class="home-shell"><main class="home-shell__main"><p class="settings-banner">${escapeHtml(
-        error instanceof Error ? error.message : "Couldn't load your account.",
-      )}</p></main></div>`;
-      return;
-    }
-
-    if (!business?.id) {
-      location.replace("/signup/shop");
-      return;
-    }
-  } else {
-    account = loadAccount();
+  root.innerHTML = renderLoadingPage("settings");
+  let business = null;
+  try {
+    const hydrated = await hydrateSignedInAccount();
+    account = hydrated.account;
+    business = hydrated.business;
     refreshBusinessProfile();
+  } catch (error) {
+    root.innerHTML = `<div class="home-shell"><main class="home-shell__main"><p class="settings-banner">${escapeHtml(
+      error instanceof Error ? error.message : "Couldn't load your account.",
+    )}</p></main></div>`;
+    return;
+  }
+
+  if (!business?.id) {
+    location.replace("/signup/shop");
+    return;
   }
 
   root.innerHTML = renderSettingsPage();
@@ -1490,7 +1453,7 @@ function bindAccount(root) {
     }
 
     if (event.target.closest("[data-settings-manage-billing]")) {
-      showSettingsBanner(root, "Billing isn't wired up yet. Your shop is on Sessions Free.");
+      showSettingsBanner(root, "Sessions Pro billing isn't wired up yet — your shop still runs on the current plan.");
       return;
     }
 

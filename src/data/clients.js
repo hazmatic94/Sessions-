@@ -209,15 +209,7 @@ function fromClientRow(row) {
     sales: "A$ 0",
     createdOn: formatCreatedOn(row.created_at),
     avatarInitial: name.trim().slice(0, 1).toUpperCase() || "?",
-    avatarSrc: row.avatar_url || "",
   };
-}
-
-function storedAvatar(src) {
-  const value = String(src || "");
-  if (!value || value.startsWith("blob:")) return "";
-  if (value.length > 180000) throw new Error("That photo is too large.");
-  return value;
 }
 
 function toClientRow(client) {
@@ -225,50 +217,7 @@ function toClientRow(client) {
     name: capitalizeWords(String(client.name || "").trim()),
     email: String(client.email || "").trim() || null,
     phone: String(client.phone || "").trim() || null,
-    avatar_url: storedAvatar(client.avatarSrc) || null,
   };
-}
-
-function readPhotoFile(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
-
-function loadPhoto(src) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("Could not read that photo."));
-    image.src = src;
-  });
-}
-
-function jpegPhoto(image, size, quality) {
-  const scale = Math.min(1, size / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(image.width * scale));
-  canvas.height = Math.max(1, Math.round(image.height * scale));
-  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", quality);
-}
-
-export async function fitClientPhoto(file) {
-  if (!file?.type?.startsWith("image/")) throw new Error("Choose an image.");
-  const image = await loadPhoto(await readPhotoFile(file));
-  let size = 320;
-  let quality = 0.8;
-  let result = "";
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    result = jpegPhoto(image, size, quality);
-    if (result.length <= 180000) return result;
-    size = Math.round(size * 0.75);
-    quality = Math.max(0.5, quality - 0.1);
-  }
-  throw new Error("That photo is too large.");
 }
 
 export function clientFromForm(form) {
@@ -311,7 +260,7 @@ export async function loadShopClients() {
   const business = await currentBusiness();
   if (!business?.id) throw new Error("No shop found for clients.");
   const rows = await shopRows(
-    `clients?select=id,name,email,phone,created_at,avatar_url&business_id=eq.${business.id}&order=created_at.asc,id.asc`,
+    `clients?select=id,name,email,phone,created_at&business_id=eq.${business.id}&order=created_at.asc,id.asc`,
   );
   requireLoadedShop(business.id);
   usingRemote = true;
@@ -333,7 +282,7 @@ export async function appendClient(input) {
     sales: "A$ 0",
     createdOn: formatCreatedOn(new Date().toISOString()),
     avatarInitial: String(input?.avatarInitial || input?.name || "?").trim().slice(0, 1).toUpperCase() || "?",
-    avatarSrc: storedAvatar(input?.avatarSrc),
+    avatarSrc: input?.avatarSrc || "",
   };
   if (!draft.name) return null;
   if (!draft.avatarSrc) delete draft.avatarSrc;
@@ -366,11 +315,6 @@ export async function updateClient(idOrName, input) {
     phone: String(input?.phone || "").trim(),
     avatarInitial: name.slice(0, 1).toUpperCase() || "?",
   });
-  if (input && "avatarSrc" in input) {
-    const avatarSrc = storedAvatar(input.avatarSrc);
-    if (avatarSrc) current.avatarSrc = avatarSrc;
-    else delete current.avatarSrc;
-  }
   try {
     if (!usingRemote) {
       writeLocalClients(cache);
@@ -417,10 +361,8 @@ export function clientsSelfCheck() {
     created_at: "2024-06-18T12:00:00.000Z",
   });
   assert(row.id === "c1" && row.email === "" && row.sales === "A$ 0" && row.avatarInitial === "A", "row shape");
-  assert(row.createdOn === "Jun 18, 2024" && row.avatarSrc === "", "created on");
-  assert(fromClientRow({ id: "c1", name: "Ava Nguyen", avatar_url: "data:image/jpeg;base64,abc", created_at: "2024-06-18T12:00:00.000Z" }).avatarSrc.startsWith("data:image/jpeg"), "photo");
+  assert(row.createdOn === "Jun 18, 2024", "created on");
   assert(toClientRow({ name: " Ava ", email: "", phone: " +61 4 " }).email === null, "blank email");
-  assert(toClientRow({ name: "Ava", avatarSrc: "blob:preview" }).avatar_url === null, "preview photo");
   assert(clientPickKey({ id: "c1", email: "a@b.c" }) === "c1", "pick id");
   assert(clientPickKey({ email: "a@b.c" }) === "a@b.c", "pick email");
 }

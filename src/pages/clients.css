@@ -11,25 +11,6 @@
   color: var(--joker-white-50);
 }
 
-.clients-page .sessions-client-list .sessions-avatar {
-  --avatar-outline-color: var(--color-border-default);
-  --avatar-ring-color: var(--black-600);
-}
-
-.clients-page .sessions-client-list .sessions-avatar:hover {
-  border-color: var(--black-100);
-}
-
-@media (hover: hover) {
-  .clients-page .sessions-client-list__row:not(.sessions-client-list__head):hover {
-    background: var(--black-500);
-  }
-}
-
-.clients-page .sessions-client-list__row:not(.sessions-client-list__head):active {
-  background: var(--black-500);
-}
-
 
 
 @media (max-width: 1200px) {

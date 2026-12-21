@@ -5,7 +5,6 @@ import { renderSessionsNotificationCard } from "../cards/notificationCard.js";
 import { renderSessionsClientForm } from "./addClient.js";
 import { prefersReducedSurfaceMotion, runSurfaceStepTransition } from "./surfaceSteps.js";
 import { renderSessionsSurface } from "./surface.js";
-import { escapeHtml } from "../../utils.js";
 import { setSessionsSurfaceDrawerOpen } from "/src/utils/surfaceDrawer.js?v=slide1";
 
 const UPCOMING = [
@@ -72,8 +71,7 @@ function renderClientEdit(client) {
     type: "submit",
   }).replace("<button ", '<button form="sessions-edit-client-form" ');
 
-  const clientKey = escapeHtml(String(client.id || client.name || ""));
-  return `<div class="sessions-client-edit" data-sessions-edit-client data-sessions-edit-client-key="${clientKey}"><div class="sessions-notifications sessions-surface-step"><div class="sessions-client-edit__nav">${back}${close}</div>${renderSessionsAvatarEdit({
+  return `<div class="sessions-client-edit" data-sessions-edit-client><div class="sessions-notifications sessions-surface-step"><div class="sessions-client-edit__nav">${back}${close}</div>${renderSessionsAvatarEdit({
     src: client.avatarSrc,
     name: client.name,
     initial: client.avatarInitial,
@@ -172,7 +170,7 @@ export function closeClientActions(root) {
   });
 }
 
-export function setupSessionsClientProfiles(root, { clients = [], saveClient } = {}) {
+export function setupSessionsClientProfiles(root, { clients = [] } = {}) {
   setupSessionsAvatarEdits(root);
   const findClient = (name) => clients.find((client) => client.name === name);
   let currentClient = null;
@@ -278,25 +276,7 @@ export function setupSessionsClientProfiles(root, { clients = [], saveClient } =
     setClientProfileOpen(root, false);
   });
 
-  root.addEventListener("submit", async (event) => {
-    const form = event.target.closest("[data-sessions-edit-client-form]");
-    if (!form) return;
-    event.preventDefault();
-    if (!saveClient || !currentClient || form.dataset.saving) return;
-    form.dataset.saving = "true";
-    form.querySelector("[data-client-error]")?.remove();
-    try {
-      const saved = await saveClient(currentClient, form);
-      if (saved) currentClient = saved;
-      showProfile();
-    } catch (error) {
-      const note = document.createElement("p");
-      note.dataset.clientError = "";
-      note.setAttribute("role", "alert");
-      note.textContent = error.message || "Couldn’t save the client.";
-      form.prepend(note);
-    } finally {
-      delete form.dataset.saving;
-    }
+  root.addEventListener("submit", (event) => {
+    if (event.target.closest("[data-sessions-edit-client-form]")) event.preventDefault();
   });
 }
