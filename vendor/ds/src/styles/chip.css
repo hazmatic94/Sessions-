@@ -47,3 +47,9 @@
   background: var(--joker-gold-900);
   color: var(--joker-red-300);
 }
+
+.sessions-chip--warning {
+  border-color: color-mix(in srgb, var(--joker-alert-400) 28%, transparent);
+  background: color-mix(in srgb, var(--joker-alert-400) 14%, transparent);
+  color: var(--joker-alert-200);
+}

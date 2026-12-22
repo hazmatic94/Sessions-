@@ -446,9 +446,13 @@
   transition: background-color var(--motion-fast) var(--ease-out);
 }
 
-[data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-client-row__surface,
 [data-calendar-client-picker-list-panel] .sessions-client-row-list .sessions-client-row__surface {
   padding-inline-end: calc(var(--calendar-booking-step-padding-inline) + var(--spacing-24));
+}
+
+[data-calendar-staff-picker-panel] .sessions-client-row__surface > .sessions-avatar,
+[data-calendar-staff-picker-panel] .sessions-client-row__surface > .sessions-client-row__details {
+  transition: transform var(--motion-fast) var(--ease-out);
 }
 
 [data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-client-row__surface::after,
@@ -479,6 +483,28 @@
 
   [data-calendar-client-picker] .sessions-client-row:hover .sessions-client-row__surface::after {
     opacity: 0.55;
+  }
+
+  [data-calendar-staff-picker-panel] .sessions-client-row:hover .sessions-client-row__surface > .sessions-avatar,
+  [data-calendar-staff-picker-panel] .sessions-client-row:hover .sessions-client-row__surface > .sessions-client-row__details {
+    transform: translateX(calc((20px + var(--spacing-4)) * -1));
+  }
+}
+
+[data-calendar-staff-picker-panel] .sessions-client-row:focus-visible .sessions-client-row__surface::after {
+  opacity: 0.55;
+}
+
+[data-calendar-staff-picker-panel] .sessions-client-row:focus-visible .sessions-client-row__surface > .sessions-avatar,
+[data-calendar-staff-picker-panel] .sessions-client-row:focus-visible .sessions-client-row__surface > .sessions-client-row__details {
+  transform: translateX(calc((20px + var(--spacing-4)) * -1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-calendar-staff-picker-panel] .sessions-client-row__surface > .sessions-avatar,
+  [data-calendar-staff-picker-panel] .sessions-client-row__surface > .sessions-client-row__details,
+  [data-calendar-staff-picker-panel] .sessions-client-row-list .sessions-client-row__surface::after {
+    transition: none;
   }
 }
 
@@ -2135,6 +2161,23 @@ button.calendar-block:is(:hover, :focus-visible) .sessions-hour-booking {
 .calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-staff .sessions-staff-header,
 .calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-staff .sessions-staff-header .sessions-avatar {
   cursor: pointer;
+}
+
+@media (min-width: 769px) and (hover: hover) {
+  .calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-staff .sessions-staff-header:hover::before,
+  .calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-staff .sessions-staff-header:focus-within::before,
+  .calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-staff .sessions-staff-header.is-open::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: var(--spacing-8);
+    background: var(--black-400);
+  }
+
+  .calendar-stage:not(.is-view-3day):not(.is-view-week) .calendar-staff .sessions-staff-header > * {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 .calendar-staff .sessions-staff-header__chevron {
